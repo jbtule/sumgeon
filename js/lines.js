@@ -144,7 +144,8 @@ export var PHRASE = {
 var SAY_AS = [[/\bTwodini\b/g, "Toodini"], [/\bJr\./g, "Junior"], [/\bMr\./g, "Mister"],
   [/\bPlusington\b/g, "Plussington"], [/\bChompette\b/g, "Chomp-ette"], [/\bNine-ja\b/g, "Nineja"],
   [/Six, seven, gone\./g, "Six... seven! Gone."], [/^Six, seven!$/g, "Six... seven!"],
-  [/\bBon appe-eight!/g, "Bon appa-eight!"],
+  // APP-AH-eight (ˈæp ˈɑ ˈAt): "Bon appa-eight!" was ˈæpə, which ran together into "app" (2026-11-28).
+  [/\bBon appe-eight!/g, "Bon app-ah eight!"],
   // Margot-Rythm rhymes with "algorithm": MAR-go-rith-um, the t silent, and so is plain "Margot"
   // in its looks' names (Glitchy Margot).
   [/\bMargot-Rythm\b/g, "Margo-rithm"], [/\bMargot\b/g, "Margo"],
