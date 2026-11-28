@@ -16,7 +16,7 @@
 // path's steps start (the runs from a step joining to its first problem) and the share of the
 // priority steps learned by run 10.
 // Run: node scripts/balance-sim.mjs [stratum] [--flat] [--steps] [--watch=<step name>] [--no-favor] [--no-unstick]
-import { BANDS, choose, factOf, record, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS } from "../js/learn.js";
+import { BANDS, choose, factOf, record, untimed, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS } from "../js/learn.js";
 import { WINGS, depthHP, depthScale, runFloors, bandOf, learnedShare, OPEN_AT, PATHS, stepsOpen, stepMonsters, newMonsters, bossStage, BOSS_HP, MEGA_EVERY } from "../js/wings.js";
 import { asks } from "../js/traits.js";
 
@@ -68,7 +68,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
         const fact = factOf(key, rnd), digits = String(fact.ans).length, hid = m.blank || fact.blank;
         const ms = 1000 * (think[0] + rnd() * (think[1] - think[0]) + (hid ? missing : 0) + speed * workS(fact) + digits * (tap[0] + rnd() * (tap[1] - tap[0])) + 0.3);
         const ok = rnd() > slip, limit = fluentFor(bk, key, fact.sym || fact.ans), fluent = ok && ms < limit;
-        recs[key] = record(recs[key], { ok, ms, hinted: false, now, fluentMs: limit });
+        recs[key] = record(recs[key], { ok, ms, hinted: false, now, fluentMs: limit, untimed: untimed(bk, key, fact) });
         if (probe) {
           f.hist = [fluent].concat(f.hist).slice(0, SKIP_WINDOW);
           if (fluent && f.hist.filter(Boolean).length >= SKIP_PROBES) { skipTo(bk, recs, tierOf(bk, key), now, B); if (bk === wing.band) placeReviews(path, recs, now, B); f.hist = []; f.leap = Math.min(MAX_LEAP, f.leap * 2); }

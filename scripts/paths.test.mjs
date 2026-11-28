@@ -1,6 +1,6 @@
 // Paths (DESIGN.md §4.3): each stratum's steps, the window of new steps, and chapters.
 import assert from "node:assert/strict";
-import { BANDS, pool, openSteps, openLevels, reachOf, stepFacts, stepShare, chaptersOf, WINDOW, JOIN_AT, choose, probeKey, reviewFacts, placeReviews, STUCK_RUNS, STUCK_SEEN, waitFrom, waitRun } from "../js/learn.js";
+import { BANDS, pool, stepNew, JOIN_N, openSteps, openLevels, reachOf, stepFacts, stepShare, chaptersOf, WINDOW, JOIN_AT, choose, probeKey, reviewFacts, placeReviews, STUCK_RUNS, STUCK_SEEN, waitFrom, waitRun } from "../js/learn.js";
 import { WINGS, PATHS, chapterOf, megasOf, stepsOpen, stepMonsters, newMonsters, runFloors, openWings, NEW_WEIGHT } from "../js/wings.js";
 import { MON } from "../js/monsters.js";
 
@@ -63,7 +63,7 @@ const cellar = PATHS.cellar;
     const r = {}, ch = 1 + Math.floor(rnd() * chaptersOf(path)), share = rnd();
     for (const s of path) for (const f of stepFacts(s)) if (rnd() < share * rnd() * 2) r[f.key] = learnedRec;
     const o = openSteps(path, r, ch);
-    const fresh = o.open.filter((i) => !path[i].ongoing && !path[i].review && stepShare(path[i], r) < JOIN_AT);
+    const fresh = o.open.filter((i) => !path[i].ongoing && !path[i].review && stepNew(path[i], r));
     assert.ok(fresh.length <= WINDOW, `at most ${WINDOW} new steps: ${fresh.map((i) => path[i].name)}`);
     assert.ok(o.window.length <= WINDOW);
     const main = o.open.filter((i) => !path[i].ongoing && !path[i].review);
@@ -261,3 +261,22 @@ for (const [id, path] of Object.entries(PATHS)) {
   assert.deepEqual(runFloors(hall, team, () => 0.5, 1, avail, false, favor).map((m) => m.n), runFloors(hall, team, () => 0.5, 1, avail).map((m) => m.n));
 }
 console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.length} steps in ${chaptersOf(p)} chapters`).join(", ")})`);
+
+// A big step stops being new at JOIN_N learned even under JOIN_AT: the Mines' Money (138 problems)
+// with 20 learned (14%) is done holding a place, and the next step joins.
+{
+  const path = PATHS.mines, i = path.findIndex((s) => s.name === "Money");
+  if (i >= 0) {
+    const fs = stepFacts(path[i]);
+    assert.ok(fs.length * JOIN_AT > JOIN_N, "Money is a big step");
+    const r = {}; fs.slice(0, JOIN_N - 1).forEach((f) => (r[f.key] = learnedRec));
+    assert.ok(stepNew(path[i], r), "under JOIN_N: still new");
+    r[fs[JOIN_N - 1].key] = learnedRec;
+    assert.ok(!stepNew(path[i], r), "JOIN_N learned: not new any more");
+  }
+  // A small step still needs JOIN_AT: 20 of 24 would never come before 40%.
+  const small = Object.values(PATHS).flat().find((s) => !s.ongoing && !s.review && stepFacts(s).length && stepFacts(s).length * JOIN_AT < JOIN_N);
+  const sf = stepFacts(small), r2 = {}; sf.slice(0, Math.ceil(sf.length * JOIN_AT) - 1).forEach((f) => (r2[f.key] = learnedRec));
+  assert.ok(stepNew(small, r2)); r2[sf[Math.ceil(sf.length * JOIN_AT) - 1].key] = learnedRec; assert.ok(!stepNew(small, r2));
+  console.log("✓ a big step leaves the window at JOIN_N learned");
+}

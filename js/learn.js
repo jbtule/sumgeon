@@ -328,6 +328,10 @@ export function mastered(rec, fluentMs) { return !!rec && rec.b >= BOX_MAX && re
    the oldest) is JOIN_AT learned. A step past the player's chapter never opens: chapters open by
    beating the mega bosses (wings.js). */
 export const WINDOW = 3, JOIN_AT = 0.4;
+// A big step (Money's 138 problems, three-digit place value's 113) also stops being new once
+// JOIN_N of its problems are learned, so it doesn't hold a place in the window for ever while it's
+// worked through (2026-11-28: the Mines' Money, asked only by Trollar, held one for 13 depths).
+export const JOIN_N = 20;
 // A step's facts, each key once: [{ key, op, ans, level, band }].
 const stepCache = new WeakMap();
 export function stepFacts(step) {
@@ -341,6 +345,14 @@ export function stepFacts(step) {
 export function stepShare(step, recs) {
   const fs = stepFacts(step);
   return fs.length ? fs.filter((f) => learned(recs[f.key])).length / fs.length : 1;
+}
+// Is a step still new (holding a place in the window): under JOIN_AT learned and under JOIN_N of
+// its problems learned.
+export function stepNew(step, recs) {
+  const fs = stepFacts(step);
+  if (!fs.length) return false;
+  const n = fs.filter((f) => learned(recs[f.key])).length;
+  return n / fs.length < JOIN_AT && n < JOIN_N;
 }
 // A step can't hold its place in the window for ever. Its problems come from its monsters, and a
 // stratum has many, so a step whose only monster is rare (comparing, asked only by Chompers in the
@@ -363,13 +375,13 @@ export function stepSeen(step, recs) {
 // stuck: [new steps that waited too long, open but no longer counted in the window], joined: how
 // many of the path's new steps have joined so far }.
 // Ongoing and review steps are open from the start. The rest join in order, WINDOW at first; a
-// step stops being new once it's JOIN_AT learned, and then the next one joins, so there are never
+// step stops being new once it's JOIN_AT learned or JOIN_N of its problems are (stepNew), and then the next one joins, so there are never
 // more than WINDOW new ones besides stuck ones (a step already learned, skipped ahead or placed,
 // joins and is done at once). None past `chapter`. `had` (saved): the most that ever joined, so a
 // step stays open after a miss takes a fact back out of learned. `waits` (saved): the runs each
 // step has waited (waitRun).
 export function openSteps(path, recs, chapter = 1, had = 0, waits = {}) {
-  const open = [], joined = [], fresh = (i) => stepShare(path[i], recs) < JOIN_AT;
+  const open = [], joined = [], fresh = (i) => stepNew(path[i], recs);
   const stuck = (i) => fresh(i) && ((waits || {})[path[i].name] || 0) >= STUCK_RUNS && stepSeen(path[i], recs) < STUCK_SEEN, counts = (i) => fresh(i) && !stuck(i);
   path.forEach((s, i) => { if ((s.ongoing || s.review) && s.chapter <= chapter) open.push(i); });
   const main = path.map((_, i) => i).filter((i) => !path[i].ongoing && !path[i].review);
@@ -384,7 +396,7 @@ export const waitFrom = (path, window) => window.map((i) => path[i].name);
 export function waitRun(path, from, met, recs, waits = {}) {
   for (const name of from || []) {
     const s = path.find((x) => x.name === name);
-    if (s && stepShare(s, recs) < JOIN_AT && !s.monsters.some((n) => met.includes(n))) waits[name] = (waits[name] || 0) + 1;
+    if (s && stepNew(s, recs) && !s.monsters.some((n) => met.includes(n))) waits[name] = (waits[name] || 0) + 1;
   }
   return waits;
 }
@@ -570,7 +582,24 @@ export function helpFor(rec) {
 // Placement: a fact seen for the first time and answered right, fast and without a hint is one
 // the player already knows, so it goes straight to learned (box 3). A fluent player isn't held
 // back by facts they know; facts they don't still get the whole climb.
-export function record(rec, { ok, ms, hinted, now, fluentMs }) {
+// Kinds of problem that are slow by nature (counting money, reading a clock or a chart, place
+// value blocks, measuring, shapes, arrays, several numbers added, rectangles, the number line,
+// remainders, multi-step), and any level with its own long time (big written sums, 27 × 23): a
+// right, unhinted first answer there counts as known (placement) however long it took (2026-11-28,
+// the user: "some things that are slow don't need time to be learned"). Not the math facts (their
+// fluency is the point), a two-choice answer (< = >, True/False, Longer/Shorter: a lucky guess) or
+// a drawn shape.
+const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uRE";
+export function untimed(bandKey, key, fact) {
+  if (!key || (fact && (fact.sym || fact.slots && fact.op === "ℓ")) || isDrawKey(key)) return false;
+  if (UNTIMED.includes(String(key)[0])) return true;
+  const b = BANDS[bandKey];
+  if (!b || !b.levels.some((l) => l.fluentMs)) return false;
+  const m = levelOfKey[bandKey] || (levelOfKey[bandKey] = new Map(pool(bandKey).map((f) => [f.key, f.level])));
+  const L = m.get(key);
+  return L != null && !!b.levels[L].fluentMs;
+}
+export function record(rec, { ok, ms, hinted, now, fluentMs, untimed: slow }) {
   const first = !rec || !rec.n;
   const r = Object.assign({ b: 0, n: 0, c: 0, ms: 0, t: 0 }, rec);
   r.n++; r.t = now;
@@ -578,7 +607,7 @@ export function record(rec, { ok, ms, hinted, now, fluentMs }) {
   r.c++;
   if (hinted) return r;
   r.ms = r.ms ? Math.round(r.ms * 0.7 + ms * 0.3) : Math.round(ms);
-  if (first && ms < fluentMs) { r.b = 3; return r; }
+  if (first && (ms < fluentMs || slow)) { r.b = 3; return r; }
   r.b = Math.min(BOX_MAX, r.b + (r.b >= 1 && ms < fluentMs ? 2 : 1));
   return r;
 }

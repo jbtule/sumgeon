@@ -3,7 +3,7 @@
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
@@ -1399,7 +1399,7 @@ function learnFrom(ok) {
   if (isComeback(recs[key], ok, G.hinted)) { ach.comebacks++; saveAch(); }
   if (notePracticeDay(ach, Date.now())) saveAch();
   surprise(...holidaysOn(new Date()));
-  recs[key] = recordAnswer(recs[key], { ok, ms, hinted: G.hinted, now: Date.now(), fluentMs: limit });
+  recs[key] = recordAnswer(recs[key], { ok, ms, hinted: G.hinted, now: Date.now(), fluentMs: limit, untimed: untimed(bk, key, G.cur) });
   // Skipping ahead: SKIP_PROBES fluent of the last SKIP_WINDOW probes, and everything below the
   // probe's tier is known. Two slips in that window pause probing for a few problems.
   let skipped = 0;
@@ -1924,7 +1924,7 @@ function chestSubmit(C) {
   chestScratchClose(C, true); // opened or jammed, the scratch work goes
   // Recorded like any answer (learn.js record), with no damage.
   const ms = performance.now() - C.t0, limit = fluentFor(st.band, C.key, p.sym || p.ans);
-  recs[C.key] = recordAnswer(recs[C.key], { ok, ms, hinted: false, now: Date.now(), fluentMs: limit });
+  recs[C.key] = recordAnswer(recs[C.key], { ok, ms, hinted: false, now: Date.now(), fluentMs: limit, untimed: untimed(st.band, C.key, p) });
   store.player(PID).set("facts", recs);
   checkAchievements();
   if (ok) {
