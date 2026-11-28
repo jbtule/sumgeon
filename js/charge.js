@@ -37,6 +37,12 @@ export function friendly(r) {
 // grade never see a ÷, and with no one-shot without help (oneHit) they aren't needed there.
 export const NO_BRACE = ["cellar", "hall"];
 export const chargeIn = (wingId, c) => (c && c.down && NO_BRACE.includes(wingId) ? null : c);
+// How far apart a problem's scale and the floor's must be for a Super Charge: CHARGE_AT (10) in the
+// Cellar and the Hall, where a ×2 or ×5 would read like a crit, and CHARGE_AT_DEEP (3, as braces)
+// below them, so two-digit sums on the Centipede's floor of three-digit work (about 4× smaller)
+// are charged (2026-11-28: they took about 90 hits to win at depth 12).
+export const CHARGE_AT_DEEP = 3;
+export const chargeAtIn = (wingId) => (NO_BRACE.includes(wingId) ? CHARGE_AT : CHARGE_AT_DEEP);
 export function chargeFor(scale, floorTypical, at = CHARGE_AT, braceAt = BRACE_AT) {
   if (!(scale > 0 && floorTypical > 0)) return null;
   const r = floorTypical / scale;

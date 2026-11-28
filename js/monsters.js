@@ -679,7 +679,7 @@ export const BOSS_FORMS = {
   },
   'The Centipede': {
     mega: { n: 'The Megapede', c: '#ff5a3a',
-      trait2: { icon: '🐛', name: 'Curl Up', text: 'Curls into a ring at half HP: hits under 20 do half damage' },
+      trait2: { icon: '🐛', name: 'Curl Up', text: 'Curls into a ring at half HP: hits of 100 or more do half damage' },
       quip: 'drops its crystals and scuttles off.',
       d: (c) => megapede(c, 3), power: (c, k) => megapede(c, k) },
     legend: { n: 'Golden Centipede', quip: 'waves a hundred golden legs goodbye.',

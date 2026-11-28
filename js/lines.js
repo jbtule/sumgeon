@@ -223,7 +223,7 @@ export var TRAIT_LINE = {
 export var TRAIT2_LINE = {
   "Make-Ten Golem": "Halfway down, this boss puts on armor!",
   "Judo Judy": "Big throws! Every fourth problem, a miss costs two hearts.",
-  "The Centipede": "Halfway down, it curls up! Answers under twenty do half damage.",
+  "The Centipede": "Halfway down, it curls up! Big hits do half damage.",
   "Sigma Rex": "Watch out! It flips your times facts. Same answer!",
   "The Denominator": "Overload! Every fourth problem, a miss costs two hearts."
 };

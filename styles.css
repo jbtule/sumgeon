@@ -520,9 +520,11 @@ h1 b{color:var(--coral);font-weight:400}
 .game.slimes .probrow,.game.pic .probrow{justify-self:center}
 /* On phones the 🔊 and 💡 buttons stack beside the slimes, so the row gets the width. */
 @media (max-width: 759px){
-  .game.slimes .probrow,.game.pic .probrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;grid-auto-flow:column;align-items:center;gap:6px;justify-self:stretch}
+  .game.slimes .probrow,.game.pic .probrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;grid-auto-flow:column;align-items:center;gap:6px;justify-self:stretch}
   .game.slimes .probrow .icon-btn,.game.pic .probrow .icon-btn{grid-column:1}
-  .game.slimes .prob,.game.pic .prob{grid-column:2;grid-row:1/3;justify-self:center}
+  .game.slimes .prob,.game.pic .prob{grid-column:2;grid-row:1/4;justify-self:center}
+  /* A Super Charge badge goes under the 🔊 and 💡, in their column, not off the picture's edge. */
+  .game.slimes .probrow .supercharge,.game.pic .probrow .supercharge{grid-column:1;grid-row:3;justify-self:center;flex-direction:column;padding:2px 4px}
   .game.slimes .prob svg.pattern{width:min(calc(100vw - 84px),400px)}
   .game.pic.find .prob svg.tf,.game.pic.find .prob svg.pv,.game.pic.find .prob svg.money,.game.pic.find .prob svg.nl{width:min(calc(100vw - 84px),340px)}
 }
@@ -1677,4 +1679,11 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .probrow.scratchy.badged > .icon-btn{width:30px;height:30px}
   .probrow.scratchy.badged > .icon-btn svg{width:16px;height:16px}
   .probrow.scratchy.badged > .hint-btn,.probrow.scratchy.badged > .scratch-btn{font-size:16px}
+}
+/* A picture problem (place value, slimes, charts…) with a Super Charge badge: the badge sits under
+   the 🔊 and 💡 in their column (the badged row's own rules come later than the picture row's). */
+@media (max-width: 759px){
+  .game.slimes .probrow.badged,.game.pic .probrow.badged{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto}
+  .game.slimes .probrow.badged > .supercharge,.game.pic .probrow.badged > .supercharge{grid-column:1;grid-row:3}
+  .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
 }

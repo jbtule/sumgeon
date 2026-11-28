@@ -48,14 +48,18 @@ const P = (op, x, y) => ({ op, x, y, ans: op === "+" ? x + y : op === "×" ? x *
   assert.ok(![0, 1, 2, 3].some((n) => charged(plain, n)), "the plain Judy throws no big ones");
   assert.equal(flipOf(j, P("+", 3, 8)).q, "8 + 3");
 }
-// The Megapede: Hundred Legs still, and 🐛 Curl Up: at half HP, hits under 20 do half damage.
+// The Megapede: Hundred Legs still, and 🐛 Curl Up: at half HP, hits of 100 or more do half damage
+// (instead of double); small hits are unchanged.
 {
   const c = at("mines", 5), plain = at("mines", 4);
-  assert.equal(hitBy(c, 120, "120", true).mult, 2, "Hundred Legs");
+  assert.equal(hitBy(c, 120, "120", false).mult, 2, "Hundred Legs");
+  assert.equal(hitBy(c, 120, "120", true).mult, 0.5, "curled up: a big hit is halved");
+  assert.equal(hitBy(c, 15, "15", true).mult, 1, "curled up: a small hit is unchanged");
   assert.equal(hitBy(c, 15, "15", false).mult, 1);
-  assert.equal(hitBy(c, 15, "15", true).mult, 0.5, "curled up");
-  assert.equal(hitBy(c, 25, "25", true).mult, 1);
-  assert.equal(hitBy(plain, 15, "15", true).mult, 1);
+  // A charged answer is judged by its hit (charge.js): 30 charged ×5 is 150.
+  assert.equal(hitBy(c, 30, "30", false, null, 150).mult, 2, "a charged answer over 100 hits double");
+  assert.equal(hitBy(c, 30, "30", true, null, 150).mult, 0.5, "and is halved once it's curled up");
+  assert.equal(hitBy(plain, 120, "120", true).mult, 2, "only the Megapede curls up");
   assert.ok(atHalf(c).curl && !atHalf(plain));
 }
 // Mega Sigma Rex: Second wind still, and 🥋 Flip: times facts thrown to show the bigger first.

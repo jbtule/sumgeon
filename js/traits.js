@@ -115,7 +115,8 @@ export function traitOf(m) {
 //   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does (hits under 10 do half).
 //   Mega Judy, ⚡ Black Belt: every 4th problem is a big throw, a miss costs 2 hearts (as
 //     Minustaur's charge).
-//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits under 20 do half damage.
+//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits of 100 or more do half damage
+//   (instead of Hundred Legs' double: big answers stop working so well).
 //   Mega Sigma Rex, 🥋 Flip: flips times facts (3 × 8 is thrown to show 8 × 3), as Judo Judy flips
 //     sums.
 // The Legend (DESIGN.md §14.2) fights with the same second trait.
@@ -177,20 +178,26 @@ export function regroups(p) {
 // p: the problem (Margot-Rythm looks at its numbers).
 // Returns { mult, note } where note says why, for the message under the monster.
 // A boss in any of its forms (powering up, mega) keeps its trait; a mega boss adds its second.
-export function hitBy(m, ans, typed, low, p) {
+// size: the hit before the trait (the answer after its Super Charge or brace, charge.js), which the
+// rules about how big a hit is judge (Ten Smash, Hundred Legs, Heavy Metal, Armor, Curl Up), so a
+// charged small answer isn't halved as small; the rules about its digits (On the Dot, Leftovers,
+// Lucky Number) judge the answer itself. Without it, the answer.
+export function hitBy(m, ans, typed, low, p, size = ans) {
   const k = kind(m);
   if (m.cursed != null && String(typed).includes(String(m.cursed))) return { mult: 2, note: `Lucky ${m.cursed}! Double damage` };
-  if (k === "Make-Ten Golem" && ans >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
-  if (k === "The Centipede" && ans >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
+  if (k === "Make-Ten Golem" && size >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
+  // The Megapede curled up (Curl Up, at half HP): its ring of plates blocks big hits, so a hit of 100
+  // or more does half damage instead of Hundred Legs' double (small hits are unchanged).
+  if (k === "The Centipede" && mega(m) && low && size >= 100) return { mult: 0.5, note: "Curled up! Half damage" };
+  if (k === "The Centipede" && size >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
   if (k === "Margot-Rythm" && regroups(p)) return { mult: 2, note: "Regrouped! Double damage" };
-  if (k === "The Denominator" && ans >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
+  if (k === "The Denominator" && size >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
   if (k === "Quarterjack" && p && p.down) return { mult: 2, note: "Touchdown! Double damage", bark: "touchdown" };
   if (k === "Dotty" && ans > 0 && ans % 10 === 0) return { mult: 2, note: "On the Dot! Double damage" };
   // Boomainder: 29 ÷ 4 = 7 R 1 hits for 7 + 1.
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
-  if (k === "Timesaur" && ans < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && ans < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if (k === "The Centipede" && mega(m) && low && ans < 20) return { mult: 0.5, note: "Curled up! Half damage" };
+  if (k === "Timesaur" && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
+  if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
   return { mult: 1, note: "" };
 }
 
