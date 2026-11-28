@@ -98,6 +98,23 @@ test("settings: the latest edit wins, by the edit counter, not the clock", () =>
   assert.equal(a.data.settings.voice, true);
 });
 
+test("settings: the music pick (the jukebox) syncs like any setting, latest edit wins", () => {
+  const a = device("a"), b = device("b");
+  let server = sync(a, null);
+  server = sync(b, server);
+  assert.equal(a.data.settings.music, undefined); // an old save without it: the game reads it as "off"
+  a.data.settings.music = "toybox";
+  server = sync(a, server); server = sync(b, server);
+  assert.equal(b.data.settings.music, "toybox");
+  b.data.settings.music = "chip"; // b changes it after seeing a's: b's wins
+  a.data.settings.sfx = false; // and a changes something else meanwhile: both stay
+  server = sync(b, server); server = sync(a, server); server = sync(b, server);
+  for (const d of [a, b]) { assert.equal(d.data.settings.music, "chip"); assert.equal(d.data.settings.sfx, false); }
+  b.data.settings.music = "off";
+  server = sync(b, server); server = sync(a, server);
+  assert.equal(a.data.settings.music, "off");
+});
+
 test("wings: stars, depths, chapters and steps' waits only grow; boss wins add up; the Legend keeps the earliest", () => {
   const a = device("a"), b = device("b");
   a.data.wings.cellar = { boss: 2, best: 5, stars: [3, 1, 2], depth: 3, depthStars: { 1: 9, 2: 6 }, megas: 0, steps: 4, waits: { "Make 10": 1, "Coins": 3 } };
