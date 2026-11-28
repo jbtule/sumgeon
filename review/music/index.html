@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- A grown-up tool for auditioning the strata's background music (js/music.js) before it goes
+<!-- A grown-up tool for auditioning background music (js/music2.js's upbeat styles, js/music.js's ambience) before it goes
      in the game. Nothing in the game links here, and search engines are asked to skip it. -->
 <meta name="robots" content="noindex, nofollow">
 <title>Background Music · Sumgeon</title>
@@ -61,6 +61,26 @@
   #status{color:var(--muted);font-size:14px}
   #reportText{flex-basis:100%;min-height:120px;font-size:13px}
   #sound{color:var(--muted);font-size:13px;margin:12px 0 0}
+  /* The upbeat music: style × stratum. */
+  .pick{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .pick button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--edge);background:var(--btn);font-weight:900;display:inline-flex;align-items:center;gap:8px}
+  .pick button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+  .pick .sw{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);background:var(--wall);border-top-width:1.5px;box-shadow:none}
+  .up{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px;margin-top:12px;display:grid;gap:10px}
+  .up.playing{border-color:var(--gold)}
+  .up h2{font:400 18px Bungee,sans-serif;color:var(--gold);margin:0 0 4px}
+  .up .about{color:var(--muted);font-size:14px;font-weight:600;margin:0 0 4px}
+  .small.like[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff}
+  .small.voiceon[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#12242b}
+  .grid{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;table-layout:fixed}
+  .grid th,.grid td{border:1.5px solid var(--line);padding:4px 2px;text-align:center;overflow-wrap:anywhere}
+  .grid th{color:var(--muted);font-weight:800;font-size:12px}
+  .grid td button{all:unset;cursor:pointer;display:block;width:100%;min-height:32px;line-height:32px;border-radius:8px;color:var(--muted)}
+  .grid td button:focus-visible{outline:2px solid var(--gold)}
+  .grid td.on button{color:var(--coral);font-weight:900}
+  .grid td.cur{background:var(--btn2)}
+  .old{margin-top:28px}
+  .old summary{cursor:pointer;font:400 16px Bungee,sans-serif;color:var(--muted);min-height:44px;display:flex;align-items:center}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -74,7 +94,40 @@
   </a>
   </div>
   <section class="note">
-    <p><b>What you're approving:</b> a quiet background ambience for each stratum, made live in the browser (no recordings), so it never loops: its drips, chords, chimes and bells come on a slow random schedule. Nothing is in the game yet. Listen to each one for a few minutes, ideally on the iPhone and iPad, then mark it <b>✓ Sounds good</b> or <b>⚑ Something's wrong</b>.</p>
+    <p><b>New: upbeat music.</b> Friendly, bouncy tunes made live in the browser (no recordings): three styles, each with a version for every stratum. Pick a style and a stratum, play it for a minute or two (a song is about 70 s, and each time round its B part is new), and tap <b>♥ I like this one</b> for the ones you like. Nothing is in the game yet.</p>
+    <p><b>With the voice</b> says a recorded game line every few seconds, and the music ducks under it as it would in a fight. The marks stay on this device; the table sums them up.</p>
+  </section>
+  <section class="up" id="up" aria-label="Upbeat music">
+    <div><b>Style</b><div class="pick" id="stylePick" role="group" aria-label="Style"></div></div>
+    <div><b>Stratum</b><div class="pick" id="stratumPick" role="group" aria-label="Stratum"></div></div>
+    <div><h2 id="upTitle"></h2><p class="about" id="upStyleAbout"></p><p class="about" id="upStratumAbout"></p></div>
+    <div class="ctl">
+      <button class="small go" type="button" id="upPlay">▶ Play</button>
+      <button class="small voiceon" type="button" id="upVoice" aria-pressed="false">🗣 With the voice</button>
+      <button class="small like" type="button" id="upLike" aria-pressed="false">♡ I like this one</button>
+      <label class="vol">Volume <input type="range" min="0" max="100" step="1" id="upVol" aria-label="Music volume"><output id="upVolOut"></output></label>
+    </div>
+    <div class="bar">
+      <label class="inline"><input type="checkbox" id="upSprinkles" checked> Sprinkles (drops and chimes)</label>
+      <label class="inline">Variation <input type="number" id="upSeed" value="1" min="1" max="9999" step="1"></label>
+      <button class="small" type="button" id="upReseed">Another tune</button>
+    </div>
+    <div class="now" id="upNow"></div>
+    <div>
+      <b>Liked so far</b> <span class="about" id="upCount"></span>
+      <table class="grid" id="upGrid"></table>
+    </div>
+    <div class="bar">
+      <button class="small" id="upCopy" type="button">Copy the likes</button>
+      <button class="small" id="upIssue" type="button">Open a GitHub issue</button>
+      <span id="upStatus" role="status"></span>
+      <textarea id="upText" readonly hidden aria-label="The likes, to copy"></textarea>
+    </div>
+  </section>
+  <details class="old">
+  <summary>The earlier ambience (Accents)</summary>
+  <section class="note">
+    <p><b>The earlier music:</b> a quiet background ambience for each stratum, made live in the browser (no recordings), so it never loops: its drips, chords, chimes and bells come on a slow random schedule. Nothing is in the game yet. Listen to each one for a few minutes, ideally on the iPhone and iPad, then mark it <b>✓ Sounds good</b> or <b>⚑ Something's wrong</b>.</p>
     <p>Once it's wired in, music will be <b>off by default</b> with its own switch in Settings → Game (apart from sound effects and voice), at the level you leave the slider on here, and it will duck under the voice. <b>Voice over it</b> plays a recorded game line and ducks the music, so you can hear that.</p>
   </section>
   <div class="bar">
@@ -90,6 +143,7 @@
     <textarea id="reportText" readonly hidden aria-label="The marks, to copy"></textarea>
   </div>
   <div class="cards" id="cards"></div>
+  </details>
   <p id="sound" aria-live="off"></p>
 </main>
 <!-- The game's modules, stamped with the deployed commit by scripts/stamp.mjs (as the listen

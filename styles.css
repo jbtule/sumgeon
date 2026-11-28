@@ -1038,6 +1038,15 @@ label.switch-row:focus-within{outline-offset:-3px}
 .tabs [role=tab] span{font-size:22px;line-height:1.1}
 .tabs [role=tab][aria-selected=true]{background:var(--btn2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold)}
 .tabs [role=tab]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* Settings → Game → Music: the jukebox, an icon over a short word, like the tabs (app.js musicPickHTML) */
+.music-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.music-pick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:6px 2px;border:2px solid var(--line);border-radius:14px;background:var(--btn);color:var(--muted);font:800 14px Nunito,sans-serif;cursor:pointer}
+.music-pick button span{font-size:26px;line-height:1.1}
+.music-pick button[aria-checked=true]{background:var(--btn2);color:var(--ink);border-color:var(--gold)}
+.music-pick button.playing span{animation:musicBob .5s ease-in-out infinite alternate}
+@keyframes musicBob{to{transform:translateY(-3px) rotate(-6deg)}}
+.music-pick button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.music-pick button.playing span{animation:none}}
 .tabpanel{display:grid;gap:14px;align-content:start}
 .tabpanel[hidden]{display:none}
 .tabpanel:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:12px}

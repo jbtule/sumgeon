@@ -1,4 +1,5 @@
-// The background music review page: each stratum's ambience (js/music.js) with Play and Stop
+// The background music review page. First the upbeat music (js/music2.js, below the marks): three
+// styles × the five strata. Then, folded away, the earlier page: each stratum's ambience (js/music.js) with Play and Stop
 // (a gentle fade), a volume slider starting at the level proposed for the game, and "Voice over
 // it": a recorded game line (js/speech.js say(), the device voice where there's no recording)
 // with the music ducked under it. One stratum plays at a time. Marks like the other review
@@ -9,7 +10,8 @@
 // Everything plays on the game's one Web Audio context (sfx.js makes it on the first tap).
 import { MUSIC, IDS, DEFAULT_LEVEL, start } from "../../js/music.js";
 import { PHRASE } from "../../js/lines.js";
-import { say, stopSpeech } from "../../js/speech.js";
+import { say, stopSpeech, onTalk, isTalking } from "../../js/speech.js";
+import * as UP from "../../js/music2.js";
 import * as sfx from "../../js/sfx.js";
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +67,7 @@ function stopNow(fade) {
 function play(id) {
   const c = ctxOrSay();
   if (!c) return null;
-  stopNow();
+  stopNow(); upStop(300);
   lastEvent = "";
   now = start(c, id, c.destination, {
     seed: seed(), level: level[id], fadeIn: 2500, accents: $("accents").checked,
@@ -103,7 +105,7 @@ document.querySelectorAll("[data-voice]").forEach((b) => (b.onclick = async () =
     h.duck(false);
   } finally { talking = false; b.disabled = false; }
 }));
-$("stopAll").onclick = () => { stopNow(); stopSpeech(); };
+$("stopAll").onclick = () => { stopNow(); upStop(); stopSpeech(); };
 $("reseed").onclick = () => { $("seed").value = String(seed() + 1); if (now) play(now.id); };
 $("seed").onchange = () => { if (now) play(now.id); };
 // Accents only, or the full ambience: switching replays what's playing.
@@ -172,3 +174,131 @@ $("issueBtn").onclick = () => {
 };
 
 reportUI(); IDS.forEach(markUI);
+
+/* ---------- the upbeat music (js/music2.js) ----------
+   A style × stratum picker, Play/Stop, one volume, "With the voice" (a recorded line every few
+   seconds; the music ducks through speech.js onTalk, as the game would), and ♥ I like this one per
+   option, kept on this device ("sumgeon:music2": { likes: { "toybox|cellar": { level, seed, t } },
+   level }), summed up in a table. Only one thing plays at a time on this page. */
+const UP_STORE = "sumgeon:music2";
+let up = { likes: {}, level: UP.DEFAULT_LEVEL };
+try { up = Object.assign(up, JSON.parse(localStorage.getItem(UP_STORE)) || {}); } catch (e) { /* fresh */ }
+const upSave = () => { try { localStorage.setItem(UP_STORE, JSON.stringify(up)); } catch (e) { /* this visit only */ } };
+let upStyle = UP.STYLE_IDS[0], upId = UP.IDS[0], upNow = null, upStarted = 0, upVoiceTimer = 0;
+const upKey = (s, id) => s + "|" + id;
+const SHORT = { toybox: "Toy box", march: "March", chip: "Chiptune" }; // the table's row names, to fit a phone
+const upSeed = () => Math.max(1, Math.floor(+$("upSeed").value || 1));
+
+$("stylePick").innerHTML = UP.STYLE_IDS.map((s) => `<button type="button" data-style="${s}" aria-pressed="false">${esc(UP.STYLES[s].name)}</button>`).join("");
+$("stratumPick").innerHTML = UP.IDS.map((id) => `<button type="button" data-stratum="${id}" aria-pressed="false"><span class="sw d-layer ${id}" aria-hidden="true"></span>${esc(UP.STRATA[id].name.replace(/^The /, ""))}</button>`).join("");
+$("upVol").value = String(Math.round(up.level * 100));
+$("upVolOut").textContent = $("upVol").value + "%";
+
+function upUI() {
+  document.querySelectorAll("[data-style]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.style === upStyle)));
+  document.querySelectorAll("[data-stratum]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stratum === upId)));
+  const S = UP.STYLES[upStyle], Z = UP.STRATA[upId];
+  $("upTitle").textContent = `${S.name} · ${Z.name}`;
+  $("upStyleAbout").textContent = S.about;
+  $("upStratumAbout").textContent = Z.about;
+  const liked = !!up.likes[upKey(upStyle, upId)];
+  $("upLike").setAttribute("aria-pressed", String(liked));
+  $("upLike").textContent = liked ? "♥ I like this one" : "♡ I like this one";
+  const playing = !!upNow;
+  $("upPlay").textContent = playing ? "■ Stop" : "▶ Play";
+  $("upPlay").classList.toggle("go", !playing); $("upPlay").classList.toggle("on", playing);
+  $("up").classList.toggle("playing", playing);
+  // The summary: styles down, strata across.
+  $("upGrid").innerHTML = `<thead><tr><th scope="col"></th>${UP.IDS.map((id) => `<th scope="col">${esc(UP.STRATA[id].name.replace(/^The (Counting|Balance|Crystal|Tables|Fraction) /, ""))}</th>`).join("")}</tr></thead><tbody>${UP.STYLE_IDS.map((s) => `<tr><th scope="row">${esc(SHORT[s])}</th>${UP.IDS.map((id) => {
+    const on = !!up.likes[upKey(s, id)], cur = s === upStyle && id === upId;
+    return `<td class="${on ? "on" : ""}${cur ? " cur" : ""}"><button type="button" data-go="${s}|${id}" aria-label="${esc(UP.STYLES[s].name)}, ${esc(UP.STRATA[id].name)}${on ? ", liked" : ""}">${on ? "♥" : "·"}</button></td>`;
+  }).join("")}</tr>`).join("")}</tbody>`;
+  $("upGrid").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const [s, id] = b.dataset.go.split("|"); choose(s, id); }));
+  const n = Object.keys(up.likes).length;
+  $("upCount").textContent = n ? `${n} of ${UP.STYLE_IDS.length * UP.IDS.length}` : "none yet";
+  $("upCopy").disabled = $("upIssue").disabled = !n;
+}
+function upStop(fade) {
+  if (!upNow) return;
+  const h = upNow;
+  upNow = null;
+  h.stop(fade == null ? 1200 : fade);
+  upUI();
+}
+function upPlay() {
+  const c = ctxOrSay();
+  if (!c) return null;
+  stopNow(); upStop(300);
+  upNow = UP.start(c, upStyle, upId, c.destination, { seed: upSeed(), level: up.level, fadeIn: 1200, sprinkles: $("upSprinkles").checked });
+  if (isTalking()) upNow.duck(true);
+  upStarted = c.currentTime;
+  upUI();
+  return upNow;
+}
+// Picking another option while one plays switches to it.
+function choose(s, id) {
+  upStyle = s; upId = id;
+  if (upNow) upPlay(); else upUI();
+}
+document.querySelectorAll("[data-style]").forEach((b) => (b.onclick = () => choose(b.dataset.style, upId)));
+document.querySelectorAll("[data-stratum]").forEach((b) => (b.onclick = () => choose(upStyle, b.dataset.stratum)));
+$("upPlay").onclick = () => { if (upNow) upStop(); else upPlay(); };
+$("upVol").oninput = () => {
+  up.level = +$("upVol").value / 100;
+  $("upVolOut").textContent = $("upVol").value + "%";
+  if (upNow) upNow.setLevel(up.level);
+  upSave();
+};
+$("upReseed").onclick = () => { $("upSeed").value = String(upSeed() + 1); if (upNow) upPlay(); };
+$("upSeed").onchange = () => { if (upNow) upPlay(); };
+$("upSprinkles").onchange = () => { if (upNow) upPlay(); };
+$("upLike").onclick = () => {
+  const k = upKey(upStyle, upId);
+  if (up.likes[k]) delete up.likes[k]; else up.likes[k] = { level: up.level, seed: upSeed(), sprinkles: $("upSprinkles").checked, t: Date.now() };
+  upSave(); upUI();
+};
+// The voice ducks the music, as in the game: speech.js tells us when it talks.
+onTalk((on) => { if (upNow) upNow.duck(on); });
+// With the voice: a game line every few seconds while it's on (and the music starts if it isn't playing).
+function upVoiceNext() {
+  clearTimeout(upVoiceTimer);
+  if ($("upVoice").getAttribute("aria-pressed") !== "true") return;
+  upVoiceTimer = setTimeout(async () => {
+    if ($("upVoice").getAttribute("aria-pressed") !== "true") return;
+    if (upNow) await say("p", LINES[lineAt++ % LINES.length]);
+    upVoiceNext();
+  }, 4000 + Math.random() * 2500);
+}
+$("upVoice").onclick = () => {
+  const on = $("upVoice").getAttribute("aria-pressed") !== "true";
+  $("upVoice").setAttribute("aria-pressed", String(on));
+  if (!on) { clearTimeout(upVoiceTimer); stopSpeech(); return; }
+  if (!upNow) upPlay();
+  upVoiceNext();
+};
+function upReport() {
+  return UP.STYLE_IDS.flatMap((s) => UP.IDS.filter((id) => up.likes[upKey(s, id)]).map((id) => {
+    const m = up.likes[upKey(s, id)];
+    return `- ♥ ${UP.STYLES[s].name} · ${UP.STRATA[id].name} (volume ${Math.round(m.level * 100)}%, tune ${m.seed}${m.sprinkles === false ? ", no sprinkles" : ""})`;
+  })).join("\n");
+}
+$("upCopy").onclick = () => {
+  const r = upReport();
+  if (!r) return;
+  const manual = () => { const t = $("upText"); t.value = r; t.hidden = false; t.focus(); t.select(); $("upStatus").textContent = "Select it and copy:"; };
+  if (!navigator.clipboard) return manual();
+  navigator.clipboard.writeText(r).then(() => { $("upStatus").textContent = "Copied."; $("upText").hidden = true; }, manual);
+};
+$("upIssue").onclick = () => {
+  const r = upReport();
+  if (!r) return;
+  const body = "Upbeat music liked on the review page (review/music/):\n\n" + r;
+  window.open("https://github.com/jbtule/sumgeon/issues/new?title=" + encodeURIComponent("Upbeat music: likes") + "&body=" + encodeURIComponent(body.slice(0, 6000)), "_blank", "noopener");
+};
+setInterval(() => {
+  const c = sfx.audioContext();
+  if (!upNow || !c) { $("upNow").textContent = ""; return; }
+  const t = Math.max(0, c.currentTime - upStarted - 0.1), L = upNow.loop, k = Math.floor(t / L), part = UP.SECTIONS[Math.floor((t % L) / (L / UP.SECTIONS.length))];
+  $("upNow").innerHTML = `Playing ${clock(t)} · time round ${k + 1} · part <b>${part}</b> · tune ${upNow.seed}`;
+}, 250);
+upUI();
