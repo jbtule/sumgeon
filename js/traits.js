@@ -115,7 +115,8 @@ export function traitOf(m) {
 //   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does (hits under 10 do half).
 //   Mega Judy, ⚡ Black Belt: every 4th problem is a big throw, a miss costs 2 hearts (as
 //     Minustaur's charge).
-//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits under 20 do half damage.
+//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits of 100 or more do half damage
+//   (instead of Hundred Legs' double: big answers stop working so well).
 //   Mega Sigma Rex, 🥋 Flip: flips times facts (3 × 8 is thrown to show 8 × 3), as Judo Judy flips
 //     sums.
 // The Legend (DESIGN.md §14.2) fights with the same second trait.
@@ -185,6 +186,9 @@ export function hitBy(m, ans, typed, low, p, size = ans) {
   const k = kind(m);
   if (m.cursed != null && String(typed).includes(String(m.cursed))) return { mult: 2, note: `Lucky ${m.cursed}! Double damage` };
   if (k === "Make-Ten Golem" && size >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
+  // The Megapede curled up (Curl Up, at half HP): its ring of plates blocks big hits, so a hit of 100
+  // or more does half damage instead of Hundred Legs' double (small hits are unchanged).
+  if (k === "The Centipede" && mega(m) && low && size >= 100) return { mult: 0.5, note: "Curled up! Half damage" };
   if (k === "The Centipede" && size >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
   if (k === "Margot-Rythm" && regroups(p)) return { mult: 2, note: "Regrouped! Double damage" };
   if (k === "The Denominator" && size >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
@@ -194,7 +198,6 @@ export function hitBy(m, ans, typed, low, p, size = ans) {
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
   if (k === "Timesaur" && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
   if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if (k === "The Centipede" && mega(m) && low && size < 20) return { mult: 0.5, note: "Curled up! Half damage" };
   return { mult: 1, note: "" };
 }
 

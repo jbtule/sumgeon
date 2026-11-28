@@ -59,7 +59,7 @@ assert.equal(LEGEND_HP, BOSS_HP[3], "as much HP as a mega boss");
   assert.equal(hitBy(at("cellar"), 7, "7", true).mult, 0.5, "Golden Golem armors up at half HP (Second wind)");
   assert.equal(hitBy(at("cellar"), 12, "12", false).mult, 2, "and smashes tens");
   assert.ok(charged(at("hall"), 3), "Golden Judy's big throws");
-  assert.equal(hitBy(at("mines"), 15, "15", true).mult, 0.5, "Golden Centipede curls up");
+  assert.equal(hitBy(at("mines"), 150, "150", true).mult, 0.5, "Golden Centipede curls up against big hits");
   assert.equal(flipOf(at("tower"), { op: "×", x: 3, y: 8, ans: 24, q: "3 × 8" }).q, "8 × 3", "Golden Sigma Rex flips times facts");
 }
 

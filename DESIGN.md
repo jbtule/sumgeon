@@ -1078,7 +1078,7 @@ The mega and Legend forms are looks of the four bosses (new art and lines, no ne
 |---|---|---|---|
 | Make-Ten Golem | **Mega-Ten Golem**: crystal armor, its whole ten-frame lit gold, a crown | 👑 Second wind (Sigma Rex's): armors up at half HP | **Golden Golem**, smiling |
 | Judo Judy | **Mega Judy**: a power burst, the black belt glowing gold, fierce brows, a crown | ⚡ Black Belt (new): every 4th problem is a big throw, a miss costs 2 hearts | **Golden Judy** |
-| The Centipede | **The Megapede**: twelve rods, crystal spikes inside its curl, a crown | 🐛 Curl Up (new): at half HP it curls into a ring, hits under 20 do half damage | **Golden Centipede** |
+| The Centipede | **The Megapede**: twelve rods, crystal spikes inside its curl, a crown | 🐛 Curl Up (new): at half HP it curls into a ring, hits of 100 or more do half damage (changed 2026-11-28 from hits under 20, which did nothing in the Mines' big answers) | **Golden Centipede** |
 | Sigma Rex | **Mega Sigma Rex**: a thicker Σ, a mane of Σ tufts, a gold crown | 🥋 Flip (Judo Judy's): flips times facts, same answer | **Golden Sigma Rex** |
 
 Beaten lines: "Mega-Ten Golem crumbles into a hundred tidy pebbles.", "Mega Judy bows low and hands over the black belt.", "The Megapede drops its crystals and scuttles off.", "Mega Sigma Rex roars once more, then sums to zero."; "Golden Golem shines, bows, and crumbles into gold dust.", "Golden Judy bows to a true math master.", "Golden Centipede waves a hundred golden legs goodbye.", "Golden Sigma Rex bows to the new ruler of the Tower." Built with the mega bosses: the second traits' rules and lines, and "Mega boss ahead!". Built with the Legend: "A legend awaits!" and "Legend!".
