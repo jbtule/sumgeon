@@ -177,20 +177,24 @@ export function regroups(p) {
 // p: the problem (Margot-Rythm looks at its numbers).
 // Returns { mult, note } where note says why, for the message under the monster.
 // A boss in any of its forms (powering up, mega) keeps its trait; a mega boss adds its second.
-export function hitBy(m, ans, typed, low, p) {
+// size: the hit before the trait (the answer after its Super Charge or brace, charge.js), which the
+// rules about how big a hit is judge (Ten Smash, Hundred Legs, Heavy Metal, Armor, Curl Up), so a
+// charged small answer isn't halved as small; the rules about its digits (On the Dot, Leftovers,
+// Lucky Number) judge the answer itself. Without it, the answer.
+export function hitBy(m, ans, typed, low, p, size = ans) {
   const k = kind(m);
   if (m.cursed != null && String(typed).includes(String(m.cursed))) return { mult: 2, note: `Lucky ${m.cursed}! Double damage` };
-  if (k === "Make-Ten Golem" && ans >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
-  if (k === "The Centipede" && ans >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
+  if (k === "Make-Ten Golem" && size >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
+  if (k === "The Centipede" && size >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
   if (k === "Margot-Rythm" && regroups(p)) return { mult: 2, note: "Regrouped! Double damage" };
-  if (k === "The Denominator" && ans >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
+  if (k === "The Denominator" && size >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
   if (k === "Quarterjack" && p && p.down) return { mult: 2, note: "Touchdown! Double damage", bark: "touchdown" };
   if (k === "Dotty" && ans > 0 && ans % 10 === 0) return { mult: 2, note: "On the Dot! Double damage" };
   // Boomainder: 29 ÷ 4 = 7 R 1 hits for 7 + 1.
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
-  if (k === "Timesaur" && ans < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && ans < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if (k === "The Centipede" && mega(m) && low && ans < 20) return { mult: 0.5, note: "Curled up! Half damage" };
+  if (k === "Timesaur" && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
+  if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
+  if (k === "The Centipede" && mega(m) && low && size < 20) return { mult: 0.5, note: "Curled up! Half damage" };
   return { mult: 1, note: "" };
 }
 

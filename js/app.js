@@ -1458,7 +1458,7 @@ function submit() {
     // drawn shape, with what it hits for.
     const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
     // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js).
-    const trait = hitBy(m, G.cur.ans, typed, G.halved, G.cur);
+    const trait = hitBy(m, G.cur.ans, typed, G.halved, G.cur, chargedHit(G.cur.ans, G.cur.charge));
     // A spell drawn backwards fizzles at half damage.
     // The Times Two Totem (an item, loot.js): the next right answer hits double, once.
     const totem = totemMult(G.fx);

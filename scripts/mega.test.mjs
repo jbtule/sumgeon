@@ -53,6 +53,10 @@ const P = (op, x, y) => ({ op, x, y, ans: op === "+" ? x + y : op === "×" ? x *
   const c = at("mines", 5), plain = at("mines", 4);
   assert.equal(hitBy(c, 120, "120", true).mult, 2, "Hundred Legs");
   assert.equal(hitBy(c, 15, "15", false).mult, 1);
+  // A charged small answer is judged by its hit (charge.js): 15 charged ×5 is a 75 hit, not curled
+  // up against; 30 charged ×5 is a 150 hit, Hundred Legs.
+  assert.equal(hitBy(c, 15, "15", true, null, 75).mult, 1, "a charged small answer isn't halved");
+  assert.equal(hitBy(c, 30, "30", false, null, 150).mult, 2, "a charged answer over 100 hits double");
   assert.equal(hitBy(c, 15, "15", true).mult, 0.5, "curled up");
   assert.equal(hitBy(c, 25, "25", true).mult, 1);
   assert.equal(hitBy(plain, 15, "15", true).mult, 1);
