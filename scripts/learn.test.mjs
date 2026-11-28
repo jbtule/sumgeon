@@ -326,3 +326,17 @@ import { patternFacts } from "../js/patterns.js";
   assert.equal(near, 0, `no near-duplicate patterns in a row (${near})`);
   console.log("✓ pattern variety");
 }
+
+// Slow kinds: a right, unhinted first answer is placed (learned) however long it took; math facts
+// and two-choice answers still need to be fast.
+{
+  const { untimed, record } = await import("../js/learn.js");
+  assert.ok(untimed("coins", "¢0,1,2,3") && untimed("timeM", "⌚m3:35") && untimed("second", "#e460"), "money, time, place value");
+  assert.ok(!untimed("first", "+8,7") && !untimed("third", "×7,8"), "math facts need speed");
+  assert.ok(!untimed("first", "○3,4", { sym: "<" }), "a two-choice answer needs speed");
+  assert.ok(untimed("second", "+287,359"), "a level with its own long time");
+  assert.equal(record(null, { ok: true, ms: 30000, hinted: false, now: 1, fluentMs: 8000, untimed: true }).b, 3, "slow, right and unhinted: placed");
+  assert.equal(record(null, { ok: true, ms: 30000, hinted: false, now: 1, fluentMs: 8000 }).b, 1, "slow on a timed kind: box 1");
+  assert.equal(record(null, { ok: true, ms: 30000, hinted: true, now: 1, fluentMs: 8000, untimed: true }).b, 0, "hinted: not placed");
+  console.log("✓ slow kinds learned without timing");
+}
