@@ -134,3 +134,12 @@ assert.equal(chargeIn("hall", { down: 2 }), null);
 assert.deepEqual(chargeIn("hall", { up: 10 }), { up: 10 });
 assert.deepEqual(chargeIn("mines", { down: 5 }), { down: 5 });
 assert.equal(chargeIn("tower", null), null);
+
+// Below the Hall a Super Charge comes from 3× apart, as braces; the Cellar and the Hall keep 10×.
+{
+  const { chargeAtIn, CHARGE_AT_DEEP } = await import("../js/charge.js");
+  assert.equal(chargeAtIn("cellar"), CHARGE_AT); assert.equal(chargeAtIn("hall"), CHARGE_AT);
+  assert.equal(chargeAtIn("mines"), CHARGE_AT_DEEP); assert.equal(chargeAtIn("forge"), CHARGE_AT_DEEP);
+  assert.deepEqual(chargeFor(55, 242, chargeAtIn("mines")), { up: 5 }, "a two-digit sum on the Centipede's floor is charged");
+  assert.equal(chargeFor(55, 242, chargeAtIn("hall")), null);
+}
