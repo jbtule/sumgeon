@@ -33,7 +33,7 @@ import { roster, mastery, meet, beat, renamed, RENAMED } from "./bestiary.js";
 import { HEROES, CHALK, heroSvg, freePick, pickHero, curseCaptain, crackCurse, CURSE_HITS, resetTeam } from "./heroes.js";
 import * as sfx from "./sfx.js";
 import { say, stopSpeech, setVoice, speaking, cutOff, needSprites, spriteStatus, saveVoice, offlineStatus, onTalk, isTalking } from "./speech.js";
-import { start as startMusic, DEFAULT_LEVEL as MUSIC_LEVEL } from "./music.js";
+import { start as startMusic, DEFAULT_LEVEL as MUSIC_LEVEL, STYLES as MUSIC_STYLES, MUSIC_CHOICES, musicChoice, tuneSeed, introSeconds, PREVIEW_MS } from "./music2.js";
 import { byLevel, offlineLine } from "./offline.js";
 import { freshState as freshMoments, freshRun, decide as decideMoment, joined, heardOf, nameLine } from "./moments.js";
 import { playMoment } from "./slowmo.js";
@@ -165,6 +165,7 @@ function loadPlayer() {
   PID = store.active();
   upgradeDungeon(PID);
   st = store.settings(PID);
+  st.music = musicChoice(st.music); // "off" or a style; an old save's true (or none) is off
   recs = store.player(PID).get("facts", {}) || {};
   team = Object.assign({ captain: null, color: CHALK[0], rescued: [] }, store.player(PID).get("heroes", {}));
   progress = store.player(PID).get("wings", {}) || {};
@@ -2323,31 +2324,33 @@ function resume() {
   // The dot flash's dots waited through the pause: their whole look again.
   if (G.flash && G.flash.held) { G.flash.held = false; flashHide(G.cur); }
 }
-/* ---------- background music ----------
-   Each stratum's Accents-only ambience (music.js: the Cellar's drips and music-box notes, the
-   Hall's echoing high notes, the Mines' chimes, the Tower's bells), on the one Web Audio context
-   (sfx.audioContext), only while a run is being played: not on the start screen, a pause (⏸, or
-   Settings and the book from it), the end card, or with the page hidden. musicNow() works out
-   whether it should be playing and starts or stops it to match; it's called wherever that can
-   change, and once a second besides, as a safety net. A fresh start each time (a new seed), with
-   music.js's fade in; a stop fades out. It ducks under every spoken line (speech.js onTalk) and
-   for a whole Hero Moment. st.music is its own switch, apart from the sound effects. */
+/* ---------- background music: the jukebox ----------
+   The player's pick in Settings → Game → Music (st.music: "off", the default, or a style of
+   music2.js: Toy box, Adventure march, Chiptune lite), in the stratum's version of that style, on
+   the one Web Audio context (sfx.audioContext). Each depth has its own tune (tuneSeed: the stratum
+   and the depth), so Go deeper changes it and a depth always sounds the same. Only while a run is
+   being played: not during the descent (it starts once the room shows), on the start screen, a
+   pause (⏸, or Settings and the book from it: it fades out), the end card, or with the page
+   hidden. musicNow() works out whether it should be playing and starts or stops it to match; it's
+   called wherever that can change, and once a second besides, as a safety net. It fades in, a
+   stop fades out, and it ducks under every spoken line (speech.js onTalk) and for a whole Hero
+   Moment. Apart from the sound effects' switch. */
 let music = null, musicCtx = null, momentDuck = false;
 const MUSIC_FADE_IN = 3000, MUSIC_FADE_OUT = 1200, MUSIC_PAUSE_FADE = 500;
-// Music is off for everyone for now (the user, 2026-11-27): nothing plays, and its switch in
-// Settings is hidden. Set true to bring it back; each player's own Music setting still applies.
-const MUSIC_ON = false;
+const musicStyle = () => (st ? musicChoice(st.music) : "off");
 function musicWanted() {
-  return !!(MUSIC_ON && st && st.music !== false && G.running && !G.paused && !G.onMenu && !document.hidden && !descending());
+  return !!(st && musicStyle() !== "off" && G.running && !G.paused && !G.onMenu && !document.hidden && !descending() && !preview);
 }
 function musicNow(fadeMs) {
   const ctx = sfx.audioContext(), want = musicWanted() && ctx && ctx.state !== "closed";
-  // Playing on a context that's gone (sfx remade it) or in another stratum: let it go at once.
-  if (music && (musicCtx !== ctx || music.id !== wing().id)) stopMusic(0);
+  const style = musicStyle(), id = wing().id, seed = tuneSeed(id, G.depth);
+  // Playing on a context that's gone (sfx remade it), or another style, stratum or depth's tune:
+  // let it go at once.
+  if (music && (musicCtx !== ctx || music.style !== style || music.id !== id || music.seed !== seed)) stopMusic(0);
   if (!want) { if (music) stopMusic(fadeMs == null ? MUSIC_FADE_OUT : fadeMs); return; }
   if (music) return;
   try {
-    music = startMusic(ctx, wing().id, ctx.destination, { accents: true, level: MUSIC_LEVEL, seed: 1 + Math.floor(Math.random() * 1e6), fadeIn: MUSIC_FADE_IN });
+    music = startMusic(ctx, style, id, ctx.destination, { seed, level: MUSIC_LEVEL, fadeIn: MUSIC_FADE_IN, sprinkles: true });
     musicCtx = ctx;
     if (isTalking() || momentDuck) music.duck(true);
   } catch (e) { music = null; musicCtx = null; }
@@ -2357,17 +2360,44 @@ function stopMusic(fadeMs) {
   music = null; musicCtx = null;
   if (m) { try { m.stop(fadeMs); } catch (e) { /* its context is closed: nothing left to hear */ } }
 }
-function duckMusic() { if (music) { try { music.duck(isTalking() || momentDuck); } catch (e) { /* closed */ } } }
+function duckMusic() {
+  for (const m of [music, preview]) if (m) { try { m.duck(isTalking() || momentDuck); } catch (e) { /* closed */ } }
+}
 onTalk(duckMusic);
 // A new context (the first tap, or sfx remade a silent one): the music moves onto it.
-sfx.onContext(() => musicNow());
+sfx.onContext(() => { stopPreview(0); musicNow(); });
 setInterval(() => musicNow(), 1000);
+// Settings' preview: a style tapped there plays a few seconds of this stratum's version (this
+// depth's tune, from where the tune comes in), then fades. Off, leaving Settings or hiding the app
+// stops it; another style plays that one instead.
+let preview = null, previewTimer = 0;
+function playPreview(style) {
+  stopPreview(200);
+  const ctx = sfx.audioContext();
+  if (!ctx || ctx.state === "closed" || musicChoice(style) === "off") return;
+  stopMusic(200);
+  try {
+    const id = wing().id;
+    preview = startMusic(ctx, style, id, ctx.destination, { seed: tuneSeed(id, G.depth || 1), level: MUSIC_LEVEL, fadeIn: 250, from: introSeconds(style, id), sprinkles: true });
+    if (isTalking()) preview.duck(true);
+  } catch (e) { preview = null; return; }
+  previewTimer = setTimeout(() => stopPreview(), PREVIEW_MS);
+  musicPickUI();
+}
+function stopPreview(fadeMs) {
+  clearTimeout(previewTimer);
+  const p = preview;
+  preview = null;
+  if (p) { try { p.stop(fadeMs == null ? 900 : fadeMs); } catch (e) { /* closed */ } }
+  musicPickUI();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopPreview(0); });
 // For ?debug's sumgeonState and the Sound check.
 const musicLine = () => {
   const m = musicState();
-  return `Music: ${!m.on ? "off" : m.playing ? `playing (${m.id}${m.ducked ? ", ducked" : ""})` : "on, not playing (only in a fight)"}`;
+  return `Music: ${m.style === "off" ? "off" : m.playing ? `${m.style}, playing (${m.id}, tune ${m.seed}${m.ducked ? ", ducked" : ""})` : `${m.style}, not playing (only in a fight)`}`;
 };
-const musicState = () => ({ playing: !!music, id: music ? music.id : null, seed: music ? music.seed : null, ducked: isTalking() || momentDuck, on: MUSIC_ON && (!st || st.music !== false) });
+const musicState = () => ({ style: musicStyle(), playing: !!music, id: music ? music.id : null, seed: music ? music.seed : null, ducked: isTalking() || momentDuck, preview: preview ? preview.style : null });
 
 /* ---------- leaving the app mid-run ----------
    The page hidden (another app, the Home Screen, the phone locked) mid-fight pauses it as ⏸ does,
@@ -2915,6 +2945,44 @@ document.addEventListener("pointerdown", (e) => {
   say("p", PHRASE.keepGoing);
 }, true);
 
+// Settings → Game → Music: the jukebox, Off (the default) or a style, as big buttons with an icon
+// over a short word (a pre-reader picks by the icon and the sound). Tapping a style picks it and
+// plays a few seconds of it (playPreview); Off stops it.
+const MUSIC_PICK = { off: ["🔇", "Off"], toybox: ["🧸", "Toy box"], march: ["🥁", "March"], chip: ["👾", "Chiptune"] };
+function musicPickHTML() {
+  const on = musicStyle();
+  return MUSIC_CHOICES.map((c) => `<button type="button" role="radio" data-music="${c}" aria-checked="${c === on}" tabindex="${c === on ? 0 : -1}"${c === "off" ? ' aria-label="No music"' : ` aria-label="${esc(MUSIC_STYLES[c].name)}"`}><span aria-hidden="true">${MUSIC_PICK[c][0]}</span>${MUSIC_PICK[c][1]}</button>`).join("");
+}
+function musicPickUI() {
+  const box = $("musicPick");
+  if (!box) return;
+  const on = musicStyle();
+  box.querySelectorAll("[data-music]").forEach((b) => {
+    const me = b.dataset.music === on;
+    b.setAttribute("aria-checked", String(me)); b.tabIndex = me ? 0 : -1;
+    b.classList.toggle("playing", !!preview && preview.style === b.dataset.music);
+  });
+}
+function wireMusicPick() {
+  const box = $("musicPick"), btns = [...box.querySelectorAll("[data-music]")];
+  const choose = (c) => {
+    st.music = musicChoice(c); saveSettings();
+    if (st.music === "off") stopPreview(300); else playPreview(st.music);
+    musicPickUI();
+  };
+  btns.forEach((b, i) => {
+    b.onclick = () => choose(b.dataset.music);
+    // A radio group's arrow keys move and pick.
+    b.onkeydown = (e) => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!k) return;
+      e.preventDefault();
+      const n = btns[(i + k + btns.length) % btns.length];
+      n.focus(); choose(n.dataset.music);
+    };
+  });
+}
+
 // Settings, in tabs: Players (names optional), Game (chalk color, sounds as on/off switches) and
 // About (how the hints work, and credits). All save as they change.
 function toggle(id, title, sub, on) {
@@ -2942,8 +3010,8 @@ function settings(paused, tab) {
   <div class="grp"><span>Sounds</span><div class="list">
     ${toggle("sfxOn", "Sound effects", "", st.sfx)}
     ${toggle("voiceOn", "Voice", "Reads monsters and answers aloud", st.voice)}
-    ${MUSIC_ON ? toggle("musicOn", "Music", "Quiet sounds of each stratum in a fight", st.music !== false) : ""}
   </div></div>
+  <div class="grp"><span id="musicHead">Music</span><div class="music-pick" id="musicPick" role="radiogroup" aria-labelledby="musicHead">${musicPickHTML()}</div></div>
   <div class="grp"><span>Sound check</span><div class="soundcheck"><pre id="soundState"></pre><button class="small" type="button" id="soundTest">🔊 Test sound</button></div></div>`)}
   ${panel("progress", progressHTML())}
   ${panel("about", aboutHTML())}
@@ -2952,7 +3020,7 @@ function settings(paused, tab) {
   $("openHelp").onclick = () => { helpFrom = !!paused; helpPage(); };
   $("sfxOn").onchange = () => { st.sfx = $("sfxOn").checked; sfx.setSfx(st.sfx); saveSettings(); };
   $("voiceOn").onchange = () => { st.voice = $("voiceOn").checked; setVoice(st.voice); saveSettings(); };
-  if ($("musicOn")) $("musicOn").onchange = () => { st.music = $("musicOn").checked; saveSettings(); musicNow(0); };
+  wireMusicPick();
   // Sound check (Game tab): what the sound effects' audio reports, as ?audio shows, for the Home
   // Screen app, which has no address bar. Test plays the floor-cleared fanfare.
   // The voice's sprites: how many of those this stratum needs are in, the bytes held, and the lines
@@ -2972,7 +3040,7 @@ function settings(paused, tab) {
   wireSwatches();
   wireProgress(); // read-only, so it's there mid-run too (the facts are saved as they're answered)
   if (!paused) { wirePlayers(); showLink(null); }
-  $("done").onclick = () => { if (linkView) showLink(null); (paused ? pause : menu)(); };
+  $("done").onclick = () => { stopPreview(); if (linkView) showLink(null); (paused ? pause : menu)(); };
 }
 // Tabs (the WAI-ARIA tabs pattern): a tap, or ←/→/Home/End on the tab row, picks a tab and shows
 // its panel.

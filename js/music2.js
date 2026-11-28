@@ -1,6 +1,7 @@
 // Upbeat background music: three friendly styles, each with a version for every stratum, made
-// live with Web Audio (no files, no samples), like sfx.js and music.js. Auditioned on
-// review/music/; nothing in the game plays it yet (MUSIC_ON in app.js is false).
+// live with Web Audio (no files, no samples), like sfx.js and music.js. The game's jukebox
+// (Settings → Game → Music, saved per player as settings.music: "off" or a style) plays it in a
+// run, a tune per stratum and depth (tuneSeed); auditioned on review/music/.
 //
 // It's composed, not looped from a list: each stratum has a key, a tempo, a little swing and a
 // flavor; each style has its instruments and its bass, comp and drum patterns. A song is 32 bars
@@ -13,9 +14,11 @@
 //
 //   plan(style, id, seed, seconds, { sprinkles })  the notes, in time order (pure, no audio;
 //     scripts/music2.test.mjs)
-//   start(ctx, style, id, dest, { seed, level, fadeIn, sprinkles, onEvent })  plays it, and
+//   start(ctx, style, id, dest, { seed, level, fadeIn, from, sprinkles, onEvent })  plays it, and
 //     returns { stop(fadeMs), setLevel(v), duck(on), style, id, seed }. duck(true) drops it
-//     about 11 dB, for the voice (the game would call it from speech.js onTalk, as for music.js).
+//     about 11 dB, for the voice (the game calls it from speech.js onTalk and for Hero Moments).
+//   musicChoice(v)  a saved setting as "off" or a style (anything else, an old save's true, is "off")
+//   tuneSeed(id, depth)  the tune for a stratum's depth: the same every time, another one deeper
 // Sprinkles are the accents the user liked in music.js (a water drop, a music-box chime), now
 // and then, in key, on the beat.
 
@@ -25,6 +28,19 @@ export const IDS = ["cellar", "hall", "mines", "tower", "forge"];
 export const STYLE_IDS = ["toybox", "march", "chip"];
 export const BARS = 32; // a song: A A B A, 8 bars each
 export const SECTIONS = ["A", "A", "B", "A"];
+
+/* ---------- the jukebox (the game's setting) ---------- */
+export const MUSIC_OFF = "off";
+export const MUSIC_CHOICES = [MUSIC_OFF, "toybox", "march", "chip"]; // Settings' order: Off first, the default
+export const musicChoice = (v) => (MUSIC_CHOICES.includes(v) ? v : MUSIC_OFF);
+export const PREVIEW_MS = 6000; // a style tapped in Settings plays this long, then fades
+// Each stratum's depth has its own tune, the same every time: the seed is the stratum and the depth
+// (song() mixes the stratum and the style in again, so one seed makes different tunes in each).
+export function tuneSeed(id, depth) {
+  const d = Math.max(1, Math.floor(+depth || 1));
+  const h = [...String(id)].reduce((a, c) => (Math.imul(a ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261);
+  return (seedOf(h, d, 0x7e57) % 999983) + 1;
+}
 
 // A small seeded RNG (mulberry32), as in music.js: r() is in [0, 1).
 export function rng(seed) {
@@ -138,6 +154,8 @@ export const STYLES = {
 
 /* ---------- composing ---------- */
 export function loopSeconds(style, id) { return (BARS * 4 * 60) / bpmOf(style, id); }
+// The first time round opens with two bars of bass and comp before the tune: a preview skips them.
+export function introSeconds(style, id) { return (2 * 4 * 60) / bpmOf(style, id); }
 const bpmOf = (style, id) => STRATA[id].bpm * STYLES[style].tempo;
 function check(style, id) {
   if (!STYLES[style]) throw new Error("music2: no style " + style);
@@ -315,7 +333,8 @@ const VOICES = {
 export const VOICE_NAMES = Object.keys(VOICES);
 
 // Plays a style's version of a stratum into dest. opts: seed (1), level (DEFAULT_LEVEL), fadeIn
-// (ms, 1500), sprinkles (false), onEvent(ev, at) as each note is scheduled.
+// (ms, 1500), from (seconds into the song to start at, 0), sprinkles (false), onEvent(ev, at) as
+// each note is scheduled.
 export function start(ctx, style, id, dest, opts) {
   check(style, id);
   opts = opts || {};
@@ -341,7 +360,7 @@ export function start(ctx, style, id, dest, opts) {
     p.connect(dry); p.connect(s); s.connect(verb);
     return (pans[key] = p);
   };
-  const L = loopSeconds(style, id), t0 = now + 0.1;
+  const L = loopSeconds(style, id), from = Math.max(0, +opts.from || 0), t0 = now + 0.1 - from;
   let k = 0, queue = [], qi = 0, timer = null, stopped = false, sprk = opts.sprinkles ? sprinkles(id, seed, 36000, 60 / bpmOf(style, id)) : [], si = 0;
   const play = (e, at) => {
     VOICES[e.voice](ctx, inlet(e.voice, Math.round(e.pan * 4) / 4), at, e.f || (e.note == null ? 440 : hz(e.note)), LOUD[e.voice] * e.vel, e.dur, e);
@@ -359,8 +378,8 @@ export function start(ctx, style, id, dest, opts) {
     while (si < sprk.length && sprk[si].t < until) { const e = sprk[si++]; if (e.t >= late - 0.05) play(e, t0 + Math.max(e.t, late)); }
   }
   const offline = typeof ctx.length === "number"; // an OfflineAudioContext: all of it at once
-  if (offline) pump(ctx.length / ctx.sampleRate);
-  else { pump(3); timer = setInterval(() => { if (!stopped) pump(ctx.currentTime - t0 + 3); }, 500); }
+  if (offline) pump(from + ctx.length / ctx.sampleRate);
+  else { pump(from + 3); timer = setInterval(() => { if (!stopped) pump(ctx.currentTime - t0 + 3); }, 500); }
   return {
     style, id, seed, loop: L,
     setLevel: (v) => levelG.gain.setTargetAtTime(Math.max(0, v) * trim, ctx.currentTime, 0.08),

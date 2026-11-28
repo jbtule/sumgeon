@@ -3,7 +3,8 @@
 // each time round), and plays on a stand-in AudioContext with sane values. How it sounds and how
 // loud it is need a real browser: scripts/music-browser.mjs --upbeat.
 import assert from "node:assert/strict";
-import { STYLES, STYLE_IDS, STRATA, IDS, BARS, plan, song, start, loopSeconds, midiOf, inPent, DEFAULT_LEVEL, DUCK, VOICE_NAMES } from "../js/music2.js";
+import { STYLES, STYLE_IDS, STRATA, IDS, BARS, plan, song, start, loopSeconds, introSeconds, midiOf, inPent, DEFAULT_LEVEL, DUCK, VOICE_NAMES, MUSIC_CHOICES, musicChoice, tuneSeed, PREVIEW_MS } from "../js/music2.js";
+import { DEFAULT_SETTINGS } from "../js/store.js";
 
 assert.deepEqual(Object.keys(STYLES), STYLE_IDS);
 assert.deepEqual(Object.keys(STRATA), IDS);
@@ -105,4 +106,35 @@ for (const s of STYLE_IDS) for (const id of IDS) {
   assert.deepEqual(ctx.problems, [], `${s}/${id}: bad values after level and duck`);
 }
 
-console.log(`✓ music2: ${STYLE_IDS.length} styles × ${IDS.length} strata compose in key, loop and vary; every note plays`);
+// Starting partway (Settings' preview skips the intro): only the notes from there on, scheduled from now.
+{
+  const ctx = fakeContext(10), seen = [], from = introSeconds("march", "hall");
+  start(ctx, "march", "hall", ctx.destination, { seed: 4, from, onEvent: (e, at) => seen.push([e, at]) });
+  assert.deepEqual(ctx.problems, []);
+  assert.ok(seen.length > 10 && seen.every(([e, at]) => e.t >= from - 0.15 && at >= 0), "from: nothing before it, nothing in the past");
+  assert.ok(seen.some(([e]) => e.part === "lead" && e.t < from + 1), "from the intro's end, the tune comes in at once");
+}
+
+/* ---------- the jukebox setting and the tune per depth ---------- */
+assert.deepEqual(MUSIC_CHOICES, ["off", ...STYLE_IDS]);
+assert.equal(MUSIC_CHOICES[0], "off");
+// Off is the default: none saved, an old save's true or false, or anything unknown.
+for (const v of [undefined, null, true, false, "", "polka", 3]) assert.equal(musicChoice(v), "off", `musicChoice(${v})`);
+for (const s of MUSIC_CHOICES) assert.equal(musicChoice(s), s);
+assert.equal(DEFAULT_SETTINGS.music, "off");
+assert.ok(PREVIEW_MS >= 3000 && PREVIEW_MS <= 10000, "a preview of a few seconds");
+// Each stratum's depth: the same tune every time, a different one at the next depth and in each stratum.
+for (const id of IDS) {
+  const seeds = Array.from({ length: 30 }, (_, i) => tuneSeed(id, i + 1));
+  assert.ok(seeds.every((x) => Number.isInteger(x) && x >= 1), `${id}: seeds are whole numbers from 1`);
+  assert.equal(new Set(seeds).size, seeds.length, `${id}: every depth its own tune`);
+  assert.deepEqual(seeds, Array.from({ length: 30 }, (_, i) => tuneSeed(id, i + 1)), `${id}: repeatable`);
+  for (const s of STYLE_IDS) {
+    const notes = (d) => plan(s, id, tuneSeed(id, d), 20).filter((e) => e.part === "lead").map((e) => e.note);
+    assert.notDeepEqual(notes(3), notes(4), `${s}/${id}: depth 4 isn't depth 3's tune`);
+  }
+}
+assert.notEqual(tuneSeed("cellar", 3), tuneSeed("hall", 3));
+assert.equal(tuneSeed("cellar", undefined), tuneSeed("cellar", 1)); // no depth yet: depth 1's
+
+console.log(`✓ music2: ${STYLE_IDS.length} styles × ${IDS.length} strata compose in key, loop and vary; every note plays; the jukebox's setting and tunes per depth`);
