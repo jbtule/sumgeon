@@ -2337,7 +2337,10 @@ function resume() {
    Moment. Apart from the sound effects' switch. */
 let music = null, musicCtx = null, momentDuck = false;
 const MUSIC_FADE_IN = 3000, MUSIC_FADE_OUT = 1200, MUSIC_PAUSE_FADE = 500;
-const musicStyle = () => (st ? musicChoice(st.music) : "off");
+// Music is switched off for now (2026-11-28, the user): no picker in Settings and nothing plays,
+// whatever a player picked; their pick stays saved for when it comes back. true brings it back.
+const MUSIC_OFFERED = false;
+const musicStyle = () => (MUSIC_OFFERED && st ? musicChoice(st.music) : "off");
 function musicWanted() {
   return !!(st && musicStyle() !== "off" && G.running && !G.paused && !G.onMenu && !document.hidden && !descending() && !preview);
 }
@@ -2964,7 +2967,9 @@ function musicPickUI() {
   });
 }
 function wireMusicPick() {
-  const box = $("musicPick"), btns = [...box.querySelectorAll("[data-music]")];
+  const box = $("musicPick");
+  if (!box) return;
+  const btns = [...box.querySelectorAll("[data-music]")];
   const choose = (c) => {
     st.music = musicChoice(c); saveSettings();
     if (st.music === "off") stopPreview(300); else playPreview(st.music);
@@ -3011,7 +3016,7 @@ function settings(paused, tab) {
     ${toggle("sfxOn", "Sound effects", "", st.sfx)}
     ${toggle("voiceOn", "Voice", "Reads monsters and answers aloud", st.voice)}
   </div></div>
-  <div class="grp"><span id="musicHead">Music</span><div class="music-pick" id="musicPick" role="radiogroup" aria-labelledby="musicHead">${musicPickHTML()}</div></div>
+  ${MUSIC_OFFERED ? `<div class="grp"><span id="musicHead">Music</span><div class="music-pick" id="musicPick" role="radiogroup" aria-labelledby="musicHead">${musicPickHTML()}</div></div>` : ""}
   <div class="grp"><span>Sound check</span><div class="soundcheck"><pre id="soundState"></pre><button class="small" type="button" id="soundTest">🔊 Test sound</button></div></div>`)}
   ${panel("progress", progressHTML())}
   ${panel("about", aboutHTML())}
