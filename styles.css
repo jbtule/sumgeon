@@ -1650,8 +1650,8 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 /* A long typed answer (100,000) gets smaller type so it fits its box on every size (ansUI). */
 .game .ans.long{font-size:clamp(20px,6.4vw,30px)}
 .game .ans.longer{font-size:clamp(16px,5vw,24px)}
-.prob .blank.long{font-size:.74em}
-.prob .blank.longer{font-size:.6em}
+.prob .blank.long,.lock .blank.long{font-size:.74em}
+.prob .blank.longer,.lock .blank.longer{font-size:.6em}
 /* On a phone the Super Charge badge is one compact line, and while it shows the 🔊 and 💡 stack,
    so the row keeps its width and nothing is pushed off the screen. */
 @media (max-width: 759px){

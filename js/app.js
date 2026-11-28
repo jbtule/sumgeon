@@ -1914,7 +1914,8 @@ function chestPress(k) {
   else if (sym) C.input = k;
   else if (C.input.length < digitsMax(C.p)) C.input = (C.input === "0" ? "" : C.input) + k;
   // The lock's □, and its copy on the scratch pad.
-  document.querySelectorAll("[data-lockans]").forEach((a) => { a.textContent = C.input || "?"; a.classList.toggle("typed", !!C.input); });
+  // Commas from 10,000 and smaller type when long, as the fight's answer box (shownInput, fitAns).
+  document.querySelectorAll("[data-lockans]").forEach((a) => { const t = shownInput(C.input); a.textContent = t || "?"; a.classList.toggle("typed", !!C.input); fitAns(a, t); });
 }
 function chestSubmit(C) {
   if (C.input === "") return;
@@ -1937,7 +1938,7 @@ function chestSubmit(C) {
   C.tries++;
   G.retry = G.retry.filter((r) => r.key !== C.key).concat([{ key: C.key, after: 3 + Math.floor(Math.random() * 3) }]);
   sfx.clunk();
-  const a = $("lockAns"); if (a) { a.textContent = p.sym || p.ans; a.classList.add("right"); }
+  const a = $("lockAns"); if (a) { a.textContent = p.sym || shownInput(String(p.ans)); a.classList.add("right"); }
   if (!reduced()) restartAnim($("lock"), "jam");
   $("chestMsg").innerHTML = `The lock jammed! ${shownFact(p, p.ans)}`;
   say("p", LOOT.chestJam, true);
