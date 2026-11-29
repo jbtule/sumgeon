@@ -1687,3 +1687,16 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .game.slimes .probrow.badged > .supercharge,.game.pic .probrow.badged > .supercharge{grid-column:1;grid-row:3}
   .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
 }
+/* Share Sumgeon with other families (app.js shareFamilies): a quiet QR glyph by the title, smaller
+   and dimmer than 🏆 📖 ⚙ (kids won't need it), and its card: a big QR of the public address. */
+.logo-head .icon-btn.qr-btn{width:32px;height:32px;border-radius:10px;border-color:transparent;background:none;color:var(--muted);opacity:.75;margin-right:2px}
+.logo-head .icon-btn.qr-btn svg{width:20px;height:20px}
+.logo-head .icon-btn.qr-btn:hover{opacity:1}
+.share-fam-note{font-size:15px!important;line-height:1.4;text-align:center}
+.link-qr.share-qr{width:min(280px,72vw);margin:6px auto 0;box-sizing:border-box}
+.share-url{margin:2px 0 0;text-align:center;font-weight:800;color:var(--ink);font-size:16px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.share-fam-btns .small{display:inline-flex;align-items:center;gap:6px}
+.share-fam-btns .share-icon{width:18px;height:18px}
+@media (max-width:360px){.logo-head .icon-btn.qr-btn{width:28px;height:28px}.logo-head .icon-btn.qr-btn svg{width:18px;height:18px}}
+/* The first iPhone SE (320 wide): the logo, the QR and three buttons still share one line. */
+@media (max-width:340px){.logo-head{gap:4px}.logo-head .logo{font-size:25px;min-width:max-content}.logo-head .icon-btn{width:36px;height:36px}.logo-head .icon-btn.qr-btn{width:26px;height:26px;margin:0}.logo-head .icon-btn.qr-btn svg{width:17px;height:17px}}
