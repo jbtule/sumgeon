@@ -25,7 +25,11 @@
      markup below is a fight that isn't set up yet, and a slow load or a reload in the background
      showed it half-drawn. app.js removes "boot" (booted); the animation shows the page anyway if
      it never does. -->
-<style>html.boot{background:#1c1411}html.boot body{visibility:hidden;transition:none;animation:boot 0s 20s forwards}@keyframes boot{to{visibility:visible}}</style>
+<style>html.boot{background:#1c1411}html.boot body{visibility:hidden;transition:none;animation:boot 0s 20s forwards}@keyframes boot{to{visibility:visible}}
+#splash{position:fixed;inset:0;z-index:98;display:grid;place-content:center;justify-items:center;gap:22px;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);background:#1c1411;pointer-events:none;opacity:0;animation:splash .25s .15s forwards}
+#splash b{font:400 clamp(34px,11vw,64px)/1 Bungee,system-ui,sans-serif;color:var(--gold,#ffc93c);letter-spacing:.5px}#splash b i{font-style:normal;color:var(--coral,#ff5a4e)}
+#splash s{display:block;width:min(52vw,260px);height:6px;border-radius:3px;background:#f3efe41f;overflow:hidden}#splash s i{display:block;height:100%;background:var(--gold,#ffc93c);transform:scaleX(0);transform-origin:left;transition:transform .3s ease-out}
+@keyframes splash{to{opacity:1}}@media (prefers-reduced-motion:reduce){#splash{animation-duration:0s}}</style>
 <!-- If the game hasn't started 8 s after opening (a script failed to load or threw: seen on an
      iPhone after an update), it clears the app's cached code (never the saved voice, and never saved
      progress) and loads fresh, once a session by itself. If that fails too, a card says so, with
@@ -59,6 +63,8 @@
     d.innerHTML = '<b style="font-size:22px">Sumgeon didn\u2019t finish loading.</b><button type="button" style="font:800 18px system-ui,sans-serif;padding:14px 28px;border:0;border-radius:16px;background:#ff5a4e;color:#fff">Try again</button><small style="opacity:.6;font-size:12px;white-space:pre-wrap;max-width:32em"></small>';
     d.querySelector("small").textContent = (errs.join("\n") || "No error was reported.") + "\n" + location.search;
     d.querySelector("button").onclick = fresh;
+    var sp = document.getElementById("splash");
+    if (sp) sp.remove(); // the loading splash never covers this card
     document.body.appendChild(d);
   }, 8000);
 })();
@@ -71,6 +77,51 @@
 {
   "imports": {}
 }
+</script>
+<!-- Every module app.js imports statically, fetched at once rather than a level of imports at a
+     time (scripts/stamping.mjs moduleGraph fills these in, stamped, at deploy and in the dev server). -->
+<!-- modulepreload -->
+<!-- The loading splash: the title and a bar of the modules loaded out of those preloaded, over the
+     launch color. It's a child of <html>, not <body>, so body's hiding and fade in don't touch it.
+     It shows only if loading takes over 0.15 s, and fades out when app.js has drawn its start
+     screen (it removes "boot"). -->
+<script>
+(function () {
+  var h = document.documentElement, links = document.querySelectorAll('link[rel="modulepreload"]');
+  var want = {}, n = links.length, got = 0, shown = 0, done = false;
+  for (var i = 0; i < links.length; i++) want[links[i].href] = 1;
+  var s = document.createElement("div");
+  s.id = "splash";
+  s.setAttribute("role", "progressbar");
+  s.setAttribute("aria-label", "Loading Sumgeon");
+  s.innerHTML = "<b>Sum<i>geon</i></b><s><i></i></s>";
+  h.appendChild(s);
+  var bar = s.querySelector("s i");
+  function paint(p) {
+    if (p <= shown) return; // never backwards
+    shown = Math.min(p, 1);
+    bar.style.transform = "scaleX(" + shown + ")";
+    s.setAttribute("aria-valuenow", Math.round(shown * 100));
+  }
+  function one(url) { if (want[url] === 1) { want[url] = 2; got++; paint(0.05 + 0.85 * got / n); } }
+  try {
+    new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { one(e.name); }); }).observe({ type: "resource", buffered: true });
+  } catch (e) { /* no resource timing: the load events below still count */ }
+  addEventListener("load", function (e) { var t = e.target; if (t && t.rel === "modulepreload") one(t.href); }, true);
+  // Between modules (and after them, while the game sets up) it creeps on, so it never sits still.
+  var creep = setInterval(function () { if (!s.isConnected) clearInterval(creep); else if (!done) paint(shown + (0.95 - shown) * 0.04); }, 200);
+  function finish() {
+    if (done || h.classList.contains("boot")) return;
+    done = true; clearInterval(creep); paint(1);
+    var o = +getComputedStyle(s).opacity;
+    if (!o || matchMedia("(prefers-reduced-motion: reduce)").matches) return s.remove();
+    s.style.animation = "none"; s.style.opacity = o;
+    s.offsetWidth; // start the fade from where it is
+    s.style.transition = "opacity .2s ease-in"; s.style.opacity = 0;
+    setTimeout(function () { s.remove(); }, 260);
+  }
+  new MutationObserver(finish).observe(h, { attributes: true, attributeFilter: ["class"] });
+})();
 </script>
 </head>
 <body>

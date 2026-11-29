@@ -34,10 +34,11 @@ for (const f of readdirSync(join(root, "scripts")).filter((f) => f.endsWith(".te
   catch (e) { fail(`${f}\n${e.stdout || ""}${e.stderr || ""}`); }
 }
 
-// index.html: an import map, the stamped attributes, and the badge stamp.mjs fills in.
+// index.html: an import map, the stamped attributes, the badge stamp.mjs fills in, and where the
+// module preloads go (scripts/preload.test.mjs checks they match the static import graph).
 const html = readFileSync(join(root, "index.html"), "utf8");
 if (!/<script type="importmap">[\s\S]*?<\/script>/.test(html)) fail("index.html has no import map");
-for (const s of ['href="styles.css"', 'src="js/app.js"', '<span id="buildSha">dev</span>']) {
+for (const s of ['href="styles.css"', 'src="js/app.js"', '<span id="buildSha">dev</span>', '<!-- modulepreload -->']) {
   if (html.split(s).length !== 2) fail(`index.html should have ${s} exactly once`);
 }
 
