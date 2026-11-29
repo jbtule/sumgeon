@@ -321,7 +321,7 @@ Rules in `js/loot.js` (chests, money, items, the wardrobe; no DOM; `scripts/loot
   - After buying: an item goes in the inventory ("It's in your items!"); clothing goes in the bag with "Put it on?" and **👕 Put it on**, which dresses the captain and opens the wardrobe (Done back to the shop).
   - Trollar greets: "Welcome to my shop!" the first time (`once`), "Hello again! What will it be?" after; "Tap something to buy it!" (first 2 visits), "Tap coins to pay Trollar!" (first 3 payments).
   - `?wallet=<cents>` sets the wallet, for testing.
-- **Lines** (all recorded): the shop's in the "shop" sprite (`SHOP` and every price, K's and older), his change in "change", clothing names in "clothes", all three in `ALWAYS` (the start screen can need them); the listen check's "Shop" and "Clothing" groups.
+- **Lines** (all recorded): the shop's in the "shop" sprite (`SHOP` and every price, K's and older), his change in "change", clothing names in "clothes" (every piece, the special ones too: "The Counting Cellar Champion badge!"), all three in `ALWAYS` (the start screen can need them); the listen check's "Shop" and "Clothing" groups.
 - Sounds (`sfx.js`): `chestOpen`, `clunk`, `coins(n)`, `clang` (Sir Fourtress's), `powerUp`, all on the moments review page's Sounds board ("Chests and items").
 - Phones: the slots shrink (36px, 32px on short phones) to fit the hero-and-hearts row with 7 hearts and ⏸ on an iPhone SE, and the streak flame keeps only its icon there. The pause card's buttons are in two columns (📖, 🏆 / 🎒, 👕 / ⚙, the purse; ⚙ across when there's no purse), with Exit across; it still fits an iPhone SE. On iPad and desktop the slots sit on a second line under the hearts.
 
