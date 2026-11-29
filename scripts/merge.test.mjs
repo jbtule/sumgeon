@@ -2,12 +2,12 @@
 // Run by `npm run check`, or alone: node --test scripts/merge.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toRecord, merge, adopt, fromRecord, canon, pack, unpack, walletOf, RECORD_VERSION, SYNCED_KEYS, LOCAL_KEYS } from "../js/merge.js";
+import { toRecord, merge, adopt, fromRecord, canon, pack, unpack, walletOf, newerRun, RECORD_VERSION, SYNCED_KEYS, LOCAL_KEYS } from "../js/merge.js";
 import { OWN_KEYS, DUNGEON_VERSION } from "../js/store.js";
 import { rewardOf, noteEvent, placeOldSurprises, placeOldQuips, freshAchievements, award, paysFor } from "../js/achievements.js";
 import { QUIPS } from "../js/moments.js";
 import { purseOf, empty as emptyCounter, TOKENS, enough, putDown, payMany } from "../js/shop.js";
-import { busyRecord, busyPlayer, DEVICES } from "./sync-size.mjs";
+import { busyRecord, busyPlayer, bigRecord, exitedRun, DEVICES } from "./sync-size.mjs";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const empty = () => ({
@@ -45,10 +45,12 @@ const SHAPE = {
   // 5: the same keys; ach.e holds the stratum secrets' ids ("surprise:zero@cellar").
   5: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "spells", "told", "v", "wallet", "wings"],
   // 6: the same keys; ach.e holds Quip Fan once for each hero ("surprise:quips@2").
-  6: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "spells", "told", "v", "wallet", "wings"]
+  6: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "spells", "told", "v", "wallet", "wings"],
+  // 7: the run left with Exit the dungeon (run), when there is one.
+  7: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
 };
 // Inside the record's achievements, by version (3 added the practice days and comebacks).
-const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"] };
+const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"] };
 test("the record's shape matches its version", () => {
   const rec = busyRecord();
   assert.equal(rec.v, RECORD_VERSION);
@@ -569,7 +571,8 @@ test("a busy player's data comes back from its record as it was (to the minute)"
 
 test("the run in progress (\"run\") never syncs: a record ignores it, and nothing brings it back", () => {
   assert.ok(LOCAL_KEYS.includes("run") && !SYNCED_KEYS.includes("run"));
-  const data = busyPlayer(3), run = { v: 1, stage: "problem", wing: "cellar", floor: 2, hp: 9, hearts: 4, cur: { key: "+3,5", op: "+", ans: 8 } };
+  // (Without an exited run: that one is shared on purpose, below.)
+  const { shared, ...data } = busyPlayer(3), run = { v: 1, stage: "problem", wing: "cellar", floor: 2, hp: 9, hearts: 4, cur: { key: "+3,5", op: "+", ans: 8 } };
   const rec = toRecord({ ...data, run }, null, "a");
   assert.equal(canon(rec), canon(toRecord(data, null, "a")), "the run changes nothing in the record");
   assert.ok(!JSON.stringify(rec).includes('"stage"'));
@@ -577,4 +580,97 @@ test("the run in progress (\"run\") never syncs: a record ignores it, and nothin
   // Another device's merge leaves this device's run alone: only SYNCED_KEYS come back.
   const back = fromRecord(merge(rec, toRecord(busyPlayer(4), null, "b")), data);
   assert.ok(Object.keys(back).every((k) => SYNCED_KEYS.includes(k)));
+});
+
+/* ---------- the run left with Exit the dungeon ("shared", the record's run) ---------- */
+const exited = (dev, t, floor = 2) => { const r = exitedRun(t, dev.id); r.s.floor = floor; dev.data.shared = r; return r; };
+const tomb = (dev, t) => { dev.data.shared = { t, by: dev.id }; return dev.data.shared; };
+
+test("shared run: an exited run on one device reaches another, with nothing else", () => {
+  const a = device("a"), b = device("b");
+  let server = sync(a, null);
+  server = sync(b, server);
+  const r = exited(a, now + 60000, 3);
+  server = sync(a, server);
+  server = sync(b, server);
+  assert.deepEqual(b.data.shared, r);
+  assert.equal(b.data.shared.s.floor, 3);
+  // No coins or items come with it.
+  assert.equal(walletOf(server), 0);
+  assert.deepEqual(b.data.items.have, {});
+});
+
+test("shared run: the newest exited run wins, in either order, and merging again changes nothing", () => {
+  const ra = toRecord({ ...empty(), shared: exitedRun(now + 60000, "a") }, null, "a");
+  const rb = toRecord({ ...empty(), shared: exitedRun(now + 120000, "b") }, null, "b");
+  const ab = merge(ra, rb), ba = merge(rb, ra);
+  assert.equal(canon(ab), canon(ba));
+  assert.equal(ab.run.by, "b");
+  assert.equal(canon(merge(ab, ab)), canon(ab));
+  assert.equal(canon(merge(merge(ab, ra), rb)), canon(ab));
+});
+
+test("shared run: a tombstone beats older exited runs, never a newer one, whatever the order", () => {
+  const x = exitedRun(now + 60000, "a"), t = { t: now + 120000, by: "b" }, y = exitedRun(now + 180000, "c");
+  assert.equal(newerRun(x, t), t); assert.equal(newerRun(t, x), t);
+  assert.equal(newerRun(y, t), y); assert.equal(newerRun(t, y), y);
+  // At the same time, the tombstone wins.
+  const same = { t: x.t, by: "z" };
+  assert.equal(newerRun(x, same), same); assert.equal(newerRun(same, x), same);
+  // Three records, in every order.
+  const recs = [x, t, y].map((r, i) => toRecord({ ...empty(), shared: r }, null, ["a", "b", "c"][i]));
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  const outs = orders.map((o) => canon(o.reduce((m, i) => merge(m, recs[i]), null)));
+  assert.ok(outs.every((c) => c === outs[0]));
+  assert.equal(JSON.parse(outs[0]).run.by, "c");
+  // Junk isn't a slot.
+  assert.equal(newerRun({ t: "x", by: "a" }, null), null);
+  assert.equal(newerRun({ t: 5 }, null), null);
+});
+
+test("shared run: continued on one device, it can't be continued again anywhere", () => {
+  const a = device("a"), b = device("b"), c = device("c");
+  let server = sync(a, null); server = sync(b, server); server = sync(c, server);
+  exited(a, now + 60000);
+  server = sync(a, server);
+  server = sync(b, server); server = sync(c, server);
+  assert.ok(b.data.shared.s && c.data.shared.s, "both see it");
+  // B keeps going: a tombstone. C still holds the exited run, in its data and its base.
+  tomb(b, now + 120000);
+  server = sync(b, server);
+  server = sync(c, server);
+  assert.equal(c.data.shared.s, undefined, "C's copy gives way to the tombstone");
+  server = sync(a, server);
+  assert.equal(a.data.shared.s, undefined);
+  server = sync(c, server);
+  assert.equal(server.run.by, "b"); assert.equal(server.run.s, undefined);
+});
+
+test("shared run: an exit after a tombstone is offered again", () => {
+  const a = device("a"), b = device("b");
+  tomb(b, now + 60000);
+  let server = sync(b, null);
+  server = sync(a, server);
+  exited(a, now + 120000, 4);
+  server = sync(a, server); server = sync(b, server);
+  assert.equal(b.data.shared.s.floor, 4);
+});
+
+test("shared run: an old app's record without it", () => {
+  const a = device("a");
+  const r = exited(a, now + 60000);
+  const mine = toRecord(a.data, null, "a");
+  const old = toRecord(empty(), null, "old");
+  assert.ok(!("run" in old));
+  assert.equal(merge(mine, old).run, r); assert.equal(merge(old, mine).run, r);
+  // Neither has one: the record has no run, and the data no shared.
+  const none = merge(old, toRecord(empty(), null, "b"));
+  assert.ok(!("run" in none));
+  assert.ok(!("shared" in fromRecord(none, empty())));
+});
+
+test("shared run: the biggest realistic record carries an exited run, and packs it whole", () => {
+  const rec = bigRecord();
+  assert.ok(rec.run && rec.run.s, "the size check (sync.test.mjs) has an exited run in it");
+  assert.equal(canon(unpack(pack(rec)).run), canon(rec.run));
 });

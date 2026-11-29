@@ -14,6 +14,20 @@ import { ACHIEVEMENT_IDS } from "../js/achievements.js";
 
 export const DEVICES = ["a1b2c3d4", "e5f6g7h8", "i9j0k1l2"];
 
+// A run left with Exit the dungeon (app.js saveRun's snapshot, shared: merge.js), a big one: the
+// Legend's exam well along (20 answers), a retry queue, a three-digit problem being worked on.
+export function exitedRun(t = 1795000000000, by = DEVICES[0]) {
+  const keys = Array.from({ length: 20 }, (_, i) => `+${100 + i * 7},${200 + i * 3}`);
+  return { t, by, s: {
+    v: 1, dungeon: 6, at: t, stage: "problem", wing: "mines", band: "second", depth: 15,
+    floors: [{ n: "Professor Haberhasher" }, { n: "Baby Squatch" }, { cursed: 7 }, { n: "Grandfather Tockus" }, { n: "Disco Polly" }, { n: "Slime Time" }, { boss: "Golden Centipede", legend: true }],
+    floor: 6, hp: 312, max: 540, hearts: 3, streak: 7, solved: 64, tries: 71, runStars: 14,
+    retry: keys.slice(0, 4).map((key, i) => ({ key, after: 60 + i })), recent: keys.slice(0, 12), recentAns: ["+ 345", "- 127", "+ 512"],
+    fx: {}, exam: { used: keys, steps: keys.map((k, i) => (i % 7) + 2) }, examBand: "second", onFloor: 9, halved: true, floorLost: 1,
+    floorStreak: 3, floorSlow: false, barked: { split: 1, wind: 1 }, charged: false, mr: { last: 5, floor: 6, onFloor: 1 }, waitFrom: [3, 4, 5],
+    cur: { key: "+387,456", op: "+", x: 387, y: 456, ans: 843, stack: true, charge: { up: 2, down: 0 } }, hinted: false, elapsed: 4123 } };
+}
+
 // A player who has seen every fact there is, many times, on one device (seed: which device).
 export function busyPlayer(seed = 1) {
   let x = seed * 7919;
@@ -40,7 +54,8 @@ export function busyPlayer(seed = 1) {
     wallet: 4321, items: { have: Object.fromEntries(ITEMS.map((i) => [i.id, 7])), slots: [ITEMS[0].id, ITEMS[1].id, null] },
     wardrobe: { owned, wear: { 3: { head: owned[0] } } }, shop: { stock: owned.slice(0, 4) },
     achievements: { earned: Object.fromEntries(ACHIEVEMENT_IDS.map((id) => [id, 1795000000000 + Math.floor(rnd() * 9e9)])), seen: ACHIEVEMENT_IDS.slice(),
-      days: Array.from({ length: 100 }, (_, i) => 20700 + seed + 3 * i), comebacks: 60 + seed }
+      days: Array.from({ length: 100 }, (_, i) => 20700 + seed + 3 * i), comebacks: 60 + seed },
+    shared: exitedRun(1795000000000 + seed * 60000, DEVICES[(seed - 1) % DEVICES.length])
   };
 }
 

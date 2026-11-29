@@ -44,8 +44,11 @@
 //   dungeon      the dungeon version (DUNGEON_VERSION): a record from before a bump gives way
 //                to one after it, for what the bump resets (DUNGEON_KEYS and heroes; facts too
 //                across LEARNING_RESETS), as upgradeDungeon resets them on a device
-// Not synced: the run in progress (it lives only in the page), names (the device's own), and
-// the link itself (link, syncBase).
+//   shared       the run left with Exit the dungeon, one slot (the record's run): the newest wins
+//                by its time; a tombstone (a run continued or a new one started, anywhere) wins
+//                over any exited run older than it, and over one exactly as old
+// Not synced: the run in progress on this device ("run": its own Keep going?), names (the
+// device's own), and the link itself (link, syncBase).
 //
 // The wallet (and each item): per device, coins earned (e) and spent (s), both only growing, and
 // f, the overspend forgiven. A device's own change since base goes to e when it's up and s when
@@ -78,12 +81,15 @@ import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
 //    older app would drop those ids and pay for them once, so it waits for its update.
 // 6 (2026-11-28): Quip Fan once for each hero ("surprise:quips@2") in ach.e, each paying its
 //    reward, for the same reason: the shape is the same, but an older app would drop them.
-export const RECORD_VERSION = 6;
+// 7 (2026-11-28): the run left with Exit the dungeon (run: { t, by, s } or a tombstone { t, by }),
+//    so another device can keep going. An older app would drop it, and with it a tombstone, so a
+//    run continued on one device could be offered again on another.
+export const RECORD_VERSION = 7;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
-export const SYNCED_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements"];
+export const SYNCED_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "shared"];
 // Saved per player but never synced: the link itself, which is this device's own, and the run in
-// progress (app.js saveRun), this device's game.
+// progress (app.js saveRun), this device's game. (Exit shares it as "shared", above.)
 export const LOCAL_KEYS = ["link", "syncBase", "run"];
 // The learned handwriting (spells.templates) stays on each device: three drawings of each digit
 // are about 30 KB, more than all the rest together, and handwriting on one screen isn't the
@@ -102,6 +108,18 @@ export function canon(v) {
   return v === undefined ? "null" : JSON.stringify(v);
 }
 const same = (a, b) => canon(a) === canon(b);
+/* ---------- the shared run: one slot ---------- */
+// { t, by, s } (exited: s is the run) or { t, by } (a tombstone). The later t wins; at the same t
+// a tombstone wins, then the larger by. Anything else isn't a slot.
+const slotOf = (x) => (x && typeof x === "object" && num(x.t) > 0 && typeof x.by === "string" && (x.s === undefined || (x.s && typeof x.s === "object")) ? x : null);
+export function newerRun(a, b) {
+  const x = slotOf(a), y = slotOf(b);
+  if (!x || !y) return x || y;
+  if (x.t !== y.t) return x.t > y.t ? x : y;
+  if (!x.s !== !y.s) return x.s ? y : x;
+  return canon(x) >= canon(y) ? x : y;
+}
+const runPart = (r) => (r ? { run: r } : {});
 const sortU = (a) => [...new Set(a)].sort((x, y) => (String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0));
 
 /* ---------- tallies: { device: count } ---------- */
@@ -358,7 +376,8 @@ export function toRecord(data, base, me) {
     items,
     owned: sortU([...arr(obj(d.wardrobe).owned), ...arr(b.owned)]),
     plush: sortU([...arr(obj(d.wardrobe).plush), ...arr(b.plush)]),
-    ach
+    ach,
+    ...runPart(newerRun(d.shared, b.run))
   };
 }
 // Achievements in a record: { e: { id: earliest time }, s: [ids seen], d: [practice days],
@@ -431,6 +450,8 @@ export function merge(a, b) {
   for (const k of keys(out.items, paid.items)) { const l = settle(withRewards(out.items[k], num(paid.items[k]))); if (Object.keys(l).length) out.items[k] = l; else delete out.items[k]; }
   const best = bumped ? num(hi.best) : Math.max(num(a.best), num(b.best));
   if (best) out.best = best;
+  const run = newerRun(a.run, b.run);
+  if (run) out.run = run;
   for (const k of ["wings", "bestiary"]) if (!out[k]) out[k] = {};
   return out;
 }
@@ -528,6 +549,7 @@ export function fromRecord(rec, data) {
     achievements: { earned: { ...obj(obj(r.ach).e) }, seen: ordered(obj(d.achievements).seen, arr(obj(r.ach).s)), days: keepDays(arr(obj(r.ach).d)), comebacks: sum(obj(r.ach).c) }
   };
   if (r.best) out.best = r.best;
+  if (slotOf(r.run)) out.shared = r.run;
   // A part neither this device nor the record has stays left out, as it was (a player who hasn't
   // picked a hero has no heroes saved), so it doesn't come back next time as a new edit of
   // defaults that could win over another device's real choice.

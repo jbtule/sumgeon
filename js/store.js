@@ -45,9 +45,12 @@ export var STORAGE_VERSION = 2;
 // rec } (the last record merged here, and the server's version of it).
 // "run": the run in progress (app.js saveRun), so a run the app lost in the background can be
 // picked up again ("Keep going?"). This device's own, never synced; cleared when the run ends.
+// "shared": the run shared with linked devices (merge.js, the record's run): { t, by, s } when it
+// was left with Exit the dungeon (s: saveRun's snapshot, t: when, by: this device's id), or
+// { t, by } with no s once a run was continued or a new one started anywhere (a tombstone).
 // "achievements": achievements.js, { earned: { id: time first earned }, seen: [ids shown on a card],
 // days: [local days with practice, achievements.js dayNumber], comebacks: count }; never taken away.
-export var OWN_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "link", "syncBase", "run"];
+export var OWN_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "shared", "link", "syncBase", "run"];
 // band: a grade band, "kinder" to "third" (learn.js BANDS); start: the band opened from the start; grade:
 // 0 = K … 5, picked by the player (wings.js withGrade), missing until they pick. ops and diff are the prototype's, kept only to
 // pick a band for a player who had them. music: the jukebox (app.js musicNow), "off" or a
