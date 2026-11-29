@@ -33,7 +33,7 @@ assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
-assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter", "× and ÷ 11 and 12"]);
+assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter"]);
 // K: + and − to 20, with zero, make 10 and number bonds as □ problems.
 assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");
@@ -71,7 +71,7 @@ assert.ok(at("third", 8).every((f) => f.op === "↔" && f.wholes === 1) && at("t
 assert.ok(at("third", 9).some((f) => f.op === "/") && at("third", 9).filter((f) => f.op === "↔").length === 12 && at("third", 9).filter((f) => f.op === "↔").every((f) => f.wholes === 2), "past 1 with equal fractions");
 assert.ok([0, 1, 2].every((L) => at("third", L).every((f) => f.op === "×")) && [3, 4, 5].every((L) => at("third", L).every((f) => f.op === "÷")), "all of × before ÷");
 assert.ok(at("third", 0).some((f) => f.x === 0 || f.y === 0) && at("third", 0).some((f) => f.x === 1 || f.y === 1), "× 0 and × 1 come first");
-assert.ok(pool("third").some((p) => p.key === "×11,12" && p.level === BANDS.third.levels.length - 1), "11s and 12s at the bottom");
+assert.ok(!pool("third").some((p) => { const f = factOf(p.key); return (f.op === "×" && Math.max(f.x, f.y) > 10 && Math.max(f.x, f.y) < 20) || (f.op === "÷" && (f.y > 10 || f.ans > 10)); }), "no × or ÷ 11 and 12: 3rd grade's tables are within 100 (2026-11-29)");
 assert.ok(pool("third").some((p) => p.key === "÷0,5") && !pool("third").some((p) => /^÷\d+,0$/.test(p.key)), "0 ÷ 5, never ÷ 0");
 // No two strata share a fact (but the Cellar's within 10, which the Hall builds on, isn't the Hall's),
 // except two-digit adding: taught in the Hall (moved from the Mines, DESIGN.md §4.3) and kept in

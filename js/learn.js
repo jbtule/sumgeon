@@ -46,7 +46,6 @@ const crosses = (f) => (f.op === "+" ? (f.x % 10) + (f.y % 10) > 10 : f.x > 10 &
 const times = (set) => (f) => f.op === "×" && (set.includes(f.x) || set.includes(f.y)) && f.x <= 10 && f.y <= 10;
 const divide = (set) => (f) => f.op === "÷" && set.includes(f.y) && f.ans <= 10;
 const tens = (f) => f.op === "×" && Math.max(f.x, f.y) >= 20;
-const big = (f) => (f.op === "×" && (f.x > 10 || f.y > 10)) || (f.op === "÷" && (f.y > 10 || f.ans > 10));
 const is = (op) => (f) => f.op === op;
 const any = (...tests) => (f) => tests.some((t) => t(f));
 const hidden = (f) => !!f.blank;
@@ -134,8 +133,9 @@ export const BANDS = {
       // Halfling, on the < = > keys. The Tower's only comparisons.
       { name: "Compare fractions", has: is("○") },
       // Perimeter adds four sides: longer than a table fact.
-      { name: "Area and perimeter", has: is("▭"), fluentMs: 8000 },
-      { name: "× and ÷ 11 and 12", has: big }
+      { name: "Area and perimeter", has: is("▭"), fluentMs: 8000 }
+      // × and ÷ 11 and 12 aren't asked (2026-11-29; wings.js PATHS.tower says why): their facts
+      // are in no level, so not in the pool, and their records stay.
     ]
   },
   // The Fraction Forge (DESIGN.md §4.4): 4th grade, in the order of the school's 4th grade guide:

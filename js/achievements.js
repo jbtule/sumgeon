@@ -17,7 +17,7 @@
 // Legends) are shown ahead with their progress; the mastery ones (§14.3), the learning tracks
 // (§14.4) and the surprises (§14.5) are secret until earned (a track's next tier shows its count,
 // "12 of 25", once started). The share card is drawn by sharecard.js.
-import { BANDS, pool, topBox, chaptersOf } from "./learn.js";
+import { BANDS, pool, topBox, chaptersOf, keyOf } from "./learn.js";
 import { WINGS, PATHS, megasOf, legendShare, legendFacts } from "./wings.js";
 import { isDrawKey } from "./shapes.js";
 import { spoken } from "./problems.js";
@@ -48,8 +48,15 @@ const levelKeys = (band, name, test = () => true) => {
   return pool(band).filter((f) => f.level === L && test(f.key)).map((f) => f.key);
 };
 const nums = (key) => key.replace(/^[^0-9]+/, "").split(",").map(Number);
-// The tables: × facts up to 12 × 12 (not × tens), turnarounds sharing a key.
-const tableKeys = (n) => pool("third").filter((f) => f.op === "×" && /^×\d+,\d+$/.test(f.key) && nums(f.key).every((x) => x <= 12) && nums(f.key).includes(n)).map((f) => f.key);
+// The tables: × facts (not × tens), turnarounds sharing a key: 0 to 10 within the 10s, the ones the
+// Tower asks. × 11 and × 12 left the Tower (2026-11-29), so the 11s and the 12s are every × fact
+// with that factor up to 12 × 12, from the band's own list (not the pool, which no longer holds
+// them): still earned by a player who mastered them before, and never vacuously.
+const tableKeys = (n) => {
+  const max = n > 10 ? 12 : 10, out = new Set();
+  for (const f of BANDS.third.facts()) { const k = keyOf(f); if (f.op === "×" && /^×\d+,\d+$/.test(k) && nums(k).every((x) => x <= max) && nums(k).includes(n)) out.add(k); }
+  return [...out];
+};
 const bonds = (test) => levelKeys("kinder", "Make 10 and number bonds", (k) => test(nums(k)[0] + nums(k)[1]));
 const strand = (band, test = () => true) => pool(band).filter((f) => !isDrawKey(f.key) && test(f)).map((f) => f.key);
 const thirdKeys = (...names) => names.flatMap((n) => levelKeys("third", n));
