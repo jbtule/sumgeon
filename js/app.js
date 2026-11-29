@@ -72,23 +72,27 @@ function backdropUI() {
   document.body.classList.toggle("glass", GLASS);
   if (!GLASS) return;
   const id = document.body.dataset.stratum || "cellar", bg = $("fightBg");
-  if (bg.dataset.far !== id) { bg.dataset.far = id; bg.style.setProperty("--far", farFor(id).url); }
+  if (bg.dataset.far !== id) { bg.dataset.far = id; bg.style.setProperty("--far", farFor(id).url); farIn(); }
 }
-// As a run starts (start), the backdrop fades in under the landing, once its picture is decoded,
-// rather than appearing all at once as the descent clears.
+// The backdrop shows once its picture is decoded. Decoded from the descent's start (farFor), it's
+// there as the descent clears, appearing with the room under the descent's own fade (a fade of its
+// own after that read as a second, jarring step). Only a picture not decoded yet fades in when it is.
 function farIn() {
   const bg = $("fightBg"), id = bg.dataset.far;
   if (!GLASS || !id) return;
+  const f = farFor(id);
+  if (f.done) { bg.classList.add("ready"); return; }
   bg.classList.remove("ready");
-  farFor(id).ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (bg.dataset.far === id) bg.classList.add("ready"); })));
+  f.ready.then(() => { if (bg.dataset.far === id) bg.classList.add("ready"); });
 }
 // A stratum's far layer as a CSS url, decoded once (from the descent's start, so it's ready by the
-// landing and fades in rather than popping in over it).
+// landing).
 function farFor(id) {
   if (!farDone[id]) {
-    const url = farUrl(id), img = new Image();
+    const url = farUrl(id), img = new Image(), f = { url, done: false };
     img.src = url.slice(5, -2);
-    farDone[id] = { url, ready: (img.decode ? img.decode() : Promise.resolve()).catch(() => {}) };
+    f.ready = (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { f.done = true; });
+    farDone[id] = f;
   }
   return farDone[id];
 }

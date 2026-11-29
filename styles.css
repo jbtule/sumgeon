@@ -1808,7 +1808,8 @@ html:has(body.glass:not(.on-scene)){background:#05090b}
 body.glass:not(.on-scene){background:transparent}
 body.glass:not(.on-scene) .fight-bg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#05090b;contain:strict}
 .fight-bg i{position:absolute;inset:-48px;background:var(--far,none) center top/cover no-repeat;opacity:0;transition:opacity .9s ease-out;will-change:transform;backface-visibility:hidden}
-/* Faded in as a run starts, once its picture is decoded (app.js farIn), so it never pops in over the landing. */
+/* Shown once its picture is decoded (app.js farIn): normally already, under the descent's fade; a
+   picture still decoding fades in when it's ready. */
 .fight-bg.ready i{opacity:.85}
 /* A little darker still, so it stays behind the fight. */
 .fight-bg::after{content:"";position:absolute;inset:0;background:#05090b33}
