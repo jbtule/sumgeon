@@ -500,6 +500,33 @@ function ansUI() {
   // A long line's □ grows as you type ("98,395 ≈ 100,000"): fit it again.
   if ($("prob") && $("prob").querySelector(".fline, .cmp4, .wide4")) fitLine();
 }
+// A right answer, sent: it stays where it was typed, gold and solid with a ✓ (styles.css
+// body.sent), while the digits fly and the monster's hit plays, so the problem doesn't look asked
+// again; the next problem clears it (presentProblem).
+function sentUI(on) { document.body.classList.toggle("sent", !!on); }
+// What was answered, for the Oops card ("You said 14"): the typed number, both slots ("3:05",
+// "7 R 2", "$4 and 35¢"), or the key's word (True, prime, Longer); nothing for a drawing.
+function givenAnswer(p) {
+  if (!p || p.draw) return "";
+  if (p.slots && G.slot) {
+    const [a, b] = G.slot.vals;
+    if (!a && !b) return "";
+    if (p.op === "⌚") return `${a || "?"}:${(b || "").padStart(2, "0")}`;
+    if (p.op === "$") return `$${a || 0} and ${b || 0}¢`;
+    if (p.op === "D") return `$${a || 0}.${(b || "").padStart(2, "0")}`;
+    if (p.op === "R") return `${a} R ${b}`;
+    if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
+    return [a, b].filter(Boolean).join(" ");
+  }
+  if (G.input === "") return "";
+  if (p.sym) {
+    if (p.op === "✓") return G.input === "T" ? "True" : "False";
+    if (p.op === "P") return G.input === "P" ? "prime" : "composite";
+    if (p.op === "ℓ") return keyWord(p, G.input);
+    return G.input;
+  }
+  return bigText(G.input);
+}
 // The problem as shown: "3 + 4 =", or with a glowing □ for a missing number ("3 + □ = 7").
 const BLANK = '<span class="blank" id="blank">?</span>';
 const side = (lr, t) => `<span class="side" data-side="${lr}">${t}</span>`;
@@ -1181,6 +1208,7 @@ function newProblem() {
 // restored: the same problem brought back after the app was reloaded (keepGoing), elapsed ms
 // into its answer time; Judo Judy's throw isn't played again (it's already thrown).
 function presentProblem(key, flipped, restored, elapsed) {
+  sentUI(false);
   G.input = ""; G.busy = false; G.hinted = false; G.t0 = performance.now() - (elapsed || 0);
   G.marks = { carry: [], gives: [] }; // regrouping marks clear with each problem
   G.slot = G.cur.slots ? { at: 0, vals: G.cur.slots.map(() => "") } : null;
@@ -1493,11 +1521,11 @@ function openHint() {
 // After a miss: the worked example as a card over the game, "Oops!" and the right answer with
 // the drawing, until "Got it" (or Enter, on the focused button).
 function openWorked() {
-  const h = hintFor(hintFact(), true);
+  const h = hintFor(hintFact(), true), said = givenAnswer(G.cur);
   if (G.flash && !G.flash.grouped) { G.flash.grouped = true; probUI(); ansUI(); } // the dots come back
   $("hint").hidden = true; $("hintBtn").hidden = true;
   show(`<div class="worked"><h2>Oops!</h2>
-    <p class="worked-fact">${shownFact(G.cur, `<b>${G.cur.ans}</b>`)}</p>
+    <p class="worked-fact">${shownFact(G.cur, `<b>${G.cur.ans}</b>`)}</p>${said ? `<p class="worked-said">You said <s>${esc(said)}</s></p>` : ""}
     <div class="model">${h.model}</div><p class="hsay">${esc(bigText(h.say))}</p>
     <div class="btns"><button class="big" type="button" id="gotIt">Got it</button></div></div>`, "float");
   $("gotIt").onclick = nextAfterMiss;
@@ -1607,7 +1635,9 @@ function submit() {
     // Chompers (🐊) acts it out first: he chomps the bigger side (chompAct). A comparison keeps its
     // ○ Chompers until the next problem; a "which is more" answer leaves its box after the chomp.
     const pose = chompFor(G.cur, G.input);
-    if (!pose) { G.input = ""; ansUI(); }
+    // The answer stays in its box, sent (gold, with a ✓), until the next problem comes: cleared
+    // as the digits flew, the problem looked asked again (sentUI).
+    if (!pose) sentUI(true);
     $("hint").hidden = true; $("hintBtn").hidden = true;
     scratchClose(true); $("scratchBtn").hidden = true;
     const critsNow = G.streak === 3 && !G.hinted;

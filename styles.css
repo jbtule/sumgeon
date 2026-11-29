@@ -498,7 +498,7 @@ h1 b{color:var(--coral);font-weight:400}
 @media(prefers-reduced-motion:reduce){.mon.gzflash .gzg,.mon.gzflash .gzw{animation:none}.mon,.mon.hit,.mon.dead,.mon.lunge,.arena.shake,.flame svg{animation:none}.mon.dead{opacity:0}.pop{animation-duration:.01s}.hearts .crack{animation:none;opacity:0}}
 
 /* Missing-number problems (Quizard): the □ glows and fills as you type, so the answer box hides */
-.blank{display:inline-block;min-width:1.1em;padding:0 .12em;border-radius:12px;border:3px dashed var(--gold);color:var(--gold);text-align:center;line-height:1.05;animation:blankglow 1.2s ease-in-out infinite alternate}
+.blank{position:relative;display:inline-block;min-width:1.1em;padding:0 .12em;border-radius:12px;border:3px dashed var(--gold);color:var(--gold);text-align:center;line-height:1.05;animation:blankglow 1.2s ease-in-out infinite alternate}
 .blank.typed{border-style:solid;animation:none}
 @keyframes blankglow{to{box-shadow:0 0 14px #ffc93c88}}
 @media(prefers-reduced-motion:reduce){.blank{animation:none}}
@@ -1881,3 +1881,12 @@ body.glass:not(.on-scene) .card.float{background:var(--glass);border-color:var(-
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   body.glass{--glass:color-mix(in srgb,var(--panel) 94%,transparent);--glass-dark:color-mix(in srgb,var(--dark) 90%,transparent)}
 }
+
+/* A right answer, sent (app.js sentUI): it stays where it was typed, solid gold with a ✓, while
+   the digits fly, so the problem doesn't look asked again. */
+body.sent #ans,body.sent #prob .blank{border-style:solid;border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px #ffc93c55;animation:none}
+body.sent #ans{position:relative}
+body.sent #ans::after,body.sent #prob .blank::after{content:"✓";position:absolute;right:-8px;top:-10px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#0c171c;font:900 14px/22px Nunito,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--dark)}
+/* The Oops card: what was answered, struck out, under the right answer. */
+.worked-said{margin:-4px 0 6px;color:var(--muted);font:800 15px/1.2 Nunito,sans-serif}
+.worked-said s{color:var(--coral);text-decoration-thickness:2px;font-family:Bungee,sans-serif;font-weight:400}
