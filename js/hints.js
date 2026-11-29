@@ -9,7 +9,7 @@ import { patternSvg, patternFact, patternFactHint, oddEvenSvg, oddEvenFact } fro
 import { tfSvg, tfHint, tfFactOf } from "./truefalse.js";
 import { lineSvg, lineHint, lineFactOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
-import { dollarSvg, dollarHint, dollarFactOf } from "./dollars.js";
+import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf } from "./shapes.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
@@ -124,7 +124,9 @@ function nearDouble(n) {
 // An open number line from a to b, hopping to `via` first: counting up through 10 when b > a,
 // or counting back to 10 (or to a ten) when b < a. Before answering (worked false) nothing shows
 // the answer: counting back, the last stop is "?"; counting up in one hop, the hop is "+?".
-function hops(a, b, via, worked) {
+// known: how many hops are labeled before answering (the rest are "+?" or "−?"), so the line
+// shows how to start and leaves the jumps to the kid; all of them by default.
+function hops(a, b, via, worked, known) {
   const back = b < a, lo = Math.min(a, b), hi = Math.max(a, b);
   const stops = [a, ...[].concat(via || []).filter((v) => v > lo && v < hi), b];
   // Laid out smallest to biggest; hops are spaced by size, but a short hop still gets room for its labels.
@@ -141,7 +143,7 @@ function hops(a, b, via, worked) {
       const p = stops[i - 1], mid = (x(p) + x(n)) / 2;
       const col = i % 2 ? C.a : C.b;
       // An arrowhead where the hop lands, so counting back reads right to left.
-      const dir = n > p ? -1 : 1, size = !back && stops.length === 2 && !worked ? "?" : Math.abs(n - p);
+      const dir = n > p ? -1 : 1, size = (!back && stops.length === 2 && !worked) || (!worked && known != null && i > known) ? "?" : Math.abs(n - p);
       s += `<path d="M${x(p)} 38 Q${mid} 6 ${x(n)} 38" fill="none" stroke="${col}" stroke-width="3"/><path d="M${x(n) + dir * 7} 28 L${x(n)} 38 L${x(n) + dir * 9} 35" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="${mid}" y="16" text-anchor="middle" fill="${col}" font-size="13" font-weight="900">${back ? "−" : "+"}${size}</text>`;
     }
   });
@@ -167,13 +169,16 @@ function coinHint(f, worked) {
     if (!worked) return { model: coinsSvg(COINS.map((c) => ({ k: c.k, tails: !!f.tails })), { labels: true }), say: "Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢. This coin = ?", grownups };
     return { model: coinsSvg(both(t.k), { labels: true }), say: `A ${t.name} is ${t.look}. It's worth ${t.v}¢. This coin = ${t.v}`, grownups };
   }
-  // Each coin's value under it, and the running count under that (the last one "?" before answering).
-  const pile = f.pile || pileOf(f);
+  // Each coin's value under it, and the running count under that. Before answering the count goes
+  // only part of the way (countedOf, as for dollars: half the coins), then "…" and the last coin's
+  // "?", so counting on is left to the kid.
+  const pile = f.pile || pileOf(f), upto = countedOf(pile.length, worked);
   let run = 0, cx = 4, totals = "";
   pile.forEach((pc, i) => {
     const t = coinOf(pc.k);
     run += t.v;
-    totals += `<text x="${cx + t.r}" y="88" text-anchor="middle" fill="var(--gold)" font-family="Nunito,sans-serif" font-size="13" font-weight="900">${i === pile.length - 1 && !worked ? "?" : run}</text>`;
+    const label = i < upto ? run : i === pile.length - 1 ? "?" : i === upto ? "…" : "";
+    if (label !== "") totals += `<text x="${cx + t.r}" y="88" text-anchor="middle" fill="var(--gold)" font-family="Nunito,sans-serif" font-size="13" font-weight="900">${label}</text>`;
     cx += t.r * 2 + 4;
   });
   const model = coinsSvg(pile, { labels: true })
@@ -214,14 +219,16 @@ function twoDigitHint(f, worked) {
     const grownups = "Tens and ones (place value): kids add the tens, add the ones, then put them together. Ten ones make a new ten, which is all regrouping (carrying) is.";
     if (!ones(x) && !ones(y)) return { model, say: `${T(x)} + ${T(y)}. ${x} + ${y} = ${end}`, grownups };
     const t = tens(x) + tens(y), o = ones(x) + ones(y);
-    // Only one number has ones: 30 + 5 is 3 tens and 5 ones, and 40 + 23 adds just the tens.
+    // Before answering, the places to add, with at most one of them worked: the tens and ones put
+    // back together are the answer, so that step (and its parts) is the kid's. Worked, every step.
+    // Only one number has ones: 30 + 5 is tens and ones, and 40 + 23 adds just the tens.
     if (!ones(x) || !ones(y)) {
       const tensOnly = !ones(x) ? x : y, other = tensOnly === x ? y : x;
-      if (!tens(other)) return { model, say: `${T(tensOnly)} and ${other} ones. ${tensOnly} + ${other} = ${end}`, grownups };
-      return { model, say: `Add the tens: ${tens(x)} + ${tens(y)} = ${t}. ${t} + ${o} = ${end}`, grownups };
+      if (!tens(other)) return { model, say: worked ? `${T(tensOnly)} and ${other} ones. ${tensOnly} + ${other} = ${end}` : `How many tens? How many ones? ${tensOnly} + ${other} = ?`, grownups };
+      return { model, say: worked ? `Add the tens: ${tens(x)} + ${tens(y)} = ${t}. ${t} + ${o} = ${end}` : `Add the tens, then the ones. ${x} + ${y} = ?`, grownups };
     }
-    if (!tens(x) || !tens(y)) return { model, say: `Add the ones: ${ones(x)} + ${ones(y)} = ${o}. ${t} + ${o} = ${end}`, grownups };
-    return { model, say: `Tens and ones: ${tens(x)} + ${tens(y)} = ${t}, ${ones(x)} + ${ones(y)} = ${o}. ${t} + ${o} = ${end}`, grownups };
+    if (!tens(x) || !tens(y)) return { model, say: worked ? `Add the ones: ${ones(x)} + ${ones(y)} = ${o}. ${t} + ${o} = ${end}` : `Add the ones first, then the tens. ${x} + ${y} = ?`, grownups };
+    return { model, say: worked ? `Tens and ones: ${tens(x)} + ${tens(y)} = ${t}, ${ones(x)} + ${ones(y)} = ${o}. ${t} + ${o} = ${end}` : `Tens and ones: ${tens(x)} + ${tens(y)} = ${t}. Now the ones. ${x} + ${y} = ?`, grownups };
   }
   if (!ones(x) && !ones(y)) {
     const a = blocks(x, 4, C.a, (x - y) / 10);
@@ -250,16 +257,19 @@ function twoDigitHint(f, worked) {
         if (i >= 10 - y) s += `<path d="M${ox - 1} ${oy - 1}L${ox + 9} ${oy + 9}M${ox + 9} ${oy - 1}L${ox - 1} ${oy + 9}" stroke="${C.ink}" stroke-width="2" stroke-linecap="round"/>`;
       }
       return { model: svg(x0 + 28, 58, s, `${x - 10} and a ten in ones, take away ${y}`),
-        say: `${x} is ${x - 10} and 10. Take ${y} from the 10: 10 − ${y} = ${10 - y}. ${x - 10} + ${10 - y} = ${end}`, grownups };
+        say: worked ? `${x} is ${x - 10} and 10. Take ${y} from the 10: 10 − ${y} = ${10 - y}. ${x - 10} + ${10 - y} = ${end}` : `${x} is ${x - 10} and 10. Take ${y} from the 10. ${x} − ${y} = ?`, grownups };
     }
     const rest = y - ones(x);
-    return { model: hops(x, ans, tens(x), worked), say: `Back to ${tens(x)}, then back ${rest} more: ${x} − ${ones(x)} = ${tens(x)}. ${tens(x)} − ${rest} = ${end}`, grownups };
+    // Before answering, the first hop (back to the ten) and how much is left to take: the second
+    // hop, and where it lands, are the kid's.
+    return { model: hops(x, ans, tens(x), worked, 1), say: worked ? `Back to ${tens(x)}, then back ${rest} more: ${x} − ${ones(x)} = ${tens(x)}. ${tens(x)} − ${rest} = ${end}` : `Back to ${tens(x)} first: that's ${ones(x)}. Then back the rest of the ${y}. ${x} − ${y} = ?`, grownups };
   }
   // Count up from y: to the next ten, then by tens, then the rest.
   const up = Math.ceil(y / 10) * 10, down = tens(x), stops = [y, up, down, x].filter((v, i, a) => a.indexOf(v) === i && v >= y && v <= x);
   const jumps = stops.slice(1).map((v, i) => v - stops[i]);
-  return { model: hops(y, x, stops.slice(1, -1), worked),
-    say: `Think addition: count up from ${y} to ${x}. ${jumps.length > 1 ? jumps.join(" + ") : x + " − " + y} = ${end}`,
+  // Before answering, the stops and the first jump: the other jumps, and adding them up, are the kid's.
+  return { model: hops(y, x, stops.slice(1, -1), worked, 1),
+    say: `Think addition: count up from ${y} to ${x}. ${worked && jumps.length > 1 ? jumps.join(" + ") : x + " − " + y} = ${end}`,
     grownups: "Think addition on an open number line: when it crosses a ten (52 − 28), kids count up from the smaller number, hopping to the next ten, then by tens, then the rest." };
 }
 
@@ -371,8 +381,9 @@ function hiddenHint(f, worked) {
   }
   if (f.op === "+") {
     const crosses = known < 10 && whole > 10;
-    return { model: hops(known, whole, crosses ? 10 : [], worked),
-      say: crosses ? `Count up from ${known}: +${10 - known} to 10, +${whole - 10} to ${whole}. □ = ${end}` : `Count up from ${known} to ${whole}. □ = ${end}`,
+    // Before answering, the first hop (to 10) only: the rest, and adding the hops, are the kid's.
+    return { model: hops(known, whole, crosses ? 10 : [], worked, 1),
+      say: crosses ? (worked ? `Count up from ${known}: +${10 - known} to 10, +${whole - 10} to ${whole}. □ = ${end}` : `Count up from ${known}: +${10 - known} to 10, then on to ${whole}. □ = ?`) : `Count up from ${known} to ${whole}. □ = ${end}`,
       grownups: "The unknown addend: 8 + □ = 13 asks how far it is from 8 to 13, so kids count up on an open number line, to 10 first, then the rest." };
   }
   const inv = f.inverse, h = hintFor(inv, worked);
@@ -496,8 +507,11 @@ function threeDigitHint(f, worked) {
   if (op === "+") {
     const sums = PLACE.map((p, i) => (dx[i] + dy[i]) * p);
     const steps = PLACE.map((p, i) => (dx[i] && dy[i] ? `${dx[i] * p} + ${dy[i] * p} = ${sums[i]}` : "")).filter(Boolean);
-    return { model: placeMat([{ n: x, color: C.a }, { n: y, color: C.b }], sums.map((v) => (v ? String(v) : "")), `${x} and ${y} in hundreds, tens and ones`),
-      say: `Add each place: ${steps.join(", ")}. ${sums.filter(Boolean).join(" + ")} = ${end}`,
+    // Before answering, only the hundreds are added (on the mat and in the words); the tens, the
+    // ones and putting the places together are the kid's. Worked, every place.
+    const first = PLACE.findIndex((p, i) => dx[i] && dy[i]), labels = sums.map((v, i) => (!v ? "" : worked || i === first ? String(v) : "?"));
+    return { model: placeMat([{ n: x, color: C.a }, { n: y, color: C.b }], labels, `${x} and ${y} in hundreds, tens and ones`),
+      say: worked ? `Add each place: ${steps.join(", ")}. ${sums.filter(Boolean).join(" + ")} = ${end}` : `Add each place: ${first < 0 ? "the hundreds, the tens, the ones" : steps[0] + ". Then the other places"}. ${x} + ${y} = ?`,
       grownups: "Adding within 1000 (place value): kids add the hundreds, the tens and the ones, then put the parts together (287 + 359 is 500 + 130 + 16). Ten ones make a ten and ten tens a hundred, which is all regrouping is; the carrying algorithm waits for 4th grade." };
   }
   // Enough in every place: take away each place, crossed out on the mat.
@@ -512,8 +526,8 @@ function threeDigitHint(f, worked) {
   const ten = Math.ceil(y / 10) * 10, hundred = Math.ceil(y / 100) * 100, base = Math.floor(x / 100) * 100;
   const stops = [y, ten, hundred, base, x].filter((v, i, a) => a.indexOf(v) === i && v >= y && v <= x).sort((a, b) => a - b);
   const jumps = stops.slice(1).map((v, i) => v - stops[i]);
-  return { model: hops(y, x, stops.slice(1, -1), worked),
-    say: `Think addition: count up from ${y} to ${x}. ${jumps.length > 1 ? jumps.join(" + ") : x + " − " + y} = ${end}`,
+  return { model: hops(y, x, stops.slice(1, -1), worked, 1),
+    say: `Think addition: count up from ${y} to ${x}. ${worked && jumps.length > 1 ? jumps.join(" + ") : x + " − " + y} = ${end}`,
     grownups: "Think addition on an open number line: when a place doesn't have enough (403 − 158), kids count up from the smaller number, to the next ten, the next hundred, by hundreds, then the rest, and add up the jumps. Borrowing waits for 4th grade." };
 }
 
@@ -557,10 +571,11 @@ function sumsHint(f, worked) {
   const grownups = "Adding several numbers: numbers can be added in any order, so kids look for two whose ones make a ten (23 + 17 = 40) and add those first; otherwise they add all the tens, then all the ones, then put them together.";
   if (pair) {
     const [i, j] = pair, ten = nums[i] + nums[j], rest = nums.filter((_, k) => k !== i && k !== j);
-    return { model, say: `Find a ten: ${nums[i]} + ${nums[j]} = ${ten}. ${[ten, ...rest].join(" + ")} = ${end}`, grownups };
+    // Before answering, which two make a ten (ringed), not their sum.
+    return { model, say: worked ? `Find a ten: ${nums[i]} + ${nums[j]} = ${ten}. ${[ten, ...rest].join(" + ")} = ${end}` : `Find a ten: the ones of ${nums[i]} and ${nums[j]} make 10. Add those two first. ${nums.join(" + ")} = ?`, grownups };
   }
   const tens = nums.map((n) => n - (n % 10)), ones = nums.map((n) => n % 10), T = tens.reduce((t, n) => t + n, 0), O = ones.reduce((t, n) => t + n, 0);
-  return { model, say: `Add the tens: ${tens.join(" + ")} = ${T}. Add the ones: ${ones.join(" + ")} = ${O}. ${T} + ${O} = ${end}`, grownups };
+  return { model, say: worked ? `Add the tens: ${tens.join(" + ")} = ${T}. Add the ones: ${ones.join(" + ")} = ${O}. ${T} + ${O} = ${end}` : `Add the tens: ${tens.join(" + ")} = ${T}. Then the ones. ${nums.join(" + ")} = ?`, grownups };
 }
 
 // × tens (3rd grade): 4 × 30 is 3 tens (rods), 4 times: 12 tens. One row of rods and "× 4",
@@ -656,7 +671,8 @@ function rectHint(f, worked) {
 function threeHint(f, worked) {
   const { ten: [a, b], rest } = tenOf(f), end = worked ? f.ans : "?";
   return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(a, C.a).concat(fill(b, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.a)), `ten-frames: ${a} and ${b} make 10, and ${rest} more`),
-    say: `Find the ten: ${a} + ${b} = 10. 10 + ${rest} = ${end}`,
+    // Before answering, which two make the ten (gold and coral in the frame), then the kid adds.
+    say: worked ? `Find the ten: ${a} + ${b} = 10. 10 + ${rest} = ${end}` : `Find two that make 10. Then add the one left. ${f.q.replace(/ =.*/, "")} = ?`,
     grownups: "Three numbers: kids look for two that make 10 (4 + 3 + 6: the 4 and the 6), then add the third. Numbers can be added in any order, so the ten can come first." };
 }
 // Arrays (2nd grade): the rows, each ringed. Before answering, the running total counts on by
@@ -873,7 +889,7 @@ export function hintFor(f, worked) {
     if (x === y) {
       const extra = x - 5;
       return { model: doubleRows(x),
-        say: `Doubles: two rows of ${x}. 5 + 5 = 10, and ${extra} + ${extra} = ${extra * 2}. 10 + ${extra * 2} = ${end(ans)}`,
+        say: worked ? `Doubles: two rows of ${x}. 5 + 5 = 10, and ${extra} + ${extra} = ${extra * 2}. 10 + ${extra * 2} = ${end(ans)}` : `Doubles: two rows of ${x}. The two 5s make 10. Then the ${extra}s. ${x} + ${y} = ?`,
         grownups: "Doubles: kids learn doubles (8 + 8) as facts of their own, seen as two equal rows. Each row is 5 and some more, so the two 5s make 10. Doubles plus one and × 2 build on them." };
     }
     if (big - small === 1 && small >= 3) {
@@ -883,7 +899,8 @@ export function hintFor(f, worked) {
     }
     const need = 10 - big, rest = small - need;
     return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(big, C.a).concat(fill(need, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.b)), `make 10: ${big} and ${need}, then ${rest} more`),
-      say: `Make 10: ${big} + ${need} + ${rest} = 10 + ${rest} = ${end(ans)}`,
+      // Before answering, the split that makes the ten; what's left of the other number is the kid's.
+      say: worked ? `Make 10: ${big} + ${need} + ${rest} = 10 + ${rest} = ${end(ans)}` : `Make 10: ${big} + ${need} = 10. Then the rest of the ${small}. ${x} + ${y} = ?`,
       grownups: `Make 10: kids split the ${small} into ${need} + ${rest}, so ${big} becomes an easy 10.` };
   }
   if (op === "-") {
@@ -912,11 +929,11 @@ export function hintFor(f, worked) {
         grownups: "Doubles to subtract: kids use what they know about addition. 8 + 8 = 16, so 16 − 8 takes away one row and leaves the other 8." };
     }
     if (ans > y) {
-      return { model: hops(x, ans, 10, worked),
-        say: `Back to 10, then back ${y - more} more: ${x} − ${more} = 10. 10 − ${y - more} = ${end(ans)}`,
+      return { model: hops(x, ans, 10, worked, 1),
+        say: worked ? `Back to 10, then back ${y - more} more: ${x} − ${more} = 10. 10 − ${y - more} = ${end(ans)}` : `Back to 10 first: ${x} − ${more} = 10. Then take away the rest of the ${y}. ${x} − ${y} = ?`,
         grownups: "Count back through 10: taking a small number away, kids hop back on a number line to 10 first, then the rest. 13 − 4 is back 3 to 10, then back 1 more. When the numbers are close (12 − 8), counting up is quicker, so the hint thinks addition instead." };
     }
-    return { model: hops(y, x, 10, worked),
+    return { model: hops(y, x, 10, worked, 1),
       say: `Think addition: count up from ${y} to ${x}. ${x} − ${y} = ${end(ans)}`,
       grownups: `Think addition: when the numbers are close, kids find how far it is from ${y} up to ${x}, often hopping to 10 first. Taking a small number away (13 − 4), they count back instead.` };
   }
@@ -938,7 +955,7 @@ export function hintFor(f, worked) {
     if (cols > 10) {
       const extra = cols - 10;
       return { model: areaSplit(rows, extra),
-        say: `Break apart: ${rows} × 10 + ${rows} × ${extra} = ${rows * 10} + ${rows * extra} = ${end(ans)}`,
+        say: worked ? `Break apart: ${rows} × 10 + ${rows} × ${extra} = ${rows * 10} + ${rows * extra} = ${end(ans)}` : `Break apart: ${rows} × 10 = ${rows * 10}. Add ${rows} × ${extra}. ${x} × ${y} = ?`,
         grownups: `Break apart at 10 (the distributive property): the rectangle splits into a ${rows} × 10 and a ${rows} × ${extra}. × 11 is × 10 and one more group, and × 12 is × 10 and × 2.` };
     }
     // × 2 is a double: 8 × 2 is 8 + 8.
@@ -979,7 +996,7 @@ export function hintFor(f, worked) {
     }
     if (rows >= 6 && cols > 5) {
       return { model: array(rows, cols, { split: 5 }),
-        say: `Break apart: ${rows} × 5 + ${rows} × ${cols - 5} = ${rows * 5} + ${rows * (cols - 5)} = ${end(ans)}`,
+        say: worked ? `Break apart: ${rows} × 5 + ${rows} × ${cols - 5} = ${rows * 5} + ${rows * (cols - 5)} = ${end(ans)}` : `Break apart: ${rows} × 5 = ${rows * 5}. Add ${rows} × ${cols - 5}. ${x} × ${y} = ?`,
         grownups: `Break apart (the distributive property): the array is a rectangle, split into two smaller ones kids know, ${rows} × 5 and ${rows} × ${cols - 5}. Add the two areas.` };
     }
     return { model: array(rows, cols),

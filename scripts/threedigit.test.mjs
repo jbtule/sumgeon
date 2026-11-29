@@ -65,10 +65,10 @@ assert.ok(ss.every(stackable) && !threeFacts().some(stackable));
 const s4 = sumFact([23, 14, 31, 12]);
 assert.equal(spokenProblem(s4), "twenty-three plus fourteen plus thirty-one plus twelve");
 assert.equal(spokenFact(s4), "twenty-three plus fourteen plus thirty-one plus twelve is eighty");
-assert.equal(hintFor(s4, false).say, "Add the tens: 20 + 10 + 30 + 10 = 70. Add the ones: 3 + 4 + 1 + 2 = 10. 70 + 10 = ?");
-assert.equal(hintFor(sumFact([23, 14, 31, 17]), false).say, "Find a ten: 23 + 17 = 40. 40 + 14 + 31 = ?");
+assert.equal(hintFor(s4, false).say, "Add the tens: 20 + 10 + 30 + 10 = 70. Then the ones. 23 + 14 + 31 + 12 = ?");
+assert.equal(hintFor(sumFact([23, 14, 31, 17]), false).say, "Find a ten: the ones of 23 and 17 make 10. Add those two first. 23 + 14 + 31 + 17 = ?");
 assert.match(hintFor(sumFact([23, 14, 31, 17]), false).model, /stroke-dasharray="4 3"/, "the two that make a ten are ringed");
-assert.equal(hintFor(threeFactOf("Σ4,3,6"), false).say, "Find the ten: 4 + 6 = 10. 10 + 3 = ?", "the Hall's keep their ten-frames");
+assert.equal(hintFor(threeFactOf("Σ4,3,6"), false).say, "Find two that make 10. Then add the one left. 4 + 3 + 6 = ?", "the Hall's keep their ten-frames");
 for (const f of ss) {
   assert.ok(hintFor(f, false).say.endsWith("= ?") && hintFor(f, true).say.endsWith("= " + f.ans), f.q);
   assert.ok(!/ \+ 0\b/.test(hintFor(f, true).say), f.q);
