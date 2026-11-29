@@ -55,9 +55,7 @@ export var OWN_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary
 // 0 = K … 5, picked by the player (wings.js withGrade), missing until they pick. ops and diff are the prototype's, kept only to
 // pick a band for a player who had them. music: the jukebox (app.js musicNow), "off" or a
 // music2.js style ("toybox", "march", "chip"), apart from the sound effects; off unless picked.
-// tilt: "Tilt to look around" (app.js setTilt): the fight's backdrop follows the device's tilt; off
-// unless turned on (iOS asks for the motion sensor on that tap).
-export var DEFAULT_SETTINGS = { band: "kinder", ops: ["+", "-"], diff: "easy", timer: false, sfx: true, voice: true, music: "off", tilt: false };
+export var DEFAULT_SETTINGS = { band: "kinder", ops: ["+", "-"], diff: "easy", timer: false, sfx: true, voice: true, music: "off" };
 
 export function profilePrefix(id) { return DEVICE + "@" + id + ":"; }
 

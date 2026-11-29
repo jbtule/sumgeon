@@ -1792,11 +1792,10 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 @keyframes totemin{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ver-totem span{animation:none;opacity:1}}
 
-/* ---------- The fight's backdrop and frosted glass (body.glass; app.js GLASS, backdropUI, tilt) ----------
+/* ---------- The fight's backdrop and frosted glass (body.glass; app.js GLASS, backdropUI) ----------
    Only in a fight (not on the start scene; page cards cover it as before): behind the whole fight,
    the stratum's far layer from the 🗺️ map (js/backdrop.js farArt: map.js farSvg with its blur, as
-   one image, dimmed as the map shows it), drifting a few px over many seconds (fightdrift,
-   js/backdrop.js DRIFT) or following the device's tilt (body.tilting, a transform set by app.js).
+   one image, dimmed as the map shows it), drifting slowly (fightdrift, js/backdrop.js DRIFT).
    Only that layer moves, by a transform on its own compositing layer. The monster's box and its
    nameplate stay as they are, on the tiled wall. Frosted glass over the backdrop: your side's
    panel (.game::after on iPad and desktop; on phones a sheet under the problem, pad and hearts),
@@ -1813,7 +1812,7 @@ body.glass:not(.on-scene) .fight-bg{display:block;position:fixed;inset:0;z-index
 .fight-bg.ready i{opacity:.85}
 /* A little darker still, so it stays behind the fight. */
 .fight-bg::after{content:"";position:absolute;inset:0;background:#05090b33}
-body.glass:not(.tilting) .fight-bg i{animation:fightdrift 28s ease-in-out infinite alternate}
+body.glass .fight-bg i{animation:fightdrift 28s ease-in-out infinite alternate}
 @keyframes fightdrift{from{transform:translate3d(-28px,-16px,0) scale(1.04)}50%{transform:translate3d(6px,14px,0) scale(1.08)}to{transform:translate3d(28px,-10px,0) scale(1.05)}}
 /* Paused when the page is hidden and while a card is up. */
 body.bd-paused .fight-bg i,body:has(#ov:not([hidden])) .fight-bg i{animation-play-state:paused}

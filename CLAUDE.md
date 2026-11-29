@@ -30,7 +30,7 @@ A math-practice dungeon crawler. The player fights anthropomorphic monsters buil
   - `clothes.js`: the heroes' clothing (worn in the game: the wardrobe is in `loot.js`): the pieces, the heroes' anchors, drawing an outfit
   - `drawings.js` and `zip.js`: the spell check's recorded drawings and the zip they're shared in
   - `offline.js`: offline play's save order and its Settings line (the worker is `sw.js` at the root)
-  - `backdrop.js`: the fight's backdrop (`?glass`): the map's far layer as one image (`farArt`, from `map.js` `farSvg`) and the tilt's arithmetic (`axes`, `tiltStep`, `shift`)
+  - `backdrop.js`: the fight's backdrop (`?glass`): the map's far layer as one image (`farArt`, from `map.js` `farSvg`) and the drift's numbers (`DRIFT`)
   - `achievements.js`: achievements (DESIGN.md §14): the catalog worked out from saved progress, awarding, each one's fixed reward and what its card says
   - `loot.js`: chests, money and items' rules (when a chest comes, its lock, what's inside, the fewest coins, the inventory and slots, the items' effects, the clothing bag and wardrobe)
   - `shop.js`: Trollar's shop (prices, the stock, paying and change)
@@ -380,11 +380,8 @@ Runs happen in Wings (`js/wings.js`, DESIGN.md §4), called **strata** (one **st
 - **The fight's backdrop and frosted glass** (`?glass`, a prototype; `GLASS_DEFAULT` in `app.js` is false, and `?glass=0` will turn it off once it's on by default; `js/backdrop.js`, `body.glass` in `styles.css`, `scripts/backdrop.test.mjs`). Only the fight has it: the start screen, Settings, Monsters & Heroes, achievements, the shop and other page cards are as before.
   - **The backdrop** (`#fightBg`, fixed, full screen, under everything; hidden on the start scene): the stratum's far layer from the 🗺️ map, the map's own art (`farArt`: `map.js` `farSvg` for a stratum with no levels, with the map's `#mblur` filter copied in, as one image, so its blur is drawn once), dimmed as the map shows it (opacity .85 on `#05090b`, then a 20% veil). It shows around and between the fight's panels. The monster's box, its tiled wall and its nameplate are unchanged.
   - **Motion**, only that layer, by a transform: a drift (`fightdrift`, 28 s each way, about ±28 px across and a 4–8% zoom, enough to see it move; `DRIFT`), faded in as a run starts once its picture is decoded (`farIn`, decoded from the descent's start by `farFor`, so it never pops in over the landing), paused when the page is hidden (`bd-paused`) and while a card is up.
-    - **Tilt to look around** (Settings → Game, shown only with `?glass`; `st.tilt`, per player): iOS asks for the motion sensor on that switch's tap (`setTilt`), never otherwise.
-    - With tilt on and the device sending it, `body.tilting` stops the drift and `tiltFrame` follows the tilt: at most one write a frame, smoothed (`TILT.smooth`), clamped at 18°, up to 12 px against the tilt. A held angle eases back to level (`recenter`), and a still device writes nothing.
-    - On a fresh iOS launch the switch shows off until it's tapped again (no prompt otherwise); with no tilt arriving, the layer drifts.
-    - `?tilt` forces tilt on (the pointer stands in for it; `?tilt=18,10` holds one).
-    - Reduced motion: no drift and no tilt.
+    - No tilt: a "Tilt to look around" switch was tried and cut (the user, 2026-11-29).
+    - Reduced motion: no drift.
   - **Frosted glass** (`--glass`: `--panel` at 72%; `--glass-dark`: `--dark` at 70%; `--glass-edge`; `--frost`: blur 16px, saturate 1.35) goes on:
     - your side's panel (`.game::after` on iPad and desktop; on phones a sheet under the problem, pad and hearts, out to the screen's edges);
     - the message pill;
