@@ -32,18 +32,21 @@ assert.ok(findable().every((p) => p.tier !== "special"));
 // The approved set.
 for (const id of ["partyhat", "tophat", "crown", "wizardhat", "piratehat", "beanie", "cowboyhat", "chefhat", "headband", "flowercrown", "propellercap", "bunnyears",
   "glasses", "sunglasses", "starglasses", "monocle", "eyepatch", "mask", "mustache", "bowtie", "scarf", "medal", "necktie", "bandana", "cape"]) assert.ok(clothesById[id], id);
-// The special pieces, from achievements only: per stratum a champion badge and a Legend crown,
-// and the Champion of Champions cape.
+// The special pieces, from achievements only: per stratum a champion badge, a Legend crown and
+// Flawless shades (a perfect Legend exam), and the Champion of Champions cape.
 assert.deepEqual(STRATA.map((s) => s.id), ["cellar", "hall", "mines", "tower", "forge"]);
 for (const s of STRATA) {
   const badge = clothesById["badge-" + s.id], crown = clothesById["legend-" + s.id];
   assert.ok(badge && badge.tier === "special" && badge.spot === "neck" && badge.stratum === s.id, "badge " + s.id);
   assert.ok(crown && crown.tier === "special" && crown.spot === "head" && crown.stratum === s.id, "Legend crown " + s.id);
   assert.ok(pieceSvg(badge.id).includes(s.c) && pieceSvg(crown.id).includes(s.c), `${s.id}: in the stratum's color`);
+  const shades = clothesById["flawless-" + s.id];
+  assert.ok(shades && shades.tier === "special" && shades.spot === "face" && shades.stratum === s.id && shades.achievement === "flawless", "Flawless shades " + s.id);
+  assert.ok(pieceSvg(shades.id).includes(s.c), `${s.id}: Flawless shades in the stratum's color`);
 }
 const champ = clothesById.champcape;
 assert.ok(champ && champ.tier === "special" && champ.spot === "neck" && champ.cape);
-assert.equal(CLOTHES.filter((p) => p.tier === "special").length, 2 * STRATA.length + 1);
+assert.equal(CLOTHES.filter((p) => p.tier === "special").length, 3 * STRATA.length + 1);
 
 // Every piece on every hero, plain, in a chalk color and cursed.
 assert.equal(HERO_ANCHOR.length, 10);
