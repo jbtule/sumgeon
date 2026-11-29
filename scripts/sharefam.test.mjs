@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import * as Q from "../vendor/qrcode-1.5.4.js";
 import jsQR from "../vendor/jsqr-1.4.0.js";
-import { linkQR, SHARE_URL } from "../js/linkqr.js";
+import { linkQR, plainQR, SHARE_URL } from "../js/linkqr.js";
 
 assert.equal(SHARE_URL, "https://tools.tuley.name/sumgeon/");
 
@@ -21,8 +21,9 @@ for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
 }
 assert.equal(jsQR(img, size, size).data, SHARE_URL);
 
-const svg = linkQR(Q, SHARE_URL, { key: false });
+// The share code is a plain, typical QR: square black modules on white, no dots, key or coral.
+const svg = plainQR(Q, SHARE_URL);
 assert.ok(svg.startsWith("<svg") && !svg.includes("NaN"));
-assert.ok(!svg.includes("#e0a400"), "the share code has no gold key");
+assert.ok(!svg.includes("#e0a400") && !svg.includes("a0.42") && svg.includes('fill="#000"'), "a plain code: square modules, no key, no dots");
 assert.ok(linkQR(Q, SHARE_URL).includes("#e0a400"), "a link code keeps its key");
 console.log("sharefam: ok");

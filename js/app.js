@@ -48,7 +48,7 @@ import { chestSvg, purseSvg, walletSvg, walletMini, stallSvg, priceTag, billSvg,
 import { newKey, keysFor, isKey, linkFor, keyFromLink } from "./seal.js";
 import { syncPlayer, remoteVersion, SYNC_URL } from "./sync.js";
 import { SYNCED_KEYS, canon, pack, unpack } from "./merge.js";
-import { linkQR, SHARE_URL } from "./linkqr.js";
+import { linkQR, plainQR, SHARE_URL } from "./linkqr.js";
 import { award as awardAchievements, catalog as achCatalog, freshAchievements, unseen as unseenAchievements, rewardOf, achievementOf, cardLines,
   isComeback, notePracticeDay, holidaysOn, hitSurprises, noteEvent, keepDays, dayNumber, placeOldSurprises, placeOldQuips, paysFor, CARD_IDS } from "./achievements.js";
 import { renderCard, shareCard } from "./sharecard.js";
@@ -2840,7 +2840,7 @@ function shareFamilies() {
   <p class="share-url">${SHARE_URL.replace(/^https:\/\//, "")}</p>
   <div class="row-btns share-fam-btns">${canShare ? `<button class="small" type="button" id="shareFamShare">${SHARE_ICON}Share…</button>` : `<button class="small" type="button" id="shareFamCopy">Copy link</button>`}</div>
   <div class="btns"><button class="big" id="shareFamDone">Done</button></div>`);
-  import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = linkQR(Q, SHARE_URL, { key: false }); })
+  import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = plainQR(Q, SHARE_URL); })
     .catch(() => { if ($("shareFamQr")) $("shareFamQr").hidden = true; });
   // Straight from the tap (iOS opens the share sheet only from one).
   if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math game we made for our kids. Yours might like it too!", url: SHARE_URL }).catch(() => {});

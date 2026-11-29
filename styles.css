@@ -1693,7 +1693,8 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 .logo-head .icon-btn.qr-btn svg{width:20px;height:20px}
 .logo-head .icon-btn.qr-btn:hover{opacity:1}
 .share-fam-note{font-size:15px!important;line-height:1.4;text-align:center}
-.link-qr.share-qr{width:min(280px,72vw);margin:6px auto 0;box-sizing:border-box}
+.link-qr.share-qr{width:min(280px,72vw);margin:6px auto 0;box-sizing:border-box;padding:0;border-radius:6px;background:#fff;box-shadow:none}
+.link-qr.share-qr svg{display:block;width:100%;height:100%;border-radius:6px}
 .share-url{margin:2px 0 0;text-align:center;font-weight:800;color:var(--ink);font-size:16px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 .share-fam-btns .small{display:inline-flex;align-items:center;gap:6px}
 .share-fam-btns .share-icon{width:18px;height:18px}
