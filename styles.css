@@ -1699,11 +1699,10 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 .map-top .d-surface{border-bottom:3px solid #0c171c}
 /* The map's surface is still, like the rest of the map: no bob, no twinkle. */
 .map-top .d-hero,.map-top .d-star,.map-top .d-stall,.map-top .d-plush{animation:none}
-/* The minimap (app.js mapTab): in the map's right gutter (MINI_GUTTER), held at the top of the
-   screen while the map scrolls (sticky in the page's scroller: .strata-map clips without being a
-   scroller), sized by script to the map's part of the screen. */
-.map-mini-dock{position:sticky;top:0;height:0;z-index:4}
-.map-mini{position:absolute;right:-17px;top:8px;width:14px;height:240px;border-radius:7px;background:#05090b;opacity:.82;overflow:hidden;touch-action:none;cursor:pointer;
+/* The minimap (app.js mapTab): an overlay on <body>, outside the scrolling page, placed by script
+   over the map's right gutter (MINI_GUTTER), between the top of the visible map and the docked
+   buttons, and moved only by transforms. */
+.map-mini{position:fixed;left:0;top:0;z-index:10;width:14px;height:240px;border-radius:7px;background:#05090b;opacity:.82;overflow:hidden;touch-action:none;cursor:pointer;contain:strict;
   -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 .map-mini:focus-visible{outline:2px solid var(--gold);outline-offset:2px;opacity:1}
 .mm-band{position:absolute;left:0;right:0}

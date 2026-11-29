@@ -1,6 +1,6 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
-import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, HEADER_BOTTOM, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
+import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
   W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
 import { WINGS, legendFacts } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
@@ -8,6 +8,7 @@ import { roster } from "../js/bestiary.js";
 const byId = (L, id) => L.find((l) => l.id === id);
 const level = (S, n) => S.pieces.find((p) => p.kind === "level" && p.n === n);
 const levels = (S) => S.pieces.filter((p) => p.kind === "level");
+const legendOf = (S) => S.pieces.find((p) => p.kind === "legend");
 const clean = (s, what) => assert.ok(!/NaN|undefined|Infinity|\[object/.test(s), `${what}: no NaN or undefined`);
 const CAP = '<svg viewBox="0 0 10 10"><circle r="3"/></svg>';
 // Every drawing a piece uses, and every gradient, pattern and filter, is in the sprite built for
@@ -105,10 +106,10 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     const ns = S.pieces.filter((p) => p.kind === "level").map((p) => p.n);
     assert.deepEqual(ns, Array.from({ length: S.legend.at - 1 }, (_, i) => i + 1), `${S.id}: every depth to the door`);
     // No number on the door: just the door; the bubble says it gently.
-    const door = pieceSvg(S, S.pieces[S.pieces.length - 1]);
+    const door = pieceSvg(S, legendOf(S));
     assert.ok(!/<text[^>]*>[^<]*\d/.test(door), `${S.id}: no number on the Legend's door`);
-    assert.ok(!/\d/.test(S.pieces[S.pieces.length - 1].hits[0].text));
-    assert.match(S.pieces[S.pieces.length - 1].hits[0].text, /waits far below/);
+    assert.ok(!/\d/.test(legendOf(S).hits[0].text));
+    assert.match(legendOf(S).hits[0].text, /waits far below/);
   }
   // Only the mega boss every 5 depths, by the door and on the boss floor; elsewhere the boss floor
   // is a plain door, and nothing powers up.
@@ -279,10 +280,10 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   assert.ok(glows.every((g, i) => g <= 0.5 && g >= 0.2 && (!i || g <= glows[i - 1])), "dim, and dimmer going down");
   assert.ok(glows[0] > glows[glows.length - 1]);
   assert.match(pieceSvg(hall, level(hall, 20)), new RegExp(`fill="#a89c88" text-anchor="middle" opacity="${numberGlow(level(hall, 20).dark)}">20<`));
-  const door = pieceSvg(hall, hall.pieces[hall.pieces.length - 1]);
+  const door = pieceSvg(hall, legendOf(hall));
   assert.ok(!/#ffc93c/.test(door), "the locked door's padlock is muted");
   assert.ok(!/<ellipse[^>]*url\(#mgold\)/.test(door), "no big halo on a locked door");
-  assert.match(pieceSvg(byId(L, "tower"), byId(L, "tower").pieces.at(-1)), /<ellipse[^>]*url\(#mgold\)/, "a due Legend still glows");
+  assert.match(pieceSvg(byId(L, "tower"), legendOf(byId(L, "tower"))), /<ellipse[^>]*url\(#mgold\)/, "a due Legend still glows");
 }
 
 // The earth between the surface and the Cellar: still, drawn cleanly, with its far soil.
@@ -292,6 +293,62 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   for (const s of [e, f]) { clean(s, "earth"); for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1])); }
   assert.match(e, new RegExp(`viewBox="0 0 360 ${EARTH_H}"`));
   assert.ok(!/class="map-lava"/.test(e), "no motion in the earth");
+}
+
+// A pass between each stratum and the next (about 1–1.5 levels of rock turning from one's material
+// to the next's), after its Legend door or its sealed rock; none after the last.
+{
+  for (const [i, S] of L.entries()) {
+    const passes = S.pieces.filter((p) => p.kind === "pass"), next = WINGS[i + 1];
+    if (!next) { assert.equal(passes.length, 0); continue; }
+    assert.equal(passes.length, 1, `${S.id}: one pass`);
+    const P = passes[0];
+    assert.equal(S.pieces.at(-1), P, `${S.id}: the pass comes last`);
+    assert.deepEqual([P.from, P.to], [S.id, next.id]);
+    assert.ok(P.h >= LEVEL_H && P.h <= 1.5 * LEVEL_H);
+    const s = pieceSvg(S, P);
+    clean(s, `${S.id} pass`);
+    assert.equal(s, pieceSvg(S, P), "the same each time");
+  }
+}
+
+// The Forge: nothing looks like it's hanging from a chain. Its levels' chains are draped along the
+// ceiling (no hanging ends), so no figure (a monster, the captain, a mega boss) stands under a
+// chain's end; and no scatter spot is under one.
+{
+  const all = Object.fromEntries(roster().map((x) => [x.m.n, { met: 1 }]));
+  const F = byId(mapLayout({ progress: { forge: { boss: 3, depth: 30, megas: 2 } }, open: ["forge"], current: "forge", seen: all }), "forge");
+  assert.ok(levels(F).some((p) => p.figure), "the Forge has monsters about");
+  for (const lv of levels(F)) {
+    const s = pieceSvg(F, lv);
+    assert.ok(!/class="map-chain"/.test(s), `forge depth ${lv.n}: no hanging chain`);
+    assert.match(s, /class="map-drape"/);
+  }
+  assert.ok(!SPOTS.forge.some((s) => s.id === "chain"));
+}
+
+// Floor 6 is a boss fight: crossed swords (not a little door, since the depth has its own big one);
+// the mega boss itself on a mega depth; the rescue floor keeps its cage.
+{
+  const hall = byId(L, "hall"), plain = pieceSvg(hall, level(hall, 2)), mega = pieceSvg(hall, level(hall, 5));
+  assert.equal((plain.match(/class="map-swords"/g) || []).length, 1);
+  assert.ok(!/class="map-swords"/.test(mega));
+  assert.match(mega, new RegExp(`#${bossId("hall", 3)}`));
+  assert.match(plain, /#c38bff/, "the rescue floor's cage");
+}
+
+// Every header readable: its name and grade at least 4.5:1 against its sign (WCAG AA).
+{
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const w of WINGS) {
+    const k = HEADER_INK[w.id];
+    assert.ok(ratio(k.sign, k.name) >= 4.5, `${w.id}: name ${ratio(k.sign, k.name).toFixed(1)}:1`);
+    assert.ok(ratio(k.sign, k.grade) >= 4.5, `${w.id}: grade ${ratio(k.sign, k.grade).toFixed(1)}:1`);
+    const s = pieceSvg(byId(L, w.id), byId(L, w.id).pieces[0]);
+    assert.match(s, new RegExp(`fill="${k.name}"`));
+  }
+  assert.equal(HEADER_INK.hall.outline, false, "the Hall's marble letters are plain, not outlined");
 }
 
 console.log("map ok");

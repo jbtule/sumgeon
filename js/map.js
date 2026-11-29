@@ -23,7 +23,7 @@ const range = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); 
 
 // Sizes, in the picture's units: every piece is W wide (the SVG scales to the page's width).
 export const W = 360;
-export const LEVEL_H = 150, PORTAL_H = 236, FOLD_H = 70, LEGEND_H = 170, ROCK_H = 84;
+export const LEVEL_H = 150, PORTAL_H = 236, FOLD_H = 70, LEGEND_H = 170, ROCK_H = 84, PASS_H = 200;
 // A portal: its header (the stratum's name sign) at the top, HEADER_BOTTOM tall, then the place's
 // wall from HEAD_H, and the portal's opening from PORTAL_TOP, its keystone and Σ above that, with
 // room so the header never covers them (portalGeom, tested).
@@ -116,10 +116,13 @@ const STATE_WORD = { done: "cleared ✓", now: "you're on it", plain: "not yet",
 export function mapLayout({ progress = {}, recs = {}, open = [], current = null, seen = {}, rescue = true, run = null } = {}) {
   const byWing = {};
   for (const { wing, m } of roster()) if (!m.boss) (byWing[wing.id] = byWing[wing.id] || []).push({ n: m.n, met: !!seen[m.n] });
-  return WINGS.map((w) => stratum(w, { progress, recs, open, current, rescue, run, monsters: byWing[w.id] || [] }));
+  return WINGS.map((w, i) => stratum(w, { progress, recs, open, current, rescue, run, monsters: byWing[w.id] || [], next: WINGS[i + 1] }));
 }
 
-function stratum(w, { progress, recs, open, current, rescue, run, monsters }) {
+function stratum(w, { progress, recs, open, current, rescue, run, monsters, next }) {
+  // Under each stratum but the last, a passage down through the rock that turns from its
+  // material to the next one's (passSvg).
+  const pass = next ? [{ kind: "pass", h: PASS_H, from: w.id, to: next.id, hits: [] }] : [];
   const p = progress[w.id] || {}, isOpen = open.includes(w.id), chapters = chaptersOf(PATHS[w.id]);
   const share = learnedShare(w, recs), chapter = chapterOf(w, progress), grade = gradeOf(w);
   const S = { id: w.id, name: w.name, grade, open: isOpen, current: w.id === current, chapter, chapters, share, monsters: [] };
@@ -130,7 +133,7 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters }) {
     S.lock = prev ? { after: prev.name, boss: prev.boss } : null;
     S.label = text;
     pieces.push({ kind: "portal", h: PORTAL_H, open: false, hits: [portalHit(text, `${w.name}: locked`)] });
-    pieces.push({ kind: "rock", h: ROCK_H, hits: [] });
+    pieces.push({ kind: "rock", h: ROCK_H, hits: [] }, ...pass);
     return place(S, pieces);
   }
   const deepest = Math.max(1, p.depth || 1), dstars = p.depthStars || {}, max = (w.floors.length + 1) * 3;
@@ -174,6 +177,7 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters }) {
   const lh = LEGEND_H + (w.id === "tower" ? TOWER_TOP_H : 0);
   pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
   scatter(w.id, pieces.filter((x) => x.kind === "level"), monsters);
+  pieces.push(...pass);
   S.monsters = monsters;
   return place(S, pieces);
 }
@@ -197,7 +201,7 @@ export function seeded(key) {
 export const SPOTS = {
   cellar: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
   hall: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
-  forge: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "chain", x: 186, y: 84, s: 30, busy: true }],
+  forge: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
   mines: [{ id: "ledge", x: 296, y: 58, s: 42 }, { id: "ledgeMid", x: 168, y: 58, s: 30, busy: true }, { id: "door", x: 124, y: 108, s: 32, here: true }],
   tower: [{ id: "ledgeR", y: 104, s: 34, mega: true }, { id: "ledgeRHigh", y: 62, s: 30, mega: true }, { id: "ledgeL", y: 104, s: 34, here: true }, { id: "ledgeLHigh", y: 60, s: 28, here: true }]
 };
@@ -283,7 +287,15 @@ const column = (x, y0, y1, w = 14) => ink(`<rect x="${x - w / 2}" y="${y0 + 8}" 
 const crystal = (x, y, s, c, down) => { const k = down ? -1 : 1; return ink(`<path d="M${x} ${y} L${x - 5 * s} ${y - k * 12 * s} L${x} ${y - k * 24 * s} L${x + 5 * s} ${y - k * 12 * s}Z M${x - 6 * s} ${y} L${x - 13 * s} ${y - k * 8 * s} L${x - 9 * s} ${y - k * 15 * s} L${x - 3 * s} ${y - k * 6 * s}Z M${x + 6 * s} ${y} L${x + 13 * s} ${y - k * 9 * s} L${x + 10 * s} ${y - k * 17 * s} L${x + 3 * s} ${y - k * 7 * s}Z"/>`, c, 1.2); };
 const lamp = (x, y) => `<path d="M${x} ${y - 10} V${y}" stroke="${DK}" stroke-width="2"/>` + ink(`<rect x="${x - 5}" y="${y}" width="10" height="13" rx="3"/>`, "#ffc93c", 1.2) + `<circle cx="${x}" cy="${y + 7}" r="16" fill="#ffc93c" opacity=".14"/>`;
 const anvil = (x, y) => ink(`<path d="M${x - 24} ${y - 24} H${x + 16} Q${x + 27} ${y - 24} ${x + 31} ${y - 18} H${x + 11} V${y - 13} H${x + 5} L${x + 11} ${y - 4} H${x + 15} V${y} H${x - 15} V${y - 4} H${x - 11} L${x - 5} ${y - 13} H${x - 11} V${y - 17} Q${x - 20} ${y - 19} ${x - 24} ${y - 24}Z"/>`, "#5b6266");
-const chain = (x, y0, y1) => { let s = ""; for (let y = y0, k = 0; y < y1; y += 10, k++) s += `<ellipse cx="${x}" cy="${y + 5}" rx="${k % 2 ? 1.8 : 3.6}" ry="5.5" fill="none" stroke="#8a8f94" stroke-width="2.2"/>`; return s; };
+// A chain hanging straight down from y0 to y1 (only where nobody stands: the portal and the sealed
+// rock), and a chain draped along a ceiling from a pulley at x0 to a hook at x1, sagging to sag
+// below y.
+const chain = (x, y0, y1) => { let s = ""; for (let y = y0, k = 0; y < y1; y += 10, k++) s += `<ellipse class="map-chain" cx="${x}" cy="${y + 5}" rx="${k % 2 ? 1.8 : 3.6}" ry="5.5" fill="none" stroke="#8a8f94" stroke-width="2.2"/>`; return s; };
+const drapedChain = (x0, x1, y, sag) => {
+  const d = `M${x0} ${y} Q${(x0 + x1) / 2} ${y + 2 * sag} ${x1} ${y}`;
+  return `<g class="map-drape" fill="none"><path d="${d}" stroke="${DK}" stroke-width="5"/><path d="${d}" stroke="#8a8f94" stroke-width="3" stroke-dasharray="5 2"/></g>`
+    + ink(`<circle cx="${x0}" cy="${y}" r="6"/>`, "#5b6266", 1.2) + `<circle cx="${x0}" cy="${y}" r="1.8" fill="${DK}"/>` + `<path d="M${x1} ${y - 4} v6 a3 3 0 0 1 -5 2" stroke="${DK}" stroke-width="2.5" fill="none"/>`;
+};
 // A padlock in shadow (the locked Legend door): muted, its keyhole faintly glowing.
 const mutedLock = (x, y) => `<path d="M${x - 7} ${y} V${y - 7} A7 7 0 0 1 ${x + 7} ${y - 7} V${y}" fill="none" stroke="#3a4044" stroke-width="2.6"/>`
   + `<rect x="${x - 11}" y="${y - 1}" width="22" height="17" rx="3" fill="#4a3f26" stroke="${DK}" stroke-width="1.5"/><circle cx="${x}" cy="${y + 6}" r="2.4" fill="#ffb347" opacity=".55"/>`;
@@ -389,7 +401,8 @@ const DECOR = {
     return s;
   },
   forge: (lv) => {
-    let s = `<rect x="0" y="10" width="${W}" height="${FLOOR_Y - 10}" fill="url(#mheat)"/>` + chain(118, 10, 64) + chain(186, 10, 46);
+    // The chains are draped along the ceiling over a pulley, holding nothing up over anyone.
+    let s = `<rect x="0" y="10" width="${W}" height="${FLOOR_Y - 10}" fill="url(#mheat)"/>` + drapedChain(112, 196, 12, 28);
     s += `<path d="M0 10 H${W}" stroke="${DK}" stroke-width="5"/><path d="M0 10 H${W}" stroke="#55504c" stroke-width="2.5"/>`;
     if (!busy(lv)) s += anvil(152, FLOOR_Y);
     return s;
@@ -432,15 +445,20 @@ const STAIRS = {
   }
 };
 // The floors' markers: a dot (gold when cleared, coral on the floor you're on, plain, or dark), the
-// rescue floor's cage, and the boss floor's door (the mega boss itself on a mega depth; a silhouette
-// in the dark).
-const bossDoor = (x, y, s, dark) => ink(`<path d="M${x - 6 * s} ${y} V${y - 9 * s} A${6 * s} ${6 * s} 0 0 1 ${x + 6 * s} ${y - 9 * s} V${y}Z"/>`, dark ? "#4a3d1e" : "#c8901c", 1.2, false)
-  + `<path d="M${x - 3.5 * s} ${y} V${y - 8 * s} A${3.5 * s} ${3.5 * s} 0 0 1 ${x + 3.5 * s} ${y - 8 * s} V${y}Z" fill="${dark ? "#14181b" : "#3a1f12"}"/><circle cx="${x + 1.8 * s}" cy="${y - 5 * s}" r="${0.9 * s}" fill="${dark ? "#4a3d1e" : "#ffd23f"}"/>`;
+// rescue floor's cage, and the boss floor's crossed swords ("a boss fight here": not a door, since the
+// depth's own door is the big one; the mega boss itself on a mega depth; dim in the dark).
+const bossSwords = (x, y, s, dark) => {
+  const blade = dark ? "#5a6064" : "#e3e8ec", hilt = dark ? "#4a3d1e" : "#c8901c", t = y - 13 * s, b = y - 1;
+  const blades = `M${r1(x - 6 * s)} ${r1(t)} L${r1(x + 5 * s)} ${r1(b - 2 * s)} M${r1(x + 6 * s)} ${r1(t)} L${r1(x - 5 * s)} ${r1(b - 2 * s)}`;
+  const guards = `M${r1(x + 1 * s)} ${r1(b - 6 * s)} L${r1(x + 6.5 * s)} ${r1(b - 1 * s)} M${r1(x - 1 * s)} ${r1(b - 6 * s)} L${r1(x - 6.5 * s)} ${r1(b - 1 * s)}`;
+  return `<g class="map-swords" fill="none" stroke-linecap="round"><path d="${blades}" stroke="${DK}" stroke-width="${r1(4.4 * s)}"/><path d="${blades}" stroke="${blade}" stroke-width="${r1(2 * s)}"/>`
+    + `<path d="${guards}" stroke="${DK}" stroke-width="${r1(4 * s)}"/><path d="${guards}" stroke="${hilt}" stroke-width="${r1(1.8 * s)}"/></g>`;
+};
 function floorMarks(S, lv) {
   let s = "";
   for (const f of lv.floors) {
     const p = stepAt(S.id, lv, f.i - 1), y = p.cy + (S.id === "tower" ? 0 : 6);
-    if (f.kind === "boss") { s += lv.stage === 3 ? use(bossId(S.id, 3), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark") : bossDoor(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
+    if (f.kind === "boss") { s += lv.stage === 3 ? use(bossId(S.id, 3), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark") : bossSwords(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
     if (f.kind === "rescue") { s += cage(p.cx, y); continue; }
     const c = f.state === "done" ? "#ffc93c" : f.state === "now" ? "#ff5a4e" : f.state === "dark" ? "#20282c" : "#8a9599";
     s += `<circle cx="${r1(p.cx)}" cy="${r1(y - 4)}" r="${S.id === "tower" ? 3.5 : 4.5}" fill="${c}" stroke="${DK}" stroke-width="2"/>`;
@@ -475,7 +493,6 @@ function figures(S, lv, art) {
     const x = tower ? mx(lv, /^ledgeR/.test(f.spot) ? 180 + hw + 22 : 180 - hw - 22) : mx(lv, spot.x);
     if (tower) s += ledge(x, y);
     if (S.id === "mines" && /^ledge/.test(f.spot)) s += ink(`<path d="M${x - 22} ${y} Q${x} ${y - 3} ${x + 22} ${y} L${x + 12} ${y + 10} Q${x} ${y + 13} ${x - 12} ${y + 10}Z"/>`, "#3a3f74", 1.2, false);
-    if (f.spot === "chain") s += chain(x, 46, y - f.size + 4);
     const fig = f.met ? use(lookId(f.n, f.look), x, y, f.size) : `<circle cx="${r1(x)}" cy="${r1(y - f.size * 0.42)}" r="${r1(f.size * 0.38)}" fill="#05090b" opacity=".6" stroke="#f3efe433" stroke-width="2"/>` + text(x, y - f.size * 0.25, "?", Math.round(f.size * 0.45), "#f3efe477");
     s += f.flip && f.met ? `<g transform="matrix(-1 0 0 1 ${r1(2 * x)} 0)">${fig}</g>` : fig;
   }
@@ -581,30 +598,36 @@ function keystone(id, x, top, open) {
 // Each stratum's header: its name on a sign in its own style (the Cellar's wooden sign, the Hall's
 // marble frieze, the Mines' timber beam, the Tower's iron-banded banner, the Forge's riveted
 // plate), with the grade under it. Dim when the stratum is sealed.
+// Each header's sign color and its two inks (the name, the grade): every pair at least 4.5:1 in
+// contrast (WCAG AA for small text; tested). The dark signs outline their letters in dark; the
+// Hall's light marble has plain dark slate letters (an outline there blurred them).
+export const HEADER_INK = {
+  cellar: { sign: "#6e4426", name: "#f6e2bd", grade: "#e5c79a", outline: true },
+  hall: { sign: "#e6e9f2", name: "#1d2433", grade: "#3a4560", outline: false },
+  mines: { sign: "#7a5226", name: "#ffd23f", grade: "#f3e3c3", outline: true },
+  tower: { sign: "#3a4246", name: "#ffd23f", grade: "#c9d2d4", outline: true },
+  forge: { sign: "#4a4040", name: "#ffb347", grade: "#e8cbb4", outline: true }
+};
 function header(S, open) {
-  const id = S.id, x = W / 2, name = S.name.replace(/^The /, ""), size = name.length > 14 ? 14 : 16;
+  const id = S.id, x = W / 2, name = S.name.replace(/^The /, ""), size = name.length > 14 ? 14 : 16, k = HEADER_INK[id];
   const rivet = (rx, ry) => `<circle cx="${rx}" cy="${ry}" r="2" fill="#8a8f94" stroke="${DK}" stroke-width="1"/>`;
-  let sign, ink1, ink2;
+  let sign;
   if (id === "cellar") {
-    sign = `<path d="M110 0 V10 M250 0 V10" stroke="${DK}" stroke-width="2.5"/>` + ink(`<rect x="90" y="9" width="180" height="40" rx="4"/>`, "#8b5a33", 2)
-      + `<path d="M92 22 H268 M92 36 H268" stroke="#5e3a1f" stroke-width="1.5"/>` + [96, 264].map((nx) => `<circle cx="${nx}" cy="15" r="1.8" fill="${DK}"/><circle cx="${nx}" cy="43" r="1.8" fill="${DK}"/>`).join("");
-    ink1 = "#f6e2bd"; ink2 = "#e5c79a";
+    sign = `<path d="M110 0 V10 M250 0 V10" stroke="${DK}" stroke-width="2.5"/>` + ink(`<rect x="90" y="9" width="180" height="40" rx="4"/>`, k.sign, 2, false)
+      + `<path d="M92 22 H268 M92 36 H268" stroke="#4e3019" stroke-width="1.5"/>` + [96, 264].map((nx) => `<circle cx="${nx}" cy="15" r="1.8" fill="${DK}"/><circle cx="${nx}" cy="43" r="1.8" fill="${DK}"/>`).join("");
   } else if (id === "hall") {
-    sign = ink(`<rect x="40" y="8" width="280" height="42"/>`, "#e6e9f2", 2) + `<rect x="40" y="8" width="280" height="5" fill="#c4cbdc"/>`
+    sign = ink(`<rect x="40" y="8" width="280" height="42"/>`, k.sign, 2, false) + `<rect x="40" y="8" width="280" height="5" fill="#c4cbdc"/>`
       + Array.from({ length: 14 }, (_, i) => `<rect x="${46 + i * 19.6}" y="44" width="10" height="6" fill="#aab1c4"/>`).join("");
-    ink1 = "#2a3346"; ink2 = "#58637d";
   } else if (id === "mines") {
-    sign = ink(`<rect x="26" y="12" width="308" height="34" rx="3"/>`, "#9a6a33", 2) + `<path d="M30 22 Q120 18 200 24 T330 21 M30 36 Q140 40 230 34 T330 37" stroke="#6e4a22" stroke-width="1.5" fill="none"/>` + rivet(38, 29) + rivet(322, 29);
-    ink1 = "#ffd23f"; ink2 = "#f3e3c3";
+    sign = ink(`<rect x="26" y="12" width="308" height="34" rx="3"/>`, k.sign, 2, false) + `<path d="M30 22 Q120 18 200 24 T330 21 M30 36 Q140 40 230 34 T330 37" stroke="#5a3a1a" stroke-width="1.5" fill="none"/>` + rivet(38, 29) + rivet(322, 29);
   } else if (id === "tower") {
-    sign = ink(`<path d="M74 8 H286 V44 L276 52 L266 44 H94 L84 52 L74 44Z"/>`, "#3a4246", 2) + `<path d="M86 8 V44 M274 8 V44" stroke="#5a6166" stroke-width="5"/>` + [16, 36].map((ry) => rivet(86, ry) + rivet(274, ry)).join("");
-    ink1 = "#ffd23f"; ink2 = "#c9d2d4";
+    sign = ink(`<path d="M74 8 H286 V44 L276 52 L266 44 H94 L84 52 L74 44Z"/>`, k.sign, 2, false) + `<path d="M86 8 V44 M274 8 V44" stroke="#5a6166" stroke-width="5"/>` + [16, 36].map((ry) => rivet(86, ry) + rivet(274, ry)).join("");
   } else {
-    sign = ink(`<rect x="72" y="8" width="216" height="42" rx="3"/>`, "#4a4040", 2) + `<rect x="74" y="44" width="212" height="4" fill="#ff7a1a" opacity=".5"/>` + [[80, 15], [280, 15], [80, 43], [280, 43]].map(([a, b]) => rivet(a, b)).join("");
-    ink1 = "#ffb347"; ink2 = "#e8cbb4";
+    sign = ink(`<rect x="72" y="8" width="216" height="42" rx="3"/>`, k.sign, 2, false) + `<rect x="74" y="44" width="212" height="4" fill="#ff7a1a" opacity=".5"/>` + [[80, 15], [280, 15], [80, 43], [280, 43]].map(([a, b]) => rivet(a, b)).join("");
   }
-  const words = text(x, 31, name, size, ink1, `stroke="${DK}" stroke-width="3" paint-order="stroke"`)
-    + `<text x="${x}" y="44" font-family="Nunito, sans-serif" font-weight="800" font-size="9.5" fill="${ink2}" text-anchor="middle" stroke="${DK}" stroke-width="2.5" paint-order="stroke">${esc(S.grade)}</text>`;
+  const line = (w) => (k.outline ? `stroke="${DK}" stroke-width="${w}" paint-order="stroke"` : "");
+  const words = text(x, 31, name, size, k.name, line(3))
+    + `<text x="${x}" y="44" font-family="Nunito, sans-serif" font-weight="800" font-size="9.5" fill="${k.grade}" text-anchor="middle" ${line(2.5)}>${esc(S.grade)}</text>`;
   return `<g class="map-header"${open ? "" : ' opacity=".6"'}>${sign}${words}</g>`;
 }
 
@@ -631,6 +654,34 @@ export function earthSvg() {
   s += `<circle cx="120" cy="90" r="14" fill="#ffc93c" opacity=".12"/><circle cx="220" cy="170" r="14" fill="#ffc93c" opacity=".12"/>`;
   return `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The earth under the Sumgeon's door">${s}</svg>`;
 }
+/* ---------- the passes between strata ----------
+   Under each stratum, a band of rock that turns from its material to the next one's (the Cellar's
+   bricks giving way to marble rubble, marble to dark rock with the first crystals, crystals to the
+   Tower's cut stone, stone to the Forge's lava cracks), with a passage winding down through it to
+   the next stratum's header and portal. Seeded, so it's the same each visit. Still. */
+const PASS_ROCK = { cellar: "#3a2620", hall: "#252d3e", mines: "#171a38", tower: "#1f2729", forge: "#1c1412" };
+const passChunk = {
+  cellar: (x, y, r) => ink(`<rect x="${r1(x - 8)}" y="${r1(y - 4)}" width="16" height="8" rx="1" transform="rotate(${r1(r * 50 - 25)} ${r1(x)} ${r1(y)})"/>`, "#7a3f2a", 1.2, false),
+  hall: (x, y, r) => ink(`<path d="M${r1(x - 9)} ${r1(y + 4)} L${r1(x - 5)} ${r1(y - 6)} L${r1(x + 6 + r * 4)} ${r1(y - 4)} L${r1(x + 9)} ${r1(y + 5)}Z"/>`, "#cfd6e6", 1.2),
+  mines: (x, y, r) => crystal(x, y, 0.5 + r * 0.4, ["#e0457b", "#b14bd6", "#8f5cff"][Math.floor(r * 3)]),
+  tower: (x, y, r) => ink(`<rect x="${r1(x - 10)}" y="${r1(y - 6)}" width="20" height="12" rx="1"/>`, "#6f7c7f", 1.2) + `<path d="M${r1(x - 10)} ${r1(y)} H${r1(x + 10)}" stroke="${DK}" stroke-width="1" opacity=".5"/>`,
+  forge: (x, y, r) => `<path d="M${r1(x - 12)} ${r1(y)} l6 -5 l5 7 l6 -6 l7 4" fill="none" stroke="#ff7a1a" stroke-width="2.2" opacity="${r1(0.5 + r * 0.4)}"/><circle cx="${r1(x)}" cy="${r1(y)}" r="9" fill="#ff7a1a" opacity=".12"/>`
+};
+export function passSvg(P) {
+  const H = P.h, a = P.from, b = P.to, rnd = seeded(`pass:${a}:${b}`), mid = H * 0.5;
+  let s = `<rect width="${W}" height="${H}" fill="${PASS_ROCK[a]}"/>`;
+  s += `<path d="M0 ${r1(mid)} Q90 ${r1(mid - 14)} 180 ${r1(mid + 4)} T${W} ${r1(mid - 6)} V${H} H0Z" fill="${PASS_ROCK[b]}"/>`;
+  // Chunks of each material, the upper's thinning out going down and the lower's coming in.
+  for (let k = 0; k < 22; k++) {
+    const lower = k % 2 === 1, x = 12 + rnd() * (W - 24), t = rnd(), y = lower ? mid - 20 + t * (H - mid + 10) : 10 + t * (mid + 20), r = rnd();
+    s += passChunk[lower ? b : a](x, y, r);
+  }
+  // The passage down, winding, with steps.
+  const path = `M180 0 C180 ${r1(H * 0.22)} ${r1(110 + rnd() * 30)} ${r1(H * 0.28)} ${r1(120 + rnd() * 20)} ${r1(H * 0.5)} S${r1(220 + rnd() * 30)} ${r1(H * 0.78)} 180 ${H}`;
+  s += `<path d="${path}" fill="none" stroke="${DK}" stroke-width="34" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#0b0807" stroke-width="28"/><path d="${path}" fill="none" stroke="#6a5a4a" stroke-width="16" stroke-dasharray="3 8" opacity=".8"/>`;
+  return s;
+}
+
 // The far layer behind the earth: soil strata, blurred.
 export function earthFarSvg() {
   const H = r1(EARTH_H * PARALLAX + FAR_EXTRA);
@@ -693,7 +744,7 @@ function legendSvg(S, P, art) {
 
 // One piece as its own SVG (app.js stacks them, each W wide).
 export function pieceSvg(S, P, art = {}) {
-  const body = P.kind === "portal" ? portalSvg(S, P) : P.kind === "rock" ? rockSvg(S) : P.kind === "fold" ? foldSvg(S, P) : P.kind === "legend" ? legendSvg(S, P, art) : levelSvg(S, P, art);
+  const body = P.kind === "portal" ? portalSvg(S, P) : P.kind === "pass" ? passSvg(P) : P.kind === "rock" ? rockSvg(S) : P.kind === "fold" ? foldSvg(S, P) : P.kind === "legend" ? legendSvg(S, P, art) : levelSvg(S, P, art);
   const label = P.kind === "level" ? P.hits[0].label : P.hits[0] ? P.hits[0].label : S.name;
   return `<svg class="map-svg" viewBox="0 0 ${W} ${P.h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
 }
