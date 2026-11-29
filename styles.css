@@ -1695,8 +1695,28 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
    Off-screen pieces skip rendering (content-visibility; their height is their aspect ratio). Its
    idle: the stars twinkle (the surface's own) and the Forge's lava glows; nothing with reduced
    motion. */
-.strata-map{position:relative;width:100%;max-width:560px;margin:0 auto;border:3px solid #0c171c;border-radius:16px;overflow:hidden;background:#05090b}
+.strata-map{position:relative;width:100%;max-width:584px;margin:0 auto;padding-right:24px;box-sizing:border-box;border:3px solid #0c171c;border-radius:16px;overflow:hidden;overflow:clip;background:#05090b}
 .map-top .d-surface{border-bottom:3px solid #0c171c}
+/* The map's surface is still, like the rest of the map: no bob, no twinkle. */
+.map-top .d-hero,.map-top .d-star,.map-top .d-stall,.map-top .d-plush{animation:none}
+/* The minimap (app.js mapTab): in the map's right gutter (MINI_GUTTER), held at the top of the
+   screen while the map scrolls (sticky in the page's scroller: .strata-map clips without being a
+   scroller), sized by script to the map's part of the screen. */
+.map-mini-dock{position:sticky;top:0;height:0;z-index:4}
+.map-mini{position:absolute;right:-22px;top:8px;width:20px;height:240px;border-radius:10px;background:#05090b;box-shadow:0 0 0 2px #0c171c,inset 0 0 0 1px #f3efe422;overflow:hidden;touch-action:none;cursor:pointer}
+.map-mini:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mm-band{position:absolute;left:0;right:0}
+.mm-band.surface{background:linear-gradient(#1b3640,#2f5560 60%,#5fae4e 61%,#3f7d38)}
+.mm-band.earth{background:#4a3324}.mm-band.cellar{background:#6d3b27}.mm-band.hall{background:#46557a}.mm-band.mines{background:#3f4688}.mm-band.tower{background:#6f7c7f}.mm-band.forge{background:#8a3a1a}
+.mm-band.locked{opacity:.35}
+.mm-band+.mm-band{box-shadow:inset 0 1px 0 #05090b}
+.mm-mark{position:absolute;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%}
+.mm-mark.mega{width:8px;height:3px;margin:-1.5px 0 0 -4px;border-radius:1px;background:#ffc93c;opacity:.85}
+.mm-mark.here{width:8px;height:8px;margin:-4px 0 0 -4px;background:#ff5a4e;box-shadow:0 0 0 1.5px #0c171c}
+.mm-mark.here.current{width:10px;height:10px;margin:-5px 0 0 -5px;box-shadow:0 0 0 1.5px #0c171c,0 0 0 3px #fff}
+.mm-mark.legend{width:8px;height:8px;margin:-4px 0 0 -4px;background:#ffd23f;box-shadow:0 0 0 1.5px #0c171c,0 0 6px 2px #ffd23f88}
+.mm-mark.legend.locked{background:#a88a2a;box-shadow:0 0 0 1.5px #0c171c}
+.mm-view{position:absolute;left:0;right:0;border:2px solid #f3efe4;border-radius:6px;background:#f3efe41f;box-sizing:border-box;min-height:6px;pointer-events:none}
 .map-strata{position:relative;background:#05090b}
 .map-stratum{position:relative;overflow:hidden;isolation:isolate}
 .map-far{position:absolute;left:0;top:0;width:100%;z-index:-1;will-change:transform;opacity:.85;pointer-events:none}

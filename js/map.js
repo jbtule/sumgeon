@@ -11,7 +11,7 @@
 // (pieces, states, what to tap and what its bubble says); pieceSvg, farSvg and mapSprite draw it as
 // inline SVG in the house style (a dark outline, a color fill, a white sheen). No DOM: all of it
 // runs in Node for scripts/map.test.mjs.
-import { MON, svg } from "./monsters.js";
+import { MON, svg, LOOKS, lookOf } from "./monsters.js";
 import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, chapterOf, wingOf, OPEN_AT } from "./wings.js";
 import { chaptersOf } from "./learn.js";
 import { roster } from "./bestiary.js";
@@ -37,6 +37,28 @@ export const FAR_EXTRA = 1400;
 export const LEGEND_AHEAD = 5, LEGEND_CAP = 60;
 // A run of cleared depths longer than this folds its middle into one piece.
 export const FOLD_LONG = 24;
+const MEGA_DEPTH = 5; // a depth where the mega boss is (wings.js MEGA_EVERY), for its drawing
+
+/* ---------- the minimap ----------
+   The whole map shrunk, for the strip down its side (app.js mapTab): each stratum a band, and its
+   marks: "you are here" in each open stratum (current: the one you play), a crown at each mega
+   boss's depth, and a dot at each Legend's door. In units from the top of the earth (earthSvg, the
+   first band, thin and brown); app.js adds the surface on top. */
+export function minimapOf(strata, earth = EARTH_H) {
+  const bands = [{ id: "earth", name: "Earth", y: 0, h: earth, open: true }], marks = [];
+  let y = earth;
+  for (const S of strata) {
+    bands.push({ id: S.id, name: S.name, y, h: S.h, open: S.open });
+    for (const P of S.pieces) {
+      const mid = y + P.y + P.h / 2;
+      if (P.kind === "level" && P.state === "here") marks.push({ kind: "here", id: S.id, y: mid, current: S.current });
+      if ((P.kind === "level" && P.stage === 3) || (P.kind === "fold" && P.megas)) marks.push({ kind: "mega", id: S.id, y: mid });
+      if (P.kind === "legend") marks.push({ kind: "legend", id: S.id, y: y + P.y + 60, state: S.legend.state });
+    }
+    y += S.h;
+  }
+  return { h: y, bands, marks };
+}
 
 const GRADE_OF = { kinder: "Kindergarten", first: "Grade 1", second: "Grade 2", third: "Grade 3", fourth: "Grades 4 and 5" };
 export const gradeOf = (w) => GRADE_OF[w.band] || "";
@@ -46,13 +68,20 @@ export const gradeOf = (w) => GRADE_OF[w.band] || "";
    isn't saved; endless runs go on from there). Due: on the next run, at the deepest. Otherwise an
    estimate from the pace so far: the player went `deepest` depths while mastering `share` of the
    way (wings.js legendProgress: the stratum's priority facts weighted by box), so the rest of the
-   way is about (1 − share) × deepest / share more depths. At least LEGEND_AHEAD below the deepest,
-   at most LEGEND_CAP; a share near 0 (under 2%) counts as 2%, so a new player sees it far off. */
+   way is about (1 − share) × deepest / share more depths. A pace from a depth or two means nothing
+   (a 3rd grader who knows the tables, at depth 1 of the Tower, would see the door at 6), so until
+   TRUST_DEPTH that's blended with a typical pace: the Legend at about LEGEND_TYPICAL, so (1 −
+   share) × LEGEND_TYPICAL more depths; the player's own pace counts in fully from TRUST_DEPTH.
+   At least LEGEND_AHEAD below the deepest, at most LEGEND_CAP; a share near 0 (under 2%) counts as
+   2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
+   depths, 2 to 3 chapters a stratum, and mastering every priority fact takes well past that.) */
+export const LEGEND_TYPICAL = 30, TRUST_DEPTH = 8;
 export function legendEstimate({ deepest, share, state }) {
   const d = Math.max(1, Math.floor(Number(deepest)) || 1);
   if (state === "beaten" || state === "open") return { at: d, estimate: false };
   const p = Math.min(1, Math.max(0.02, Number(share) || 0));
-  const est = d + Math.ceil((1 - p) * d / p);
+  const own = d + (1 - p) * d / p, typical = d + (1 - p) * LEGEND_TYPICAL, trust = Math.min(1, (d - 1) / (TRUST_DEPTH - 1));
+  const est = Math.ceil(trust * own + (1 - trust) * typical - 1e-9);
   return { at: Math.max(d + LEGEND_AHEAD, Math.min(Math.max(LEGEND_CAP, d + LEGEND_AHEAD), est)), estimate: true };
 }
 
@@ -65,11 +94,10 @@ export function shaftDepths(deepest, last) {
   return range(1, 3).map((n) => ({ kind: "level", n })).concat([{ kind: "fold", from: 4, to: d - 6 }], range(d - 5, end).map((n) => ({ kind: "level", n })));
 }
 
-// The boss's form at a depth, in words: "The Centipede", "The Centipede, powering up", "The
-// Megapede, the mega boss 👑".
+// The boss at a depth, in words: "The Centipede", or "The Megapede, the mega boss 👑" every 5th.
+// (The map only draws the mega boss, so it only names that form.)
 function bossWords(wing, n) {
-  const s = bossStage(n), b = bossAt(wing, n);
-  return s === 3 ? `${b.n}, the mega boss 👑` : s ? `${b.n}, powering up` : b.n;
+  return isMega(n) ? `${bossAt(wing, n).n}, the mega boss 👑` : bossAt(wing, 1).n;
 }
 const STATE_WORD = { done: "cleared ✓", now: "you're on it", plain: "not yet", dark: "not explored yet" };
 
@@ -126,7 +154,7 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters }) {
       state: st === "done" ? "done" : st === "dark" ? "dark" : onRun && onRun.depth === n ? (i - 1 < onRun.floor ? "done" : i - 1 === onRun.floor ? "now" : "plain") : "plain"
     }));
     const lv = { kind: "level", n, h: LEVEL_H, state: st, right, stars: dstars[n] || 0, max, stage: bossStage(n), boss: bossWords(w, n), floors,
-      dark: st === "dark" ? Math.min(0.86, 0.34 + (n - deepest - 1) * 0.05) : 0 };
+      dark: st === "dark" ? Math.min(0.62, 0.22 + (n - deepest - 1) * 0.025) : 0 };
     const what = st === "here" ? `You are here${lv.stars ? ` · ★ ${lv.stars} of ${max}` : ""}` : st === "dark" ? "Not explored yet" : `★ ${lv.stars} of ${max}`;
     const text = `Depth ${n}: ${what} · Boss: ${lv.boss}`;
     lv.hits = [Object.assign(levelBox(w.id, lv, "door"), { kind: "depth", n, label: text, text })];
@@ -138,18 +166,56 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters }) {
     pieces.push(lv);
   }
   const ltext = state === "beaten" ? `🌟 ${legend.boss} beaten! A legend!` : state === "open" ? `🌟 A legend awaits: ${legend.boss}! It ends your next run here.`
-    : `🌟 The Legend, ${legend.boss}: about depth ${legend.at}. A guess from your pace: ${Math.floor(lshare * 100)}% of the way there.`;
+    : `🌟 The Legend waits far below. Master every ★ step to reach it.`;
   const lh = LEGEND_H + (w.id === "tower" ? TOWER_TOP_H : 0);
-  pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 128, label: ltext, text: ltext }] });
-  // The stratum's own monsters stand in its levels: one a level, skipping the level you're on and
-  // the mega bosses' (they're busy), then a second on each where there are more.
-  const levels = pieces.filter((x) => x.kind === "level" && x.n !== deepest && x.stage !== 3);
-  monsters.forEach((m, i) => {
-    const lv = levels[i % levels.length];
-    if (lv) (lv.monsters = lv.monsters || []).push(m);
-  });
+  pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
+  scatter(w.id, pieces.filter((x) => x.kind === "level"), monsters);
   S.monsters = monsters;
   return place(S, pieces);
+}
+
+/* ---------- the monsters, scattered ----------
+   The stratum's own monsters (roster, bosses aside) turn up here and there along its levels: about
+   one level in two or three (SCATTER_P, and never two levels in a row), never the same monster
+   twice running, each in a look (monsters.js LOOKS; depth 1 has the originals, as in the game), in
+   one of the level's spots (by the door, mid-floor, under the stairs, on a ledge…), a size and a
+   facing. Unmet monsters are a "?" now and then, rarer. A seeded random from the stratum and the
+   depth, so it's the same each visit. lv.figure: { n, met, look, spot, size, flip }. */
+export const SCATTER_P = 0.6, UNMET_SHARE = 0.15;
+export function seeded(key) {
+  let h = 2166136261;
+  for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return () => { h = (h + 0x6d2b79f5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// The spots a figure can stand in, by stratum (stairs-right units: x, feet y, size; resolved in
+// figures). busy: not on the level you're on or a mega boss's level (the captain and the mega boss
+// are in the middle); here: not on the level you're on; mega: not on a mega boss's.
+export const SPOTS = {
+  cellar: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
+  hall: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
+  forge: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "chain", x: 186, y: 84, s: 30, busy: true }],
+  mines: [{ id: "ledge", x: 296, y: 58, s: 42 }, { id: "ledgeMid", x: 168, y: 58, s: 30, busy: true }, { id: "door", x: 124, y: 108, s: 32, here: true }],
+  tower: [{ id: "ledgeR", y: 104, s: 34, mega: true }, { id: "ledgeRHigh", y: 62, s: 30, mega: true }, { id: "ledgeL", y: 104, s: 34, here: true }, { id: "ledgeLHigh", y: 60, s: 28, here: true }]
+};
+function scatter(id, levels, monsters) {
+  const met = monsters.filter((m) => m.met), unmet = monsters.filter((m) => !m.met);
+  let last = null, gap = 2;
+  for (const lv of levels) {
+    const rnd = seeded(`${id}:${lv.n}`);
+    gap++;
+    if (gap < 2 || rnd() > SCATTER_P) continue;
+    const pickUnmet = unmet.length && (!met.length ? rnd() < 0.4 : rnd() < UNMET_SHARE);
+    const from = (pickUnmet ? unmet : met).filter((m) => m.n !== last);
+    if (!from.length) continue;
+    const m = from[Math.floor(rnd() * from.length)];
+    const spots = SPOTS[id].filter((s) => !(s.busy && (lv.state === "here" || lv.stage === 3)) && !(s.here && lv.state === "here") && !(s.mega && lv.stage === 3));
+    const spot = spots[Math.floor(rnd() * spots.length)];
+    if (!spot) continue;
+    const looks = (LOOKS[m.n] || []).length;
+    const look = m.met && lv.n > 1 && looks ? Math.floor(rnd() * (looks + 1)) : 0;
+    lv.figure = { n: m.n, met: m.met, look, spot: spot.id, size: Math.round(spot.s * (0.85 + rnd() * 0.3)), flip: rnd() < 0.5 };
+    last = m.n; gap = 0;
+  }
 }
 function portalHit(text, label) { return { kind: "stratum", x: W / 2 - 80, y: 8, w: 160, h: PORTAL_H - 16, label, text }; }
 // Stacks the pieces (y from the stratum's top) and, for the Tower, its taper: the body is widest
@@ -229,7 +295,7 @@ const LOOK = {
   tower: { frame: "#7f8d90", lit: "#ffdf8f", inside: "#0b1012", slab: "#6f7c7f", slab2: "#8c999b" },
   forge: { frame: "#4f4542", lit: "#ffc070", inside: "#1e0f0b", slab: "#3b3634", slab2: "#55504c" }
 };
-const ROOM = { done: null, here: "#ff5a4e", dark: "#070b0d" };
+const ROOM = { done: null, here: "#ff5a4e", dark: "#1a2226" };
 
 // A door or window shape, its middle at x, top at y: arched on top (most), arched at the bottom
 // (the Tower's, upside down), square (a mine's timber frame).
@@ -270,7 +336,7 @@ function levelSvg(S, lv, art) {
   s += floorMarks(S, lv);
   s += figures(S, lv, art);
   if (lv.dark) s += `<g fill="#03060a" opacity="${r1(lv.dark)}"${flip}>${tower ? towerBody(lv) : over + `<rect y="${FLOOR_Y}" width="${W}" height="${LEVEL_H - FLOOR_Y}"/>`}</g>`;
-  const nx = mx(lv, dx), num = lv.state === "done" ? DK : lv.state === "here" ? "#fff" : "#f3efe455";
+  const nx = mx(lv, dx), num = lv.state === "done" ? DK : lv.state === "here" ? "#fff" : "#f3efe48a";
   s += text(nx, dy + (lv.state !== "dark" && lv.stars ? dh * 0.5 : dh * 0.58), String(lv.n), lv.n >= 100 ? 15 : 20, num);
   if (lv.state !== "dark" && lv.stars) s += text(nx, dy + dh * 0.5 + 16, `★${lv.stars}`, 11, lv.state === "here" ? "#fff" : "#8a5a14");
   return s;
@@ -354,33 +420,35 @@ const STAIRS = {
   }
 };
 // The floors' markers: a dot (gold when cleared, coral on the floor you're on, plain, or dark), the
-// rescue floor's cage, and the boss floor's boss (the form at this depth; a silhouette in the dark).
+// rescue floor's cage, and the boss floor's door (the mega boss itself on a mega depth; a silhouette
+// in the dark).
+const bossDoor = (x, y, s, dark) => ink(`<path d="M${x - 6 * s} ${y} V${y - 9 * s} A${6 * s} ${6 * s} 0 0 1 ${x + 6 * s} ${y - 9 * s} V${y}Z"/>`, dark ? "#4a3d1e" : "#c8901c", 1.2, false)
+  + `<path d="M${x - 3.5 * s} ${y} V${y - 8 * s} A${3.5 * s} ${3.5 * s} 0 0 1 ${x + 3.5 * s} ${y - 8 * s} V${y}Z" fill="${dark ? "#14181b" : "#3a1f12"}"/><circle cx="${x + 1.8 * s}" cy="${y - 5 * s}" r="${0.9 * s}" fill="${dark ? "#4a3d1e" : "#ffd23f"}"/>`;
 function floorMarks(S, lv) {
   let s = "";
   for (const f of lv.floors) {
     const p = stepAt(S.id, lv, f.i - 1), y = p.cy + (S.id === "tower" ? 0 : 6);
-    if (f.kind === "boss") { s += use(bossId(S.id, lv.stage), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark"); continue; }
+    if (f.kind === "boss") { s += lv.stage === 3 ? use(bossId(S.id, 3), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark") : bossDoor(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
     if (f.kind === "rescue") { s += cage(p.cx, y); continue; }
     const c = f.state === "done" ? "#ffc93c" : f.state === "now" ? "#ff5a4e" : f.state === "dark" ? "#20282c" : "#8a9599";
     s += `<circle cx="${r1(p.cx)}" cy="${r1(y - 4)}" r="${S.id === "tower" ? 3.5 : 4.5}" fill="${c}" stroke="${DK}" stroke-width="2"/>`;
   }
   return s;
 }
-// Who's on a level: the boss powering up (smaller) or the crowned mega boss, by the door; the
-// captain on the level you're on (in the stratum you play), and the stratum's own monsters, met
-// ones drawn and the rest a "?".
+// Who's on a level: the crowned mega boss by the door every 5th depth; the captain on the level
+// you're on (in the stratum you play), and a monster here and there (scatter), met ones drawn in
+// a look and the rest a "?".
 function figures(S, lv, art) {
   let s = "";
   const tower = S.id === "tower", hw = tower ? Math.min(lv.hwTop, lv.hwBot) : 0;
-  if (lv.stage) {
-    const big = lv.stage === 3, size = big ? 58 : 32 + lv.stage * 4;
+  if (lv.stage === 3) {
     let x = mx(lv, 176), y = FLOOR_Y + 2;
     if (tower) {
-      // The Tower's mega boss rides a turret hanging off its side; powering up, it looks out.
-      x = mx(lv, 180 + hw + (big ? 34 : 14)); y = big ? 62 : 66;
-      if (big) s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
+      // The Tower's mega boss rides a turret hanging off its side.
+      x = mx(lv, 180 + hw + 34); y = 62;
+      s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
     }
-    s += use(bossId(S.id, lv.stage), x, y, size, lv.state === "dark");
+    s += use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
   }
   if (lv.state === "here" && S.current && art.captain !== false) {
     const x = tower ? mx(lv, 180 - hw - 22) : mx(lv, 132), y = tower ? 100 : FLOOR_Y + 1;
@@ -389,14 +457,20 @@ function figures(S, lv, art) {
   }
   // The Mines' cart waits on the track at the depth you're up to.
   if (lv.state === "here" && S.id === "mines") s += cart(mx(lv, 252), 116);
-  (lv.monsters || []).forEach((m, i) => {
-    const mines = S.id === "mines", x = tower ? mx(lv, i ? 180 - hw - 22 : 180 + hw + 22) : mines ? mx(lv, i ? 168 : 296) : mx(lv, i ? 154 : 230), y = tower ? 104 : mines ? 58 : FLOOR_Y;
+  const f = lv.figure;
+  if (f) {
+    const spot = SPOTS[S.id].find((p) => p.id === f.spot), y = spot.y;
+    const x = tower ? mx(lv, /^ledgeR/.test(f.spot) ? 180 + hw + 22 : 180 - hw - 22) : mx(lv, spot.x);
     if (tower) s += ledge(x, y);
-    if (mines) s += ink(`<path d="M${x - 22} ${y} Q${x} ${y - 3} ${x + 22} ${y} L${x + 12} ${y + 10} Q${x} ${y + 13} ${x - 12} ${y + 10}Z"/>`, "#3a3f74", 1.2, false);
-    s += m.met ? use(monId(m.n), x, y, 38) : `<circle cx="${r1(x)}" cy="${y - 16}" r="14" fill="#05090b" opacity=".6" stroke="#f3efe433" stroke-width="2"/>` + text(x, y - 9, "?", 17, "#f3efe477");
-  });
+    if (S.id === "mines" && /^ledge/.test(f.spot)) s += ink(`<path d="M${x - 22} ${y} Q${x} ${y - 3} ${x + 22} ${y} L${x + 12} ${y + 10} Q${x} ${y + 13} ${x - 12} ${y + 10}Z"/>`, "#3a3f74", 1.2, false);
+    if (f.spot === "chain") s += chain(x, 46, y - f.size + 4);
+    const fig = f.met ? use(lookId(f.n, f.look), x, y, f.size) : `<circle cx="${r1(x)}" cy="${r1(y - f.size * 0.42)}" r="${r1(f.size * 0.38)}" fill="#05090b" opacity=".6" stroke="#f3efe433" stroke-width="2"/>` + text(x, y - f.size * 0.25, "?", Math.round(f.size * 0.45), "#f3efe477");
+    s += f.flip && f.met ? `<g transform="matrix(-1 0 0 1 ${r1(2 * x)} 0)">${fig}</g>` : fig;
+  }
   return s;
 }
+// A monster's look in the sprite: its own drawing (look 0) or one of its looks.
+export const lookId = (n, look) => monId(n) + (look ? "-" + look : "");
 const ledge = (x, y) => ink(`<path d="M${x - 20} ${y} H${x + 20} L${x + 14} ${y + 8} H${x - 14}Z"/>`, "#8c999b", 1.2);
 const turret = (x) => ink(`<rect x="${x - 17}" y="64" width="34" height="38"/>`, "#7f8d90") + `<rect x="${x - 17}" y="64" width="34" height="38" fill="url(#mblocks)"/>`
   + ink(`<path d="M${x - 21} 100 H${x + 21} L${x} 140Z"/>`, "#3f6a8a") + ink(`<rect x="${x - 21}" y="58" width="42" height="8" rx="1"/>`, "#8c999b", 1.2)
@@ -445,7 +519,7 @@ function portalSvg(S, P) {
     s += barrel(52, PORTAL_H - 4) + barrel(78, PORTAL_H - 4) + crate(300, PORTAL_H - 4, 30) + cobweb(4, 58, 30, false);
   } else if (id === "hall") {
     s += column(x - w / 2 - 20, top - 6, top + h, 16) + column(x + w / 2 + 20, top - 6, top + h, 16);
-    s += ink(`<path d="M${x - w / 2 - 38} ${top - 4} L${x} ${top - 34} L${x + w / 2 + 38} ${top - 4}Z"/>`, "#eef1f8");
+    s += ink(`<path d="M${x - w / 2 - 38} ${top - 4} L${x} ${top - 18} L${x + w / 2 + 38} ${top - 4}Z"/>`, "#eef1f8");
     s += ink(opening, inner, 1.5, false) + scale(60, PORTAL_H - 4) + scale(300, PORTAL_H - 4);
   } else if (id === "mines") {
     s += ink(`<rect x="${x - w / 2 - 12}" y="${top - 4}" width="12" height="${h + 4}"/><rect x="${x + w / 2}" y="${top - 4}" width="12" height="${h + 4}"/><rect x="${x - w / 2 - 20}" y="${top - 16}" width="${w + 40}" height="14"/>`, "#b07a3e");
@@ -464,9 +538,87 @@ function portalSvg(S, P) {
     s += anvil(58, PORTAL_H - 4) + chain(300, 56, 130) + chain(326, 56, 110);
   }
   if (!open) s += padlock(x, top + h * 0.55, 1.3);
-  const plaque = ink(`<rect x="66" y="8" width="${W - 132}" height="38" rx="10"/>`, open ? "#f3efe4" : "#2a2f33", 2.5)
-    + text(x, 33, S.name.replace(/^The /, ""), S.name.length > 18 ? 13 : 15, open ? DK : "#8a9296");
-  return s + plaque + (P.golden ? text(W - 52, 34, "🌟", 18, "#fff") : "");
+  s += keystone(id, x, top, open);
+  return s + header(S, open) + (P.golden ? text(W - 40, 32, "🌟", 16, "#fff") : "");
+}
+// A Σ, as on the Sumgeon's door at the surface (descent.js surfaceHTML's keystone), drawn with
+// paths: lit gold on an open portal, dim on a sealed one.
+export const sigma = (x, y, s, color) => {
+  const d = `M${r1(x + 5 * s)} ${r1(y - 7 * s)} H${r1(x - 5 * s)} L${r1(x + 1.2 * s)} ${y} L${r1(x - 5 * s)} ${r1(y + 7 * s)} H${r1(x + 5 * s)}`;
+  return `<g class="map-sigma" fill="none" stroke-linejoin="miter" stroke-linecap="square"><path d="${d}" stroke="${DK}" stroke-width="${r1(2.6 * s)}"/><path d="${d}" stroke="${color}" stroke-width="${r1(1.3 * s)}"/></g>`;
+};
+// Each portal's keystone, in its stratum's material, with its Σ: the Cellar's carved wood, the
+// Hall's marble, a timber plaque on the Mines' beam, an iron boss on the Tower's gate, a glowing
+// plate on the Forge's furnace.
+function keystone(id, x, top, open) {
+  const lit = open ? (id === "forge" ? "#ffb347" : "#ffd23f") : "#6b6355";
+  const glow = open ? `<circle cx="${x}" cy="${top - 4}" r="18" fill="url(#mgold)" opacity=".6"/>` : "";
+  if (id === "mines") return glow + ink(`<rect x="${x - 13}" y="${top - 17}" width="26" height="22" rx="2"/>`, "#8a5a2b", 1.8) + sigma(x, top - 6, 1.05, lit);
+  if (id === "tower") return glow + ink(`<circle cx="${x}" cy="${top - 2}" r="15"/>`, "#3a3f44", 2) + `<circle cx="${x}" cy="${top - 2}" r="11" fill="none" stroke="#5a6166" stroke-width="1.5"/>` + sigma(x, top - 2, 1.15, lit);
+  const block = `<path d="M${x - 14} ${top - 18} H${x + 14} L${x + 10} ${top + 8} H${x - 10}Z"/>`;
+  const fill = { cellar: "#7a4a2a", hall: "#eef1f8", forge: "#3b3634" }[id];
+  return glow + ink(block, fill, 1.8) + sigma(x, top - 5, 1.2, lit);
+}
+// Each stratum's header: its name on a sign in its own style (the Cellar's wooden sign, the Hall's
+// marble frieze, the Mines' timber beam, the Tower's iron-banded banner, the Forge's riveted
+// plate), with the grade under it. Dim when the stratum is sealed.
+function header(S, open) {
+  const id = S.id, x = W / 2, name = S.name.replace(/^The /, ""), size = name.length > 14 ? 14 : 16;
+  const rivet = (rx, ry) => `<circle cx="${rx}" cy="${ry}" r="2" fill="#8a8f94" stroke="${DK}" stroke-width="1"/>`;
+  let sign, ink1, ink2;
+  if (id === "cellar") {
+    sign = `<path d="M110 0 V10 M250 0 V10" stroke="${DK}" stroke-width="2.5"/>` + ink(`<rect x="90" y="9" width="180" height="40" rx="4"/>`, "#8b5a33", 2)
+      + `<path d="M92 22 H268 M92 36 H268" stroke="#5e3a1f" stroke-width="1.5"/>` + [96, 264].map((nx) => `<circle cx="${nx}" cy="15" r="1.8" fill="${DK}"/><circle cx="${nx}" cy="43" r="1.8" fill="${DK}"/>`).join("");
+    ink1 = "#f6e2bd"; ink2 = "#e5c79a";
+  } else if (id === "hall") {
+    sign = ink(`<rect x="40" y="8" width="280" height="42"/>`, "#e6e9f2", 2) + `<rect x="40" y="8" width="280" height="5" fill="#c4cbdc"/>`
+      + Array.from({ length: 14 }, (_, i) => `<rect x="${46 + i * 19.6}" y="44" width="10" height="6" fill="#aab1c4"/>`).join("");
+    ink1 = "#2a3346"; ink2 = "#58637d";
+  } else if (id === "mines") {
+    sign = ink(`<rect x="26" y="12" width="308" height="34" rx="3"/>`, "#9a6a33", 2) + `<path d="M30 22 Q120 18 200 24 T330 21 M30 36 Q140 40 230 34 T330 37" stroke="#6e4a22" stroke-width="1.5" fill="none"/>` + rivet(38, 29) + rivet(322, 29);
+    ink1 = "#ffd23f"; ink2 = "#f3e3c3";
+  } else if (id === "tower") {
+    sign = ink(`<path d="M74 8 H286 V44 L276 52 L266 44 H94 L84 52 L74 44Z"/>`, "#3a4246", 2) + `<path d="M86 8 V44 M274 8 V44" stroke="#5a6166" stroke-width="5"/>` + [16, 36].map((ry) => rivet(86, ry) + rivet(274, ry)).join("");
+    ink1 = "#ffd23f"; ink2 = "#c9d2d4";
+  } else {
+    sign = ink(`<rect x="72" y="8" width="216" height="42" rx="3"/>`, "#4a4040", 2) + `<rect x="74" y="44" width="212" height="4" fill="#ff7a1a" opacity=".5"/>` + [[80, 15], [280, 15], [80, 43], [280, 43]].map(([a, b]) => rivet(a, b)).join("");
+    ink1 = "#ffb347"; ink2 = "#e8cbb4";
+  }
+  const words = text(x, 31, name, size, ink1, `stroke="${DK}" stroke-width="3" paint-order="stroke"`)
+    + `<text x="${x}" y="44" font-family="Nunito, sans-serif" font-weight="800" font-size="9.5" fill="${ink2}" text-anchor="middle" stroke="${DK}" stroke-width="2.5" paint-order="stroke">${esc(S.grade)}</text>`;
+  return `<g class="map-header"${open ? "" : ' opacity=".6"'}>${sign}${words}</g>`;
+}
+
+/* ---------- the earth ----------
+   Between the surface and the Counting Cellar: topsoil with roots hanging from the grass, stones
+   and pebbles, a buried bone, a fossil and a worm, soil getting rockier going down, and a stairway
+   winding from the Sumgeon's door down to the Cellar's portal. Still, like the rest. */
+export const EARTH_H = 240;
+export function earthSvg() {
+  const H = EARTH_H, bands = [["#3a2a20", 0], ["#33241b", 40], ["#2c211a", 90], ["#2a2622", 150], ["#262628", 200]];
+  let s = bands.map(([c, y], i) => `<path d="M0 ${y} Q90 ${y + 6} 180 ${y + 2} T${W} ${y + 4} V${i < bands.length - 1 ? bands[i + 1][1] + 4 : H} H0Z" fill="${c}"/>`).join("");
+  // Roots hanging from the grass.
+  s += `<g fill="none" stroke="#6b4a2e" stroke-linecap="round">${[[30, 34], [70, 22], [118, 40], [250, 30], [292, 46], [334, 24]].map(([rx, len], i) => `<path d="M${rx} 0 q${i % 2 ? 6 : -6} ${len / 2} ${i % 2 ? -2 : 3} ${len} M${rx + 2} ${len * 0.5} q${i % 2 ? -8 : 8} 4 ${i % 2 ? -10 : 10} 10" stroke-width="${2.4 - (i % 3) * 0.4}"/>`).join("")}</g>`;
+  // Stones and pebbles, rockier going down.
+  for (const [px, py, rx, ry, c] of [[48, 72, 9, 6, "#7d736a"], [300, 64, 7, 5, "#8a7f74"], [24, 130, 12, 8, "#6f6862"], [330, 140, 14, 9, "#6a6560"], [96, 182, 16, 10, "#5f5d5c"], [270, 196, 18, 11, "#5a5a5c"], [210, 110, 5, 4, "#8a7f74"], [140, 216, 8, 5, "#666"], [58, 220, 10, 7, "#5c5c5e"]])
+    s += ink(`<ellipse cx="${px}" cy="${py}" rx="${rx}" ry="${ry}"/>`, c, 1.2);
+  // A buried bone, a fossil (a little ammonite) and a worm.
+  s += ink(`<path d="M232 72 h26 a4 4 0 1 1 3 6 a4 4 0 1 1 -3 6 h-26 a4 4 0 1 1 -3 -6 a4 4 0 1 1 3 -6Z"/>`, "#efe6d2", 1.2);
+  s += ink(`<circle cx="66" cy="146" r="12"/>`, "#b8a88e", 1.4) + `<path d="M66 146 m-1 0 a2 2 0 1 1 3 1 a4 4 0 1 1 -6 -2 a7 7 0 1 1 10 6 a10 10 0 0 1 -14 -9" fill="none" stroke="#7d6c52" stroke-width="1.6"/>`;
+  s += `<path d="M300 104 q6 -6 12 0 t12 0 t10 -2" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/><path d="M300 104 q6 -6 12 0 t12 0 t10 -2" fill="none" stroke="#f0a0a8" stroke-width="3.5" stroke-linecap="round"/><circle cx="333" cy="101" r="1" fill="${DK}"/>`;
+  // The stairway from the door down to the Cellar's portal, winding.
+  const path = `M180 0 C180 40 120 50 120 90 S200 140 220 170 S180 220 180 ${H}`;
+  s += `<path d="${path}" fill="none" stroke="${DK}" stroke-width="34" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#120c0a" stroke-width="28"/><path d="${path}" fill="none" stroke="#7a6550" stroke-width="18" stroke-dasharray="3 7"/>`;
+  s += `<circle cx="120" cy="90" r="14" fill="#ffc93c" opacity=".12"/><circle cx="220" cy="170" r="14" fill="#ffc93c" opacity=".12"/>`;
+  return `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The earth under the Sumgeon's door">${s}</svg>`;
+}
+// The far layer behind the earth: soil strata, blurred.
+export function earthFarSvg() {
+  const H = r1(EARTH_H * PARALLAX + FAR_EXTRA);
+  let s = `<rect width="${W}" height="${H}" fill="#1f1510"/>`;
+  for (let y = 0, k = 0; y < H; y += 34, k++) s += `<path d="M0 ${y} Q90 ${y + 10} 180 ${y + 3} T${W} ${y + 6} V${y + 22} Q270 ${y + 30} 180 ${y + 22} T0 ${y + 26}Z" fill="${k % 2 ? "#2e2018" : "#3a2a20"}"/>`;
+  for (let k = 0; k < 10; k++) s += `<ellipse cx="${r1(wob(k, 5) * W)}" cy="${r1(wob(k, 6) * H)}" rx="${r1(10 + wob(k, 7) * 14)}" ry="${r1(6 + wob(k, 8) * 6)}" fill="#4a4038"/>`;
+  return `<svg class="map-far-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g filter="url(#mblur)">${s}</g></svg>`;
 }
 
 // Rock under a stratum not open yet.
@@ -484,9 +636,9 @@ function foldSvg(S, P) {
 }
 
 // The Legend's door at the bottom: padlocked until it's due, glowing gold when the Legend awaits,
-// all gold with a 🌟 and the golden boss beside it once beaten; its depth under it ("About depth
-// 34" when it's a guess). The Tower ends here too: its crenellated top, hanging at the bottom,
-// with its flag pointing down.
+// all gold with a 🌟 and the golden boss beside it once beaten. No words: its depth (an estimate
+// until it's due) only sets how far down it sits. The Tower ends here too: its crenellated top,
+// hanging at the bottom, with its flag pointing down.
 function legendSvg(S, P, art) {
   const g = S.legend, x = W / 2, y = 18, w = 76, h = 98, tower = S.id === "tower";
   let s = "";
@@ -505,14 +657,12 @@ function legendSvg(S, P, art) {
   } else {
     s += `<rect x="0" y="0" width="${W}" height="${LEGEND_H}" fill="#05090b" opacity=".35"/>`;
   }
-  if (g.state !== "locked") s += `<ellipse cx="${x}" cy="${y + h / 2}" rx="${w + 10}" ry="${h * 0.8}" fill="url(#mgold)"/>`;
-  s += ink(arch(x, y, w, h, tower), g.state === "locked" ? "#4a4f55" : "#c8901c", 2.5);
+  s += `<ellipse cx="${x}" cy="${y + h / 2}" rx="${w + 10}" ry="${h * 0.8}" fill="url(#mgold)"${g.state === "locked" ? ' opacity=".22"' : ""}/>`;
+  s += ink(arch(x, y, w, h, tower), g.state === "locked" ? "#7a6a3e" : "#c8901c", 2.5);
   const inner = arch(x, y + 9, w - 18, h - 9, tower);
-  if (g.state === "locked") s += ink(inner, "#1d2226", 1.5, false) + padlock(x, y + h * 0.5, 0.9);
+  if (g.state === "locked") s += ink(inner, "#33363a", 1.5, false) + `<g fill="url(#mglow)">${inner}</g>` + padlock(x, y + h * 0.5, 0.9);
   else if (g.state === "beaten") s += ink(inner, "#ffd23f", 1.5) + text(x, y + h * 0.64, "🌟", 24, "#fff") + use(`map-legend-${S.id}`, x + w / 2 + 34, y + h, 60);
   else s += ink(inner, "#fff2b8", 1.5, false) + text(x, y + h * 0.66, "?", 26, "#c8901c");
-  const words = g.state === "beaten" ? "Legend beaten!" : g.state === "open" ? "Next run!" : `About depth ${g.at}`;
-  s += text(x, y + h + 26, words, 14, g.state === "locked" ? "#f3efe4" : "#ffd23f", halo);
   return s;
 }
 
@@ -565,13 +715,17 @@ export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"
   <pattern id="mtiles" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#eef1f8"/><rect x="8" width="8" height="8" fill="#8a93aa"/></pattern>
   <filter id="msil"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter>
   <filter id="mblur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3.5"/></filter>`;
-export function mapSprite(art = {}) {
+// strata: mapLayout's, so only the looks it scatters are drawn (each once, however often it turns
+// up).
+export function mapSprite(art = {}, strata = []) {
   let s = "";
-  for (const w of WINGS) {
-    [1, 3, 4, 5].forEach((d) => { s += symbol(bossId(w.id, bossStage(d)), svg(bossAt(w, d))); });
-    s += symbol(`map-legend-${w.id}`, svg(bossAt(w, 1, true)));
+  for (const w of WINGS) s += symbol(bossId(w.id, 3), svg(bossAt(w, MEGA_DEPTH))) + symbol(`map-legend-${w.id}`, svg(bossAt(w, 1, true)));
+  const looks = new Set();
+  for (const S of strata) for (const P of S.pieces || []) if (P.figure && P.figure.met) looks.add(P.figure.n + "|" + P.figure.look);
+  for (const k of looks) {
+    const [n, look] = k.split("|"), m = MON.find((x) => x.n === n);
+    if (m) s += symbol(lookId(n, Number(look)), svg(Number(look) ? lookOf(m, Number(look)) : m));
   }
-  for (const { m } of roster()) if (!m.boss) s += symbol(monId(m.n), svg(MON.find((x) => x.n === m.n)));
   if (art.captain) s += symbol("map-cap", art.captain);
   return `<svg class="map-sprite" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${SPRITE_DEFS}</defs>${s}</svg>`;
 }

@@ -38,7 +38,7 @@ import { byLevel, offlineLine } from "./offline.js";
 import { freshState as freshMoments, freshRun, decide as decideMoment, joined, heardOf, nameLine } from "./moments.js";
 import { playMoment } from "./slowmo.js";
 import { playDescent, descending, skipDescent, surfaceHTML } from "./descent.js";
-import { mapLayout, pieceSvg as mapPieceSvg, farSvg, mapSprite, PARALLAX, W as MAP_W } from "./map.js";
+import { mapLayout, pieceSvg as mapPieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, EARTH_H, PARALLAX, W as MAP_W } from "./map.js";
 import { plushSvg, plushById, favoriteOf, heroOfPlush, PLUSH_HEART } from "./plushie.js";
 import { chestAfter, lockKey, lockOf, contents, moneyFor, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
 import { kPrices, priceOf, MANY, manyOK, howMany, mostFor, sumText, moneyText as moneyAmt, timesOK, payMany, freshShop, restock, forSale, TOKENS, valueOf, empty as emptyCounter, total as counterTotal, left as purseLeft, purseFor, putDown, takeBack, enough, canAfford } from "./shop.js";
@@ -1793,6 +1793,14 @@ function end(win) {
   if (pending.length) achievementCards(pending, 0, { mode: "end", done: () => { card(); endLines(); } }); else { endLines(); card(); }
   syncSoon(); // a linked player syncs at the end of a run
 }
+// Back (Monsters & Heroes) and Done (Settings) sit docked at the bottom, exactly where the start
+// screen's Enter the dungeon and the pause screen's Keep fighting come back: a quick second tap (a
+// slow redraw on a phone, from a long map) pressed them and started a run. For a moment after
+// going back, those ignore taps.
+const DOCK_GUARD_MS = 700;
+let dockUntil = 0;
+const dockGuard = () => { dockUntil = performance.now() + DOCK_GUARD_MS; };
+const docked = () => performance.now() < dockUntil;
 // A card over the game. It opens at the top, and its main button gets focus (Enter presses it)
 // without scrolling down to it. kind "page" (the menu, Settings, the book, a run's end) fills a
 // phone's screen with its buttons docked at the bottom; "float" (a floor cleared, a miss) floats
@@ -2300,7 +2308,7 @@ function pause(auto) {
   <div class="pause-btns"><button class="small" type="button" id="pBook">📖 Monsters &amp; Heroes</button><button class="small" type="button" id="pTrophies">🏆 Achievements</button><button class="small" type="button" id="pItems">🎒 Items</button><button class="small" type="button" id="pWardrobe">👕 Wardrobe</button><button class="small${moneyOK() ? "" : " pwide"}" type="button" id="pSettings">⚙ Settings</button>${moneyOK() ? `<button class="small purse-btn" type="button" id="pPurse" aria-label="Your purse">${purseSvg()}<span class="wmini">${walletMini(wallet)}</span></button>` : ""}<button class="small danger" type="button" id="pExit">Exit the dungeon</button></div>
   <p class="pause-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p>
   <div class="btns"><button class="big" id="resume">Keep fighting</button></div>`, "float");
-  $("resume").onclick = resume;
+  $("resume").onclick = () => { if (!docked()) resume(); };
   $("pBook").onclick = bookPage;
   $("pTrophies").onclick = trophyPage; // the 🏆 sheet; its Back comes back here
   $("pItems").onclick = () => itemsCard(true);
@@ -2792,7 +2800,7 @@ function menu() {
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
   <div class="menu-foot"><div class="a2hs" id="a2hs" data-kind="link">${installHTML("link")}</div><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p></div>
   <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}</div>`, "page scene");
-  if (kept) $("keepGoing").onclick = () => keepGoing(kept);
+  if (kept) $("keepGoing").onclick = () => { if (!docked()) keepGoing(kept); };
   drawScene();
   const card = $("card");
   // A different Wing is a fresh dungeon: its own facts and hearts.
@@ -2815,6 +2823,7 @@ function menu() {
   $("stallTap").onclick = () => { G.shopping = null; shopCard(); };
   if ($("openShop")) $("openShop").onclick = $("stallTap").onclick;
   $("go").onclick = () => {
+    if (docked()) return; // a second tap on Back (Monsters & Heroes, Settings) landed here
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
     descend(null, "enter");
   };
@@ -3089,7 +3098,7 @@ function settings(paused, tab) {
   wireSwatches();
   wireProgress(); // read-only, so it's there mid-run too (the facts are saved as they're answered)
   if (!paused) { wirePlayers(); showLink(null); }
-  $("done").onclick = () => { stopPreview(); if (linkView) showLink(null); (paused ? pause : menu)(); };
+  $("done").onclick = () => { stopPreview(); if (linkView) showLink(null); (paused ? pause : menu)(); dockGuard(); };
 }
 // Tabs (the WAI-ARIA tabs pattern): a tap, or ←/→/Home/End on the tab row, picks a tab and shows
 // its panel. onPick(tab), if given, runs after (Monsters & Heroes draws its map then).
@@ -3526,8 +3535,9 @@ function bookPage(tab) {
   // The map is drawn when its tab opens (it measures the page's width for the surface).
   wireTabs((t) => { if (t.id === "tab-map") mapTab(); });
   if (on === "map") mapTab();
-  // Back to the pause screen mid-run, or to the start screen.
-  $("bookBack").onclick = () => G.paused ? pause() : menu();
+  // Back to the pause screen mid-run, or to the start screen. Their main button sits where Back was
+  // (docked at the bottom), so a quick second tap must not press it (dockGuard).
+  $("bookBack").onclick = () => { if (G.paused) pause(); else menu(); dockGuard(); };
   for (const c of document.querySelectorAll("#card [data-looks]")) {
     const open = () => lookView(MON.find((x) => x.n === c.dataset.looks), c);
     c.onclick = open;
@@ -3536,27 +3546,37 @@ function bookPage(tab) {
 }
 // Monsters & Heroes → 🗺 Map (js/map.js): a cutaway of the earth, just for fun. The surface (the
 // start scene's door, your team and Trollar's stall), then each stratum as a place you go down
-// through, level by level (js/map.js), over a far layer of blurred rock moving slower. A tap on a level, a floor, the
-// Legend's door or a stratum's name shows a small bubble. Drawn the first time the tab opens, and
-// scrolled to the stratum you play. Only reads what's saved.
+// through, level by level (js/map.js), over a far layer of blurred rock moving slower. A tap on a
+// level, a floor, the Legend's door or a stratum's name shows a small bubble. A minimap down the
+// right edge shows the whole length and jumps anywhere. Drawn the first time the tab opens; it
+// opens at the top, at the surface, every time. Only reads what's saved.
 function mapTab() {
   const box = $("strataMap");
-  if (!box || box.dataset.drawn) return;
+  if (!box) return;
+  $("ov").scrollTop = 0;
+  if (box.dataset.drawn) { if (box.mapUpdate) box.mapUpdate(); return; }
   box.dataset.drawn = "1";
   // A run in progress (mid-run, or kept from before) lights the floors behind it on its depth.
   const kept = G.running ? null : store.player(PID).get("run", null);
   const run = G.running ? { wing: wing().id, depth: G.depth, floor: G.floor }
     : kept && typeof kept.wing === "string" && Number.isInteger(kept.depth) && Number.isInteger(kept.floor) ? { wing: kept.wing, depth: kept.depth, floor: kept.floor + (kept.stage === "floor" ? 1 : 0) } : null;
   const current = wing().id, strata = mapLayout({ progress, recs, open: openWings(progress, recs, st.start), current, seen, rescue: nextRescue(team) != null, run });
-  const Wpx = box.clientWidth || 340, H = Math.round(Math.max(170, Math.min(250, Wpx * 0.56))), pct = (v, of) => (v / of * 100).toFixed(2) + "%";
+  const Wpx = (box.clientWidth || 340) - MINI_GUTTER, H = Math.round(Math.max(170, Math.min(250, Wpx * 0.56))), pct = (v, of) => (v / of * 100).toFixed(2) + "%";
   const surface = surfaceHTML({ W: Wpx, H, hz: Math.round(H * 0.74), heroes: sceneHeroes(), stall: STALL });
   const art = { captain: hasCaptain() };
   // Two layers in each stratum: its far rock (blurred, dim, moving slower: parallax) behind its
   // levels, clipped to the stratum, so each stratum's far rock is its own.
   const near = strata.map((S) => `<section class="map-stratum ${S.id}${S.open ? "" : " locked"}${S.current ? " here" : ""}" data-layer="${S.id}"><div class="map-far" aria-hidden="true">${farSvg(S)}</div>${S.pieces.map((P, pi) =>
     `<div class="map-piece ${P.kind}" style="aspect-ratio:${MAP_W}/${P.h}">${mapPieceSvg(S, P, art)}${P.hits.map((h, i) => `<button type="button" class="map-tap ${h.kind}" data-p="${pi}" data-i="${i}" style="left:${pct(h.x, MAP_W)};top:${pct(h.y, P.h)};width:${pct(h.w, MAP_W)};height:${pct(h.h, P.h)}" aria-label="${esc(h.label)}"></button>`).join("")}</div>`).join("")}</section>`).join("");
-  box.innerHTML = mapSprite({ captain: hasCaptain() ? heroArt(team.captain) : null }) + `<div class="map-top">${surface}</div>`
-    + `<div class="map-strata" id="mapStrata">${near}</div>`
+  // The minimap (map.js minimapOf): a band per stratum, "you are here" in each open one (the one you
+  // play ringed), crowns at the mega bosses, gold dots at the Legends' doors, and the part on screen.
+  const mm = minimapOf(strata);
+  box.innerHTML = mapSprite({ captain: hasCaptain() ? heroArt(team.captain) : null }, strata)
+    + `<div class="map-mini-dock"><div class="map-mini" id="mapMini" role="scrollbar" tabindex="0" aria-controls="strataMap" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Map: jump up or down">
+      <i class="mm-band surface"></i>${mm.bands.map((b) => `<i class="mm-band ${b.id}${b.open ? "" : " locked"}" data-y="${b.y}" data-h="${b.h}"></i>`).join("")}
+      ${mm.marks.map((m) => `<i class="mm-mark ${m.kind}${m.current ? " current" : ""}${m.state ? " " + m.state : ""}" data-y="${m.y}"></i>`).join("")}<i class="mm-view" id="mapMiniView"></i></div></div>`
+    // The earth between the surface and the Cellar (map.js earthSvg), with its own far soil.
+    + `<div class="map-body" id="mapBody"><div class="map-top">${surface}</div><div class="map-strata" id="mapStrata"><section class="map-stratum earth" data-layer="earth"><div class="map-far" aria-hidden="true">${earthFarSvg()}</div><div class="map-piece earth" style="aspect-ratio:${MAP_W}/${EARTH_H}">${earthSvg()}</div></section>${near}</div></div>`
     + `<div class="map-bubble" id="mapBubble" role="status" hidden></div>`;
   // Parallax: as the page scrolls past a stratum, its far layer is pushed down by (1 − PARALLAX)
   // of the scroll, so it moves at PARALLAX of the speed (it's PARALLAX as tall, and a screen more:
@@ -3567,8 +3587,10 @@ function mapTab() {
   let frame = 0;
   const parallax = () => {
     frame = 0;
-    if (!strataEl.isConnected) { ov.removeEventListener("scroll", onScroll); return; }
-    if (reduced() || !strataEl.offsetParent) return;
+    if (!strataEl.isConnected) { ov.removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); return; }
+    if (!strataEl.offsetParent) return;
+    miniUpdate();
+    if (reduced()) return;
     const top = ov.getBoundingClientRect().top, vh = ov.clientHeight;
     for (const x of secs) {
       const r = x.el.getBoundingClientRect(), s = top - r.top;
@@ -3578,6 +3600,58 @@ function mapTab() {
   };
   const onScroll = () => { if (!frame) frame = requestAnimationFrame(parallax); };
   ov.addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+  // The minimap: its height is the map's part of the screen (above the docked buttons); its bands
+  // and marks are placed in % of the whole map (the surface, then the strata, map.js units scaled
+  // to the page); its box shows the part on screen. A tap or drag jumps there (smoothly for a tap,
+  // unless reduced motion); the arrow keys, Page Up/Down, Home and End move it too.
+  const mini = $("mapMini"), view = $("mapMiniView"), body = $("mapBody"), btns = $("card").querySelector(".btns");
+  const visible = () => {
+    const o = ov.getBoundingClientRect(), b = btns ? btns.getBoundingClientRect() : null;
+    return { top: o.top, bottom: b && b.top < o.bottom && b.top > o.top ? b.top : o.bottom };
+  };
+  let placed = 0;
+  const placeMarks = () => {
+    const total = body.offsetHeight, top = $("mapBody").querySelector(".map-top").offsetHeight, unit = strataEl.offsetHeight / (mm.h || 1);
+    if (!total || placed === total) return;
+    placed = total;
+    const at = (y) => ((top + y * unit) / total * 100).toFixed(3) + "%";
+    mini.querySelector(".mm-band.surface").style.cssText = `top:0;height:${(top / total * 100).toFixed(3)}%`;
+    mini.querySelectorAll(".mm-band[data-y]").forEach((b) => { b.style.top = at(Number(b.dataset.y)); b.style.height = ((Number(b.dataset.h) * unit) / total * 100).toFixed(3) + "%"; });
+    mini.querySelectorAll(".mm-mark").forEach((m) => { m.style.top = at(Number(m.dataset.y)); });
+  };
+  function miniUpdate() {
+    placeMarks();
+    const v = visible(), dock = mini.parentElement.getBoundingClientRect(), r = body.getBoundingClientRect(), total = r.height || 1;
+    const from = Math.max(v.top, dock.top) + 8;
+    mini.style.height = Math.max(60, Math.round(v.bottom - from - 10)) + "px";
+    const seen = Math.max(0, Math.min(total, v.top - r.top)), shown = Math.min(total, v.bottom - Math.max(v.top, r.top));
+    view.style.top = (seen / total * 100).toFixed(2) + "%";
+    view.style.height = Math.max(3, shown / total * 100).toFixed(2) + "%";
+    mini.setAttribute("aria-valuenow", String(Math.round(seen / Math.max(1, total - (v.bottom - v.top)) * 100)));
+  }
+  // Scroll so the part at fraction f of the map is in the middle of the screen.
+  const jump = (f, smooth) => {
+    const v = visible(), r = body.getBoundingClientRect(), o = ov.getBoundingClientRect();
+    const target = ov.scrollTop + (r.top - o.top) + f * r.height - (v.bottom - v.top) / 2;
+    ov.scrollTo({ top: Math.max(0, target), behavior: smooth && !reduced() ? "smooth" : "auto" });
+  };
+  const fracAt = (e) => { const m = mini.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientY - m.top) / (m.height || 1))); };
+  let dragging = false;
+  mini.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); dragging = true; try { mini.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } jump(fracAt(e), true); });
+  mini.addEventListener("pointermove", (e) => { if (dragging) jump(fracAt(e), false); });
+  const stop = () => { dragging = false; };
+  mini.addEventListener("pointerup", stop); mini.addEventListener("pointercancel", stop);
+  mini.addEventListener("click", (e) => e.stopPropagation());
+  mini.onkeydown = (e) => {
+    const v = visible(), page = v.bottom - v.top, by = { ArrowDown: page * 0.25, ArrowUp: -page * 0.25, PageDown: page * 0.9, PageUp: -page * 0.9 }[e.key];
+    if (by != null) ov.scrollBy({ top: by, behavior: reduced() ? "auto" : "smooth" });
+    else if (e.key === "Home") jump(0, true);
+    else if (e.key === "End") jump(1, true);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  };
+  box.mapUpdate = () => { placed = 0; parallax(); };
   const bubble = $("mapBubble");
   let from = null;
   const close = () => { bubble.hidden = true; from = null; };
@@ -3593,11 +3667,10 @@ function mapTab() {
   });
   box.onclick = close;
   box.onkeydown = (e) => { if (e.key === "Escape" && !bubble.hidden) { e.stopPropagation(); close(); } };
-  // Start at the stratum you play (the Cellar's is just under the surface, so the top shows).
-  const here = box.querySelector(".map-stratum.here");
-  if (here && current !== WINGS[0].id) here.scrollIntoView({ block: "start" });
   parallax();
 }
+// The minimap's gutter down the map's right edge (styles.css .strata-map padding).
+const MINI_GUTTER = 24;
 // A monster's looks, big, one at a time (a tap on its card in the book): a strip that swipes with
 // scroll-snap (iOS Safari's own paging), dots under it, and ← and → for a mouse or keyboard (and
 // the arrow keys). Each look: its art, its name and "Found", or a silhouette and "???" until it's

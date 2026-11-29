@@ -1,21 +1,26 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
-import { mapLayout, pieceSvg, farSvg, mapSprite, legendEstimate, shaftDepths, stepAt, monId, bossId,
-  W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
+import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
+  W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
 import { WINGS, legendFacts } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
 
 const byId = (L, id) => L.find((l) => l.id === id);
 const level = (S, n) => S.pieces.find((p) => p.kind === "level" && p.n === n);
+const levels = (S) => S.pieces.filter((p) => p.kind === "level");
 const clean = (s, what) => assert.ok(!/NaN|undefined|Infinity|\[object/.test(s), `${what}: no NaN or undefined`);
-const sprite = mapSprite({ captain: '<svg viewBox="0 0 10 10"><circle r="3"/></svg>' });
-const defined = new Set([...sprite.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
-// Every drawing a piece uses, and every gradient, pattern and filter, is in the sprite.
-const refsOK = (s, what) => {
-  for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1]), `${what}: #${m[1]} is in the sprite`);
-};
+const CAP = '<svg viewBox="0 0 10 10"><circle r="3"/></svg>';
+// Every drawing a piece uses, and every gradient, pattern and filter, is in the sprite built for
+// its layout.
 const drawAll = (S, what) => {
-  for (const P of S.pieces) { const s = pieceSvg(S, P); clean(s, `${what} ${P.kind} ${P.n || ""}`); refsOK(s, `${what} ${P.kind}`); assert.match(s, /^<svg class="map-svg" viewBox="0 0 360 /); }
+  const sprite = mapSprite({ captain: CAP }, [S]), defined = new Set([...sprite.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  clean(sprite, what + " sprite");
+  const refsOK = (s, w) => { for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1]), `${w}: #${m[1]} is in the sprite`); };
+  for (const P of S.pieces) {
+    const s = pieceSvg(S, P); clean(s, `${what} ${P.kind} ${P.n || ""}`); refsOK(s, `${what} ${P.kind}`); assert.match(s, /^<svg class="map-svg" viewBox="0 0 360 /);
+    // No powering-up boss: only the mega boss's drawing is ever used.
+    assert.ok(!/map-boss-\w+-[012]"/.test(s), `${what}: no powering-up boss`);
+  }
   const f = farSvg(S); clean(f, what + " far"); refsOK(f, what + " far");
 };
 
@@ -27,8 +32,23 @@ const drawAll = (S, what) => {
   assert.deepEqual(legendEstimate({ deepest: 10, share: 0.5, state: "locked" }), { at: 20, estimate: true });
   // Nearly there: still at least LEGEND_AHEAD below.
   assert.equal(legendEstimate({ deepest: 10, share: 0.98, state: "locked" }).at, 10 + LEGEND_AHEAD);
-  // Nothing mastered yet: far off, at most the cap.
-  assert.equal(legendEstimate({ deepest: 1, share: 0, state: "locked" }).at, 50);
+  // Nothing mastered yet: far off, at about the typical depth.
+  assert.equal(legendEstimate({ deepest: 1, share: 0, state: "locked" }).at, 1 + LEGEND_TYPICAL);
+  // Barely played: a depth or two says nothing about pace, so the typical pace sets it, well below
+  // (the Tower at depth 1 put the door at 6 before), unless nearly everything is mastered.
+  for (const share of [0, 0.1, 0.3, 0.5, 0.7]) for (const deepest of [1, 2, 3]) {
+    const at = legendEstimate({ deepest, share, state: "locked" }).at;
+    assert.ok(at >= 10, `deepest ${deepest}, ${share} of the way: depth ${at}`);
+    if (share <= 0.3) assert.ok(at >= 20, `deepest ${deepest}, ${share} of the way: depth ${at}`);
+  }
+  // From TRUST_DEPTH on, the player's own pace: depth 13 a third of the way: about 39.
+  assert.equal(legendEstimate({ deepest: 13, share: 1 / 3, state: "locked" }).at, 39);
+  assert.equal(legendEstimate({ deepest: TRUST_DEPTH, share: 0.5, state: "locked" }).at, 2 * TRUST_DEPTH);
+  // In between, it moves smoothly from one to the other (no jumps of more than a few depths).
+  for (let d = 1; d < TRUST_DEPTH + 2; d++) {
+    const a = legendEstimate({ deepest: d, share: 0.25, state: "locked" }).at, b = legendEstimate({ deepest: d + 1, share: 0.25, state: "locked" }).at;
+    assert.ok(Math.abs(b - a) <= 6, `deepest ${d} → ${d + 1}: ${a} → ${b}`);
+  }
   assert.equal(legendEstimate({ deepest: 20, share: 0.01, state: "locked" }).at, LEGEND_CAP);
   // Deeper than the cap already: still below the deepest.
   assert.equal(legendEstimate({ deepest: 70, share: 0.1, state: "locked" }).at, 75);
@@ -84,14 +104,19 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(S.legend.estimate && S.legend.at >= S.deepest + LEGEND_AHEAD && S.legend.at <= LEGEND_CAP);
     const ns = S.pieces.filter((p) => p.kind === "level").map((p) => p.n);
     assert.deepEqual(ns, Array.from({ length: S.legend.at - 1 }, (_, i) => i + 1), `${S.id}: every depth to the door`);
-    assert.match(pieceSvg(S, S.pieces[S.pieces.length - 1]), new RegExp(`About depth ${S.legend.at}`));
-    assert.match(S.pieces[S.pieces.length - 1].hits[0].text, /about depth \d+/);
+    // No number on the door: just the door; the bubble says it gently.
+    const door = pieceSvg(S, S.pieces[S.pieces.length - 1]);
+    assert.ok(!/<text[^>]*>[^<]*\d/.test(door), `${S.id}: no number on the Legend's door`);
+    assert.ok(!/\d/.test(S.pieces[S.pieces.length - 1].hits[0].text));
+    assert.match(S.pieces[S.pieces.length - 1].hits[0].text, /waits far below/);
   }
-  // Mega bosses every 5 depths, powering up at 3 and 4: by the door, and on the boss floor.
+  // Only the mega boss every 5 depths, by the door and on the boss floor; elsewhere the boss floor
+  // is a plain door, and nothing powers up.
   assert.equal(level(tower, 5).stage, 3);
   assert.match(level(tower, 5).boss, /Mega Sigma Rex/);
-  assert.match(level(tower, 3).boss, /powering up/);
-  assert.match(pieceSvg(tower, level(tower, 5)), new RegExp(`#${bossId("tower", 3)}`));
+  assert.equal(level(tower, 3).boss, "Sigma Rex");
+  assert.equal((pieceSvg(tower, level(tower, 5)).match(new RegExp(`#${bossId("tower", 3)}`, "g")) || []).length, 2);
+  for (const n of [1, 2, 3, 4, 6]) assert.ok(!/map-boss-/.test(pieceSvg(tower, level(tower, n))), `no boss drawn at depth ${n}`);
   // Floors: six a depth, the rescue floor's cage, the boss floor's boss.
   const lv = level(mines, 4);
   assert.equal(lv.floors.length, FLOORS);
@@ -125,15 +150,17 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   // The Tower tapers going down, and its top hangs under the Legend's door.
   const body = tower.pieces.filter((p) => p.kind === "level");
   assert.ok(body[0].hwTop > body[body.length - 1].hwBot);
-  assert.match(pieceSvg(tower, tower.pieces[tower.pieces.length - 1]), /Next run!/);
-  // Monsters: each stratum's own, in its levels (not the one you're on, nor a mega boss's).
-  for (const S of L.filter((s) => s.open)) {
-    const own = roster().filter((x) => x.wing.id === S.id && !x.m.boss).length;
-    const placed = S.pieces.flatMap((p) => p.monsters || []);
-    assert.equal(placed.length, own, `${S.id}: every one of its monsters has a place`);
-    assert.ok(!(level(S, S.deepest).monsters || []).length);
-  }
-  assert.match(pieceSvg(cellar, cellar.pieces.find((p) => (p.monsters || []).some((m) => m.n === "Plusquito"))), new RegExp(`#${monId("Plusquito")}`));
+  // The minimap: a band per stratum, end to end; "you are here" in each open one, crowns, Legend dots.
+  const mm = minimapOf(L);
+  assert.equal(mm.bands.length, WINGS.length + 1);
+  assert.deepEqual([mm.bands[0].id, mm.bands[0].h], ["earth", EARTH_H], "the earth between the surface and the Cellar");
+  assert.equal(mm.h, EARTH_H + L.reduce((t, S) => t + S.h, 0));
+  mm.bands.forEach((b, i) => assert.equal(b.y, i ? mm.bands[i - 1].y + mm.bands[i - 1].h : 0));
+  assert.deepEqual(mm.marks.filter((m) => m.kind === "here").map((m) => m.id), open);
+  assert.ok(mm.marks.find((m) => m.kind === "here" && m.current).id === "tower");
+  assert.deepEqual(mm.marks.filter((m) => m.kind === "legend").map((m) => m.id), open);
+  assert.equal(mm.marks.filter((m) => m.kind === "mega" && m.id === "hall").length, Math.floor((hall.legend.at - 1) / 5));
+  for (const m of mm.marks) assert.ok(Number.isFinite(m.y) && m.y >= 0 && m.y <= mm.h);
   // Pieces stack, and taps stay inside their piece.
   for (const S of L) {
     let y = 0;
@@ -165,16 +192,76 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   }
 }
 
+// The monsters, scattered: seeded (the same each visit), spread out (never two levels in a row,
+// about one in two or three), never the same one twice running, in varied looks, spots, sizes and
+// facings; unmet ones a rarer "?".
+{
+  const all = Object.fromEntries(roster().map((x) => [x.m.n, { met: 1, beaten: 1 }]));
+  const deep = Object.fromEntries(WINGS.map((w) => [w.id, { boss: 3, depth: 40, megas: 2 }]));
+  const A = mapLayout({ progress: deep, open: WINGS.map((w) => w.id), current: "cellar", seen: all });
+  const B = mapLayout({ progress: deep, open: WINGS.map((w) => w.id), current: "cellar", seen: all });
+  assert.deepEqual(A.map((S) => levels(S).map((p) => p.figure || null)), B.map((S) => levels(S).map((p) => p.figure || null)), "seeded: the same each time");
+  const varied = { look: new Set(), spot: new Set(), size: new Set(), flip: new Set(), n: new Set() };
+  for (const S of A) {
+    const lv = levels(S), figs = lv.map((p) => p.figure);
+    const placed = figs.filter(Boolean);
+    assert.ok(placed.length >= lv.length / 4 && placed.length <= lv.length / 2 + 1, `${S.id}: ${placed.length} of ${lv.length} levels have a monster`);
+    for (let i = 1; i < figs.length; i++) assert.ok(!(figs[i] && figs[i - 1]), `${S.id}: no two levels in a row`);
+    for (let i = 1; i < placed.length; i++) assert.notEqual(placed[i].n, placed[i - 1].n, `${S.id}: not the same monster twice running`);
+    const own = new Set(roster().filter((x) => x.wing.id === S.id && !x.m.boss).map((x) => x.m.n));
+    for (const f of placed) {
+      assert.ok(own.has(f.n), `${S.id}: ${f.n} is its own`);
+      assert.ok(SPOTS[S.id].some((s) => s.id === f.spot));
+      for (const k of Object.keys(varied)) varied[k].add(S.id + f[k]);
+      if (f.look) assert.match(pieceSvg(S, lv.find((p) => p.figure === f)), new RegExp(`#${lookId(f.n, f.look)}"`));
+    }
+    // The level you're on and the mega bosses' keep their middle clear.
+    for (const p of lv) if (p.figure && (p.state === "here" || p.stage === 3)) assert.ok(!SPOTS[S.id].find((s) => s.id === p.figure.spot).busy);
+    assert.ok(levels(S)[0].figure == null || levels(S)[0].figure.look === 0, "depth 1 has the originals");
+    drawAll(S, "scattered " + S.id);
+  }
+  for (const [k, v] of Object.entries(varied)) assert.ok(v.size > WINGS.length, `varied ${k}`);
+  // Unmet monsters: a rarer "?".
+  const some = { Plusquito: { met: 1 }, Minustaur: { met: 1 }, Pipsqueak: { met: 1 }, Chompers: { met: 1 } };
+  const C = byId(mapLayout({ progress: deep, open: ["cellar"], current: "cellar", seen: some }), "cellar"), figs = levels(C).map((p) => p.figure).filter(Boolean);
+  const q = figs.filter((f) => !f.met).length;
+  assert.ok(q > 0 && q < figs.length / 3, `unmet "?" are rarer: ${q} of ${figs.length}`);
+  assert.match(pieceSvg(C, levels(C).find((p) => p.figure && !p.figure.met)), />\?</);
+}
+
 // A brand-new player: only the Cellar, at depth 1, the Legend far off, nothing met.
 {
   const N = mapLayout({ progress: {}, recs: {}, open: ["cellar"], current: "cellar", seen: {} });
   const c = byId(N, "cellar");
   assert.equal(level(c, 1).state, "here");
-  assert.equal(c.legend.at, 50);
-  assert.equal(c.pieces.filter((p) => p.kind === "level").length, 49);
+  assert.equal(c.legend.at, 1 + LEGEND_TYPICAL);
+  assert.equal(c.pieces.filter((p) => p.kind === "level").length, LEGEND_TYPICAL);
   assert.ok(c.monsters.every((m) => !m.met));
   assert.equal(N.filter((l) => !l.open).length, WINGS.length - 1);
   for (const S of N) drawAll(S, "new " + S.id);
 }
-clean(sprite, "sprite");
+
+// The portals: a Σ keystone drawn with paths (lit when open, dim when sealed), and a header in the
+// stratum's style with its name and grade, not a cream pill.
+{
+  for (const S of L) {
+    const s = pieceSvg(S, S.pieces[0]);
+    assert.match(s, /class="map-sigma"/, `${S.id}: a Σ on its portal`);
+    assert.ok(!/>Σ</.test(s), "the Σ is paths, not text");
+    assert.match(s, S.open ? /stroke="#ff?[bd][32][43][f7c]"/ : /stroke="#6b6355"/);
+    assert.match(s, new RegExp(`class="map-header"[^]*${S.grade}`));
+    assert.ok(!/#f3efe4"><rect x="66"/.test(s), "no cream pill");
+    if (!S.open) assert.match(s, /class="map-header" opacity/);
+  }
+}
+
+// The earth between the surface and the Cellar: still, drawn cleanly, with its far soil.
+{
+  const e = earthSvg(), f = earthFarSvg(), sprite = mapSprite({}, []);
+  const defined = new Set([...sprite.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  for (const s of [e, f]) { clean(s, "earth"); for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1])); }
+  assert.match(e, new RegExp(`viewBox="0 0 360 ${EARTH_H}"`));
+  assert.ok(!/class="map-lava"/.test(e), "no motion in the earth");
+}
+
 console.log("map ok");
