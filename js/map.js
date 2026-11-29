@@ -12,7 +12,7 @@
 // inline SVG in the house style (a dark outline, a color fill, a white sheen). No DOM: all of it
 // runs in Node for scripts/map.test.mjs.
 import { MON, svg, LOOKS, lookOf } from "./monsters.js";
-import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, riftOf, chapterOf, wingOf, OPEN_AT } from "./wings.js";
+import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, riftOf, nextMega, chapterOf, wingOf, OPEN_AT } from "./wings.js";
 import { chaptersOf } from "./learn.js";
 import { roster } from "./bestiary.js";
 
@@ -36,9 +36,8 @@ export const PARALLAX = 0.4;
 // The far layer is also a screen taller (in units; enough for an iPad's), so it covers its stratum
 // from the moment it scrolls in at the bottom until it leaves at the top.
 export const FAR_EXTRA = 1400;
-// The Legend's door: at least this many depths below the deepest reached, and at most this deep
-// (unless the deepest is already further down).
-export const LEGEND_AHEAD = 5, LEGEND_CAP = 60;
+// The Legend's door, estimated: at most this deep (unless the deepest is already further down).
+export const LEGEND_CAP = 60;
 // A run of cleared depths longer than this folds its middle into one piece.
 export const FOLD_LONG = 24;
 const MEGA_DEPTH = 5; // a depth where the mega boss is (wings.js MEGA_EVERY), for its drawing
@@ -77,8 +76,12 @@ export const gradeOf = (w) => GRADE_OF[w.band] || "";
    (a 3rd grader who knows the tables, at depth 1 of the Tower, would see the door at 6), so until
    TRUST_DEPTH that's blended with a typical pace: the Legend at about LEGEND_TYPICAL, so (1 −
    share) × LEGEND_TYPICAL more depths; the player's own pace counts in fully from TRUST_DEPTH.
-   At least LEGEND_AHEAD below the deepest, at most LEGEND_CAP; a share near 0 (under 2%) counts as
-   2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
+   The Legend only comes at a mega depth (wings.js nextMega: the next one from the deepest once it's
+   ready), so the estimate is rounded up to one: the next mega depth from the deepest at the least,
+   LEGEND_CAP at the most, and it moves in steps of MEGA_EVERY. (Until 2026-11-29 it was at least 5
+   below the deepest, so while the Legend wasn't ready every depth cleared pushed the door one
+   deeper, a door running away; with the Legend a few facts off, it said 24 at depth 19, where the
+   Legend would come at 20.) A share near 0 (under 2%) counts as 2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
    depths, 2 to 3 chapters a stratum, and mastering every priority fact takes well past that.) */
 export const LEGEND_TYPICAL = 30, TRUST_DEPTH = 8;
 export function legendEstimate({ deepest, share, state, at }) {
@@ -87,8 +90,9 @@ export function legendEstimate({ deepest, share, state, at }) {
   if (state === "beaten" || state === "open") return { at: d, estimate: false };
   const p = Math.min(1, Math.max(0.02, Number(share) || 0));
   const own = d + (1 - p) * d / p, typical = d + (1 - p) * LEGEND_TYPICAL, trust = Math.min(1, (d - 1) / (TRUST_DEPTH - 1));
-  const est = Math.ceil(trust * own + (1 - trust) * typical - 1e-9);
-  return { at: Math.max(d + LEGEND_AHEAD, Math.min(Math.max(LEGEND_CAP, d + LEGEND_AHEAD), est)), estimate: true };
+  // (Rounded to the nearest depth first: a sliver of a depth still to go is this one.)
+  const est = Math.round(trust * own + (1 - trust) * typical), first = nextMega(d);
+  return { at: Math.max(first, Math.min(Math.max(LEGEND_CAP, first), nextMega(est))), estimate: true };
 }
 
 // The depths a stratum's shaft shows, top to bottom: every depth to the last one, except that a run
