@@ -7,7 +7,7 @@ import { farSvg, SPRITE_DEFS, PARALLAX, FAR_EXTRA } from "./map.js";
 
 // The drift (styles.css @keyframes fightdrift): how far the layer travels, end to end, and how long
 // a pass takes.
-export const DRIFT = { px: 16, s: 40 };
+export const DRIFT = { px: 56, s: 28 }; // ±28 px a pass: slow, but enough to see it move
 
 // Tilt: degrees of tilt for the full shift (more is clamped), the most the layer moves (px, either
 // way), how quickly it follows (a share of the gap a frame), and how quickly a held angle becomes

@@ -82,10 +82,27 @@ const farDone = {};
 function backdropUI() {
   document.body.classList.toggle("glass", GLASS);
   if (!GLASS) return;
-  const id = document.body.dataset.stratum || "cellar";
-  if (!farDone[id]) farDone[id] = farUrl(id);
-  $("fightBg").style.setProperty("--far", farDone[id]);
+  const id = document.body.dataset.stratum || "cellar", bg = $("fightBg");
+  if (bg.dataset.far !== id) { bg.dataset.far = id; bg.style.setProperty("--far", farFor(id).url); }
   tiltUI();
+}
+// As a run starts (start), the backdrop fades in under the landing, once its picture is decoded,
+// rather than appearing all at once as the descent clears.
+function farIn() {
+  const bg = $("fightBg"), id = bg.dataset.far;
+  if (!GLASS || !id) return;
+  bg.classList.remove("ready");
+  farFor(id).ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (bg.dataset.far === id) bg.classList.add("ready"); })));
+}
+// A stratum's far layer as a CSS url, decoded once (from the descent's start, so it's ready by the
+// landing and fades in rather than popping in over it).
+function farFor(id) {
+  if (!farDone[id]) {
+    const url = farUrl(id), img = new Image();
+    img.src = url.slice(5, -2);
+    farDone[id] = { url, ready: (img.decode ? img.decode() : Promise.resolve()).catch(() => {}) };
+  }
+  return farDone[id];
 }
 const tiltWanted = () => GLASS && !reduced() && !!(TILT_SIM || st.tilt);
 // Listen for the tilt while it's wanted; until it arrives (or without it), the layers drift.
@@ -4511,6 +4528,7 @@ function descend(depth, mode) {
   const cards = achievementQueue();
   if (cards.length) { achievementCards(cards, 0, { mode, done: () => descend(depth, mode) }); return; }
   const d = depth || DEPTH_AT || deepest(wing(), progress), enter = mode === "enter";
+  if (GLASS) farFor(wing().id); // the fight's backdrop decodes during the fall
   G.onMenu = false; // no update reload, no stratum double-tap, mid-descent
   stopSpeech(); openingLines(enter, d);
   const ov = $("ov");
@@ -4539,7 +4557,7 @@ function start(depth, enter, voiced, pause) {
   if (old) dropRun(old); // a run left behind isn't picked up: its armed items go back in the bag
   shareRun(null); // nor is one exited on another device
   hide(); hideScene();
-  newRun(depth);
+  newRun(depth); farIn();
   G.waitFrom = waitFrom(PATHS[wing().id], stepsNow().window);
   shopRestock(); // Trollar's clothing changes after each run
   G.shopping = null;
