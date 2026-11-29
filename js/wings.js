@@ -303,46 +303,94 @@ export function bossAt(wing, depth, legend) {
 }
 
 /* ---------- the Legend boss (DESIGN.md §14.2) ----------
-   Once every fact of a stratum's priority steps is mastered (box 4), the next run there, at any
-   depth, ends with its boss's golden Legend form: a final exam (learn.js examKey), with the
-   boss's trait and its mega trait, and the mega boss's HP. Lost, it's there again on the next run
-   (saved as wings[id].legendOpen, so a miss that takes a fact out of box 4 doesn't take the Legend
-   away) until it's beaten (wings[id].legend: when). The priority steps are what "the stratum's
+   Once LEGEND_AT (80%) of a stratum's priority facts are mastered (box 4, now or ever: learn.js
+   topBox), its boss's golden Legend form waits at the next mega depth (5, 10, 15…), and every run
+   reaching that depth or deeper ends with it. The fight is a final exam (learn.js examKey,
+   examSize): EXAM_ROUNDS questions of every kind the path asks, the facts not mastered yet first,
+   and its HP holds out until every question has been asked (a second wind, app.js). Then the
+   score decides: LEGEND_PASS (80%) right beats it. Under that, or out of hearts, the Legend sends
+   you out (no curse) and moves down: TRIAL_NEAR (3) depths when the score was nearly right
+   (LEGEND_NEAR, 70%), TRIAL (5) otherwise, practice depths before it comes again (failLegend).
+   Saved per stratum: legendAt (the depth it waits at, once known), legendFrom (where the last try
+   was lost, for "Trial: 2 of 5"), legend (when it was beaten). Before 2026-11-29 it needed every
+   fact at box 4 and came at the end of the next run at any depth; a stratum saved then with
+   legendOpen gets it at its deepest depth (legendAt). The priority steps are what "the stratum's
    band" means since the paths (§4.3): the ones that open the next stratum. Drawn shapes don't
    count (a drawing needs a touch screen); review steps are an earlier grade's. */
 export const LEGEND_HP = BOSS_HP[3];
+export const LEGEND_AT = 0.8, LEGEND_PASS = 0.8, LEGEND_NEAR = 0.7, TRIAL = 5, TRIAL_NEAR = 3;
 export function legendFacts(wing) { return priorityFacts(wing).filter((f) => !isDrawKey(f.key)); }
 // The share of them mastered (0–1).
 export function legendShare(wing, recs) { const fs = legendFacts(wing); return fs.filter((f) => topBox(recs[f.key])).length / fs.length; }
-export const legendReady = (wing, recs) => legendShare(wing, recs) >= 1;
+export const legendReady = (wing, recs) => legendShare(wing, recs) >= LEGEND_AT;
 // How far along the way to the Legend (0–1), for the depth map: each of its facts counts by its
-// box (a learned one, box 3, half; a mastered one, box 4 now or ever (topBox), whole), so it moves
-// as facts are learned and reaches 1 exactly when the Legend is ready.
+// box (a learned one, box 3, half; a mastered one, box 4 now or ever (topBox), whole), against
+// LEGEND_AT of them, so it moves as facts are learned and reaches 1 exactly when the Legend is
+// ready (just under, 0.99, until then).
 const LEGEND_WEIGHT = [0, 0.1, 0.25, 0.5, 1];
 export function legendProgress(wing, recs) {
   const fs = legendFacts(wing);
   if (!fs.length) return 0;
+  if (legendReady(wing, recs)) return 1;
   const sum = fs.reduce((t, f) => { const r = recs[f.key]; return t + (topBox(r) ? 1 : r ? LEGEND_WEIGHT[Math.min(4, Math.max(0, r.b | 0))] : 0); }, 0);
-  return Math.min(1, sum / fs.length);
+  return Math.min(0.99, sum / fs.length / LEGEND_AT);
 }
 export const legendBeaten = (wing, progress) => !!((progress || {})[wing.id] || {}).legend;
-// Whether the next run here ends with the Legend: ready (or opened before and not beaten yet).
-// test: ?legend, treating the stratum as mastered.
+// The next mega depth from d (d itself when it's one).
+export const nextMega = (d) => Math.max(1, Math.ceil(Math.max(1, d | 0) / MEGA_EVERY)) * MEGA_EVERY;
+// The depth the Legend waits at, or null (not ready yet, or beaten): saved once it's known; a
+// stratum saved with the old legendOpen, its deepest depth; otherwise, once ready, the next mega
+// depth from the deepest reached.
+export function legendAt(wing, progress, recs) {
+  const p = (progress || {})[wing.id] || {};
+  if (p.legend) return null;
+  if (p.legendAt) return p.legendAt;
+  const d = p.depth || 1;
+  if (p.legendOpen) return d;
+  return legendReady(wing, recs) ? nextMega(d) : null;
+}
+// Whether the Legend is open (waiting at its depth, not beaten). test: ?legend, treating the
+// stratum as mastered.
 export function legendDue(wing, progress, recs, test) {
   const p = (progress || {})[wing.id] || {};
-  return !p.legend && (!!test || !!p.legendOpen || legendReady(wing, recs));
+  return !p.legend && (!!test || legendAt(wing, progress, recs) != null);
 }
-// Saved progress: the Legend opened (it stays until beaten), and beaten (when). Both return the
-// stratum's progress.
-export function openLegend(progress, wingId) {
+// Whether a run at this depth ends with it (?legend: at any depth).
+export function legendHere(wing, progress, recs, depth, test) {
+  if (legendBeaten(wing, progress)) return false;
+  if (test) return true;
+  const at = legendAt(wing, progress, recs);
+  return at != null && (depth || 1) >= at;
+}
+// The trial after a lost try: { done, of } depths (done counts the depths cleared since), or null.
+export function legendTrial(wing, progress, recs) {
+  const p = (progress || {})[wing.id] || {}, at = legendAt(wing, progress, recs);
+  if (at == null || !p.legendFrom || p.legendFrom >= at) return null;
+  return { done: Math.max(0, Math.min(at - p.legendFrom, (p.depth || 1) - p.legendFrom)), of: at - p.legendFrom, at };
+}
+// Saved progress: the Legend faced at this depth (it waits here until beaten or lost), lost
+// (score: the share right, 0–1; it moves down TRIAL_NEAR or TRIAL depths), and beaten (when).
+// Each returns the stratum's progress.
+export function openLegend(progress, wingId, depth) {
   const p = progress[wingId] || (progress[wingId] = { boss: 0, best: 0 });
-  if (!p.legend) p.legendOpen = true;
+  if (!p.legend && !p.legendAt) p.legendAt = Math.max(1, depth | 0);
+  delete p.legendOpen;
+  return p;
+}
+export const trialFor = (score) => (score >= LEGEND_NEAR ? TRIAL_NEAR : TRIAL);
+export function failLegend(progress, wingId, depth, score) {
+  const p = progress[wingId] || (progress[wingId] = { boss: 0, best: 0 });
+  if (p.legend) return p;
+  const d = Math.max(1, depth | 0);
+  p.legendFrom = Math.max(p.legendFrom || 0, d);
+  p.legendAt = Math.max(p.legendAt || 0, d + trialFor(score));
+  delete p.legendOpen;
   return p;
 }
 export function beatLegend(progress, wingId, now) {
   const p = progress[wingId] || (progress[wingId] = { boss: 0, best: 0 });
   if (!p.legend) p.legend = now || Date.now();
-  delete p.legendOpen;
+  delete p.legendOpen; delete p.legendAt; delete p.legendFrom;
   return p;
 }
 export const deepest = (wing, progress) => ((progress[wing.id] || {}).depth || 1);

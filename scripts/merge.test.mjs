@@ -164,6 +164,23 @@ test("wings: stars, depths, chapters and steps' waits only grow; boss wins add u
   assert.equal(b.data.wings.cellar.legendOpen, undefined, "beaten: no longer just open");
 });
 
+test("wings: the Legend's depth and its trial only grow, and go once it's beaten", () => {
+  const a = device("a"), b = device("b");
+  a.data.wings.cellar = { boss: 1, best: 6, depth: 25, legendAt: 25 };
+  let server = sync(a, null); server = sync(b, server);
+  // a loses it nearly right (3 down); b, apart, loses it lower (5 down): the farther one stands.
+  a.data.wings.cellar.legendAt = 28; a.data.wings.cellar.legendFrom = 25;
+  b.data.wings.cellar.legendAt = 30; b.data.wings.cellar.legendFrom = 25;
+  server = sync(a, server); server = sync(b, server); server = sync(a, server);
+  for (const d of [a, b]) { assert.equal(d.data.wings.cellar.legendAt, 30); assert.equal(d.data.wings.cellar.legendFrom, 25); }
+  const x = sync(device("x"), null);
+  assert.equal(canon(merge(server, x)), canon(merge(x, server)));
+  b.data.wings.cellar.legend = now + 1; delete b.data.wings.cellar.legendAt; delete b.data.wings.cellar.legendFrom;
+  server = sync(b, server); server = sync(a, server);
+  assert.equal(a.data.wings.cellar.legend, now + 1);
+  assert.ok(!("legendAt" in a.data.wings.cellar) && !("legendFrom" in a.data.wings.cellar), "beaten: no depth to wait at");
+});
+
 test("bestiary: met keeps the earliest, beaten adds up", () => {
   const a = device("a"), b = device("b");
   a.data.bestiary.Plusquito = { met: now + 10, beaten: 2 };

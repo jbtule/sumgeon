@@ -499,9 +499,9 @@ export function struggle(rec, fluentMs) {
 // The exam's next fact: { key, band, step }, or null when there's none left. used: the keys asked
 // already this fight (never again); steps: the steps asked so far, in order (the next comes from
 // the steps asked least, so every kind comes round before any comes twice). Inside a step, a fact
-// is picked with weight 0.2 + struggle², so the ones that took longest come up most. Facts never
-// seen are left out while there are seen ones (it's an exam, not new learning; ?legend on a fresh
-// player has none seen).
+// is picked with weight 0.2 + struggle², so the ones that took longest come up most, from the
+// facts not mastered yet (topBox) while the step has any. Facts never seen are left out while
+// there are seen ones (it's an exam, not new learning; ?legend on a fresh player has none seen).
 export function examKey(path, recs, opts = {}) {
   const rnd = opts.rnd || Math.random, used = new Set(opts.used || []), asked = opts.steps || [];
   const all = examFacts(path).filter((f) => !used.has(f.key) && (!opts.ok || opts.ok(f)));
@@ -522,8 +522,17 @@ export function examKey(path, recs, opts = {}) {
   const other = top.filter((i) => list.some((f) => f.step === i && f.op !== lastOp));
   if (other.length) top = other;
   const step = pickFrom(top, (i) => 1 + Math.max(...list.filter((f) => f.step === i).map(w)));
-  const f = pickFrom(fresh(list.filter((x) => x.step === step)), w);
+  const inStep = list.filter((x) => x.step === step), notYet = inStep.filter((x) => !topBox(recs[x.key]));
+  const f = pickFrom(fresh(notYet.length ? notYet : inStep), w);
   return { key: f.key, band: f.band, step };
+}
+// How many questions the exam asks (wings.js, DESIGN.md §14.2): EXAM_ROUNDS of every kind it can
+// ask (each step with a fact to ask: the seen ones, or every one when none is seen), and no more
+// than there are facts.
+export const EXAM_ROUNDS = 2;
+export function examSize(path, recs) {
+  const all = examFacts(path), seen = all.filter((f) => recs[f.key] && recs[f.key].n), list = seen.length ? seen : all;
+  return Math.min(list.length, EXAM_ROUNDS * new Set(list.map((f) => f.step)).size);
 }
 
 /* ---------- Endless (DESIGN.md §6.4) ----------

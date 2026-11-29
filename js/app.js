@@ -4,13 +4,13 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
-import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP } from "./wings.js";
+import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
@@ -785,7 +785,9 @@ const LEGEND_TEST = new URLSearchParams(location.search).has("legend");
 // testing (nothing saved).
 const ENDLESS_TEST = new URLSearchParams(location.search).has("endless");
 const endlessOn = (w = wing()) => legendBeaten(w, progress) || (ENDLESS_TEST && w.id === wing().id);
-const legendNow = (w = wing()) => !(ENDLESS_TEST && w.id === wing().id) && legendDue(w, progress, recs, LEGEND_TEST);
+// Whether a run in this stratum at this depth ends with the Legend (wings.js legendHere: it waits
+// at a depth, the next mega depth once it's ready).
+const legendNow = (w = wing(), depth = G.depth) => !(ENDLESS_TEST && w.id === wing().id) && legendHere(w, progress, recs, depth, LEGEND_TEST);
 const onLegend = () => { const m = G.floors && G.floors[G.floor]; return !!m && m.form === "legend"; };
 // The band the problem on screen is from: the Legend's exam mixes every band and strand of the
 // path (G.examBand), every other fight asks the monster's own (strandOf).
@@ -895,9 +897,9 @@ function newRun(depth) {
   // depth 1, any of them deeper, the new steps' monsters more often (wings.js NEW_WEIGHT).
   // (A first run in the stratum meets them in the path's order.)
   G.depth = depth || deepest(wing(), progress);
-  // The Legend, once it's due, ends this run (and every run here until it's beaten: saved).
+  // The Legend, at its depth (and deeper), ends this run; the depth it waits at is saved.
   const legend = legendNow();
-  if (legend && !LEGEND_TEST && !(progress[wing().id] || {}).legendOpen) { openLegend(progress, wing().id); store.player(PID).set("wings", progress); }
+  if (legend && !LEGEND_TEST && !(progress[wing().id] || {}).legendAt) { openLegend(progress, wing().id, G.depth); store.player(PID).set("wings", progress); }
   const path = PATHS[wing().id], s = stepsNow();
   G.floors = runFloors(wing(), team, null, G.depth, stepMonsters(path, s.open, !(progress[wing().id] || {}).best), legend, newMonsters(path, s));
   // The steps new when the run began: at its end, one whose monsters didn't come up has waited a
@@ -988,16 +990,17 @@ function loadMonster(i, quiet) {
   // The floor's typical hit, what its HP is built on: each problem's Super Charge puts its hit on
   // this scale (charge.js, superCharge).
   G.typical = floorTypical(m, strandOf(m), recs, levelsFor(strandOf(m)).levels);
-  // The Legend's exam (learn.js examKey): its HP from every fact the exam can ask (those seen),
-  // as much as a mega boss's, or up to twice that to last about one answer of every kind
-  // (examRound); no fact twice, so nothing missed comes back on its floor.
+  // The Legend's exam (learn.js examKey, examSize): EXAM_ROUNDS questions of every kind, scored
+  // (examDone). Its HP from every fact the exam can ask (those seen), as much as a mega boss's, or
+  // up to twice that to last about one answer of every kind (examRound), with a second wind while
+  // questions are left (submit); no fact twice, so nothing missed comes back on its floor.
   G.exam = null; G.examBand = null;
   if (m.form === "legend") {
     const path = PATHS[wing().id], all = examFacts(path), seenF = all.filter((f) => recs[f.key] && recs[f.key].n), scale = depthScale(i, G.floors.length) * depthHP(G.depth);
     const megaHP = hpOf(m, seenF.length ? seenF : all, wing().band) * LEGEND_HP;
     G.max = G.hp = Math.round(Math.max(megaHP, Math.min(2 * megaHP, examRound(path, recs))) * scale);
     G.typical = typicalHit(m, seenF.length ? seenF : all, wing().band);
-    G.exam = { used: [], steps: [] }; G.retry = [];
+    G.exam = { used: [], steps: [], size: examSize(path, recs), right: 0 }; G.retry = [];
   }
   const el = $("mon");
   el.className = "mon";
@@ -1024,7 +1027,7 @@ function loadMonster(i, quiet) {
   if (isKaiju(m)) kaijuArrives(); else sfx.appear(m.boss);
   // "A legend awaits!" as the Legend arrives (DESIGN.md §14.2), "Mega boss ahead!" as a mega boss
   // does (§4.3), else "Boss floor!".
-  if (m.form === "legend") say("p", PHRASE.legendAwaits);
+  if (m.form === "legend") { say("p", PHRASE.legendAwaits); if (once("legendExam", 2)) say("p", PHRASE.legendExam); }
   else if (t2) say("p", PHRASE.megaAhead);
   else if (m.boss) say("p", PHRASE.boss);
   // A cursed hero (the rescue floor) is announced with the quips' light echo (CURSED_FX), then who
@@ -1076,6 +1079,8 @@ function superCharge(fresh) {
 // otherwise learning, review or new facts, with the monster's operation preferred.
 function newProblem() {
   G.next = false;
+  // The Legend's exam: every question asked, the score decides (examDone).
+  if (G.exam && G.exam.used.length >= examTotal()) return examDone();
   G.retry.forEach((r) => r.after--);
   const due = G.retry.find((r) => r.after <= 0);
   if (due) G.retry.splice(G.retry.indexOf(due), 1);
@@ -1346,6 +1351,23 @@ function heroBonus(typed) {
 const MOMENT_HP = 0.15;
 // Boss Guard: the most of a boss's full HP one hit can take (submit).
 const BOSS_GUARD = 1 / 3;
+// The Legend's second wind: the share of its HP it gets back when a hit would empty it before
+// every question of its exam has been asked (submit).
+const SECOND_WIND = 0.3;
+// The Legend's exam (DESIGN.md §14.2): how many questions (learn.js examSize; worked out for a run
+// saved before it was kept), the share right so far of all of them, and the end, once every
+// question has been asked: a pass beats it, anything less sends you out (end).
+const examTotal = () => G.exam.size || (G.exam.size = examSize(PATHS[wing().id], recs));
+const examScore = () => (G.exam ? (G.exam.right || 0) / Math.max(1, examTotal()) : 0);
+function examDone() {
+  G.busy = true;
+  if (examScore() >= LEGEND_PASS) {
+    // Passed on a miss (the last question): it falls all the same.
+    G.hp = 0; hpUI();
+    setTimeout(() => { $("mon").className = "mon dead" + ($("mon").classList.contains("face-l") ? " face-l" : ""); }, 300);
+    setTimeout(cleared, 1100);
+  } else end(false);
+}
 function momentBoost(mo) {
   if (!mo) return 0;
   return [mo.hero, mo.partner].filter((d) => d != null).length;
@@ -1546,6 +1568,10 @@ function submit() {
     let guarded = dmg > guardCap;
     dmg = Math.min(dmg, guardCap);
     if (totem > 1) slotsUI();
+    // The Legend's exam: a right answer counts toward its score; after the last question, a pass
+    // is the finishing blow (examEnd).
+    if (G.exam) G.exam.right = (G.exam.right || 0) + 1;
+    const examEnd = G.exam && G.exam.used.length >= examTotal() ? (examScore() >= LEGEND_PASS ? "pass" : "fail") : null;
     const level = learnFrom(true);
     // Chompers (🐊) acts it out first: he chomps the bigger side (chompAct). A comparison keeps its
     // ○ Chompers until the next problem; a "which is more" answer leaves its box after the chomp.
@@ -1557,7 +1583,7 @@ function submit() {
     if (critsNow) say("p", PHRASE.crits);
     // Now and then a Hero Moment: a slow-motion close-up and a quip before the hit (moments.js).
     // Each hero in it adds MOMENT_HP of the monster's full HP (momentBoost).
-    const mo = momentFor(typed, critsNow, !!m.boss && G.hp - dmg <= 0), boost = momentBoost(mo);
+    const mo = momentFor(typed, critsNow, !!m.boss && (G.exam ? examEnd === "pass" : G.hp - dmg <= 0)), boost = momentBoost(mo);
     if (boost) dmg += Math.round(G.max * MOMENT_HP * boost);
     if (dmg > guardCap) { dmg = guardCap; guarded = true; }
     // No one-shot without help: a regular monster at full HP keeps at least 1 HP after a hit that
@@ -1565,15 +1591,25 @@ function submit() {
     const unhelped = dmg;
     if (!m.boss) dmg = oneHit(dmg, G.hp, G.max, !!mo || totem > 1);
     const held = dmg < unhelped;
+    // The Legend can't fall until every question has been asked: a hit that would empty it then
+    // gives it a second wind (SECOND_WIND of its HP back). The last question decides: a pass is
+    // the finishing blow, a fail leaves it standing (examDone).
+    let wind = false;
+    if (G.exam) {
+      if (examEnd === "pass") { dmg = Math.max(dmg, G.hp); guarded = false; }
+      else if (examEnd === "fail") dmg = Math.max(0, Math.min(dmg, G.hp - 1));
+      else wind = dmg >= G.hp;
+    }
+    const hpAfter = wind ? Math.max(1, Math.round(G.max * SECOND_WIND)) : G.hp - dmg;
     // Insta-banish: a hit that takes a monster from full HP to nothing is announced first, echoing
     // like "Now entering the Sumgeon!" (a boss can't be: its Guard; a regular monster only with a
     // Hero Moment or an item in the hit: oneHit).
-    const banish = G.hp >= G.max && dmg >= G.hp;
+    const banish = !G.exam && G.hp >= G.max && dmg >= G.hp;
     if (banish) say("p", PHRASE.banish, true, null, ENTER_FX);
     const momentName = mo ? HEROES[mo.hero].n + (mo.partner != null ? " & " + HEROES[mo.partner].n : "") : "";
     // The run as it will be once this hit lands, in case the app is closed mid-attack: the next
     // problem, or the monster beaten.
-    saveRun(G.hp - dmg <= 0 ? "beaten" : "next", { hp: G.hp - dmg });
+    saveRun(hpAfter <= 0 ? "beaten" : "next", { hp: hpAfter });
     chompAct(pose).then(() => {
       if (pose && G.cur.op === "more") { G.input = ""; ansUI(); }
       sfx.launch(G.streak);
@@ -1583,14 +1619,15 @@ function submit() {
       if (!mo) sfx.impact(crit); // a moment lands with its own, bigger impact and shake
       if (G.charged) sfx.zap(); // a lightning problem beaten: the lightning thrown back
       burst(crit);
-      G.hp -= dmg;
+      G.hp = hpAfter;
       // Surprises in the hit (achievements.js hitSurprises): exactly 0 HP left, a palindrome, a
       // hit of 100 or more, two of one hero, every digit a hero. Recorded quietly.
       G.lastTyped = typed;
       surprise(...hitSurprises({ ans: G.cur.sym || G.cur.draw || G.cur.slots || G.cur.spell ? null : G.cur.ans, typed, dmg, base: Math.round(G.cur.ans * (G.cur.reversed ? 0.5 : 1)) || 0, hpLeft: G.hp, team: [...new Set([team.captain, ...team.rescued])].filter((d) => d != null) }));
       // A charge goes on its own line over the hit ("×100!" over "−400").
       if (guarded) { sfx.clang(); if (once("guarded", 2)) say("p", PHRASE.guarded); }
-      pop((banish ? "Insta-banish!\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
+      if (wind) { sfx.powerUp(); say("p", BARK.second); }
+      pop((banish ? "Insta-banish!\n" : wind ? "Second wind!\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
       restartAnim($("mon"), "hit");
       if (crit && !mo) restartAnim($("arena"), "shake");
       setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `Critical hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
@@ -1788,6 +1825,12 @@ function end(win) {
     beatLegend(progress, w.id, Date.now()); store.player(PID).set("wings", progress);
     document.dispatchEvent(new CustomEvent("legendBeaten", { detail: { wing: w.id, boss: G.floors[G.floor].base, depth: G.depth, player: PID } }));
   }
+  // The Legend lost (DESIGN.md §14.2: its exam's score too low, or out of hearts): it sends you
+  // out, with no curse, and waits TRIAL_NEAR or TRIAL depths further down (wings.js failLegend).
+  const legendLost = !win && G.floors[G.floor].form === "legend";
+  const exam = G.exam ? { right: G.exam.right || 0, of: examTotal(), score: examScore() } : null;
+  const trial = legendLost ? trialFor(exam ? exam.score : 0) : 0;
+  if (legendLost && !LEGEND_TEST) { failLegend(progress, w.id, G.depth, exam ? exam.score : 0); store.player(PID).set("wings", progress); }
   if (megaWin) { const p = progress[w.id]; p.megas = Math.max(megasOf(p), Math.floor(G.depth / MEGA_EVERY)); keepSteps(w); }
   const chOpened = chapterNow(w) > chBefore ? chapterNow(w) : 0;
   if (megaWin) arrived(stepsBefore, stepsNow(w).open);
@@ -1801,7 +1844,8 @@ function end(win) {
   if (openedAll.length) { openedAll.forEach((x) => { (progress[x.id] ||= { boss: 0, best: 0 }).unlocked = true; }); store.player(PID).set("wings", progress); }
   // Losing all your hearts curses the hero who led the run (heroes.js curseCaptain): rescue them
   // again on a rescue floor, and pick someone else to lead.
-  const fallen = !win && hasCaptain() ? HEROES[team.captain] : null;
+  // (Not the Legend: it sends you out instead.)
+  const fallen = !win && !legendLost && hasCaptain() ? HEROES[team.captain] : null;
   // A stratum cleared: the fanfare for now; it's meant to get something really big (DESIGN.md §8.3).
   // A Legend beaten gets the big fanfare and "Legend!" first.
   // The fanfare now; the card's lines (the boss's beaten line, "You cleared …!", what's next) are
@@ -1810,7 +1854,9 @@ function end(win) {
   const deeperTold = !opened && win && once("deeper", 3);
   const endLines = () => {
     if (legendWin) { say("p", PHRASE.legend); say("p", monsterCleared(m)); }
-    else if (win) { say("p", monsterCleared(m)); say("p", wingCleared(w)); } else say("p", monsterWon(m));
+    else if (win) { say("p", monsterCleared(m)); say("p", wingCleared(w)); }
+    else if (legendLost) { say("p", PHRASE.legendNotYet); if (trial === 3) say("p", PHRASE.legendTrial3); else say("p", PHRASE.legendTrial5); }
+    else say("p", monsterWon(m));
     if (fallen) say("p", heroCursed(fallen));
     if (chOpened) say("p", PHRASE.chapter);
     if (opened) { say("p", PHRASE.unlocked); openedAll.forEach((x) => say("p", wingOpened(x))); }
@@ -1832,12 +1878,15 @@ function end(win) {
   pickOpen = false;
   // The Legend's win card: "Legend!", the stratum's name and the golden boss, on its wall.
   const legendHead = legendWin ? `<div class="legend-win" data-stratum="${w.id}"><h2 class="legend-title">🌟 Legend! 🌟</h2><p class="legend-wing">${esc(w.name)}</p>
-    <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">You mastered every fact here. ${esc(m.n)} bows to you.</p></div>` : "";
+    <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam ? `You passed its exam: ${exam.right} of ${exam.of} right. ` : ""}${esc(m.n)} bows to you.</p></div>`
+    // Lost: "Not yet!", the score and where it waits now (the trial depths before it).
+    : legendLost ? `<div class="legend-win lost" data-stratum="${w.id}"><h2 class="legend-title">Not yet!</h2><p class="legend-wing">${esc(w.name)}</p>
+    <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam ? `${exam.right} of ${exam.of} right: the Legend needs ${Math.ceil(LEGEND_PASS * exam.of - 1e-9)}. ` : ""}Train ${trial} more depths: it waits at <strong>depth ${G.depth + trial}</strong>.</p></div>` : "";
   // The card and its buttons, drawn again when the 👕 wardrobe (from the Next run line) comes back.
   const card = () => {
     show(`${legendHead || `<h2>${win ? wingCleared(w) : `${m.n} won this round`}</h2>`}
-    ${win || fallen ? "" : `<div class="cardmon">${monsterArt(m)}</div>`}
-    <p>${win ? `${esc(m.n)} ${esc(m.quip)} <strong>Depth ${depth + 1}</strong> is open below: tougher monsters, new floors.` : "Every miss shows the right answer, so the next run goes deeper."}</p>
+ ${win || fallen || legendLost ? "" : `<div class="cardmon">${monsterArt(m)}</div>`}
+    <p>${legendLost ? "Every miss shows the right answer. The trial depths practise them." : win ? `${esc(m.n)} ${esc(m.quip)} <strong>Depth ${depth + 1}</strong> is open below: tougher monsters, new floors.` : "Every miss shows the right answer, so the next run goes deeper."}</p>
     ${cursedLine}
     ${stars}
     ${left}
@@ -1845,7 +1894,7 @@ function end(win) {
     <div class="stats"><div><b>${f}</b><small>floors cleared</small></div><div><b>${G.solved}</b><small>solved</small></div><div><b>${acc}%</b><small>accuracy</small></div></div>
     <p>Best run: <strong>${progress[w.id].best} of ${G.floors.length} floors</strong></p>
     ${captainHTML("Next run")}
-    <div class="btns${deeper || opened ? " deeper" : ""}"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Menu</button><button class="big${deeper || opened ? " alt" : ""}" id="again">${win ? "Play again" : "Try again"}</button>${deeper ? `<button class="big${opened ? " alt" : ""}" id="deeper">Go deeper</button>` : ""}${opened ? `<button class="big" id="nextStratum">Enter ${esc(opened.name.replace(/^The /, "the "))}</button>` : ""}</div>`);
+    <div class="btns${deeper || opened ? " deeper" : ""}"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Menu</button><button class="big${deeper || opened ? " alt" : ""}" id="again">${win ? "Play again" : legendLost ? "Keep training" : "Try again"}</button>${deeper ? `<button class="big${opened ? " alt" : ""}" id="deeper">Go deeper</button>` : ""}${opened ? `<button class="big" id="nextStratum">Enter ${esc(opened.name.replace(/^The /, "the "))}</button>` : ""}</div>`);
     wireCaptain();
     const ready = () => {
       if (hasCaptain()) return true;
@@ -2855,12 +2904,15 @@ function wingsHTML() {
     if (isOpen) note = (p.boss ? `Cleared ${p.boss}×` : p.best ? `Best: ${p.best} of ${w.floors.length + 1} floors` : "Not tried yet") + (ws.got ? ` · ★ ${ws.got} of ${ws.max}` : "");
     else { const t = toOpen(w, progress, recs); note = `🔒 Beat ${t.prev.boss}${t.boss ? " ✓" : ""} and learn ${Math.round(t.need * 100)}% of ${t.prev.name.replace(/^The /, "the ")} (now ${Math.round(t.share * 100)}%)`; }
     const d = deepest(w, progress);
-    // A stratum whose Legend is beaten (DESIGN.md §14.2) gets a gold edge; one whose Legend awaits says so.
+    // A stratum whose Legend is beaten (DESIGN.md §14.2) gets a gold edge; one whose Legend awaits
+    // at its next run's depth says so; otherwise where it waits, or the trial before it.
     // Its runs are Endless now (DESIGN.md §6.4): the facts already mastered there.
+    const lat = isOpen && !endlessOn(w) ? legendAt(w, progress, recs) : null, tr = lat != null ? legendTrial(w, progress, recs) : null;
     if (isOpen && endlessOn(w)) note = "🌟 Legend beaten · " + note;
-    else if (isOpen && legendNow(w)) note = "🌟 A legend awaits! · " + note;
+    else if (isOpen && legendNow(w, d)) note = "🌟 A legend awaits! · " + note;
+    else if (lat != null) note = (tr ? `🌟 Trial: ${tr.done} of ${tr.of} · the Legend at depth ${lat}` : `🌟 The Legend waits at depth ${lat}`) + " · " + note;
     // How far along to the Legend: rounded down, so 100% only when it's ready.
-    const pct = isOpen && !legendBeaten(w, progress) && !legendNow(w) ? Math.floor(legendProgress(w, recs) * 100) : null;
+    const pct = isOpen && !legendBeaten(w, progress) && lat == null && !legendNow(w, d) ? Math.floor(legendProgress(w, recs) * 100) : null;
     const toLegend = pct == null ? "" : `<em class="to-legend">Legendary depths · ${pct}%</em>`;
     return `<label class="wing ${w.id}${here ? " here" : ""}${isOpen ? "" : " locked"}${isOpen && legendBeaten(w, progress) ? " golden" : ""}"><input type="radio" name="wing" value="${w.id}" ${here ? "checked" : ""} ${isOpen ? "" : "disabled"}>
       <span><b>${w.name}${isOpen && endlessOn(w) ? ' <i class="endless-mark" title="Endless" aria-label="Endless">∞</i>' : ""}</b><small>${b.label}</small><em>${note}</em>${here ? `<em class="level" id="levelLine">${levelLine()}</em>` : ""}
@@ -3323,7 +3375,8 @@ function progressHTML() {
     const s = stratumSummary(w, progress, recs, openIds), rows = stepRows(w, progress, recs, chapterNow(w));
     const next = !s.next ? "" : s.next.open ? `<li>Next stratum, ${esc(s.next.name)}: open</li>`
       : `<li>Next stratum: ${pct(s.next.share)} of ${pct(s.next.need)} learned${s.next.boss ? ", boss beaten ✓" : ", and beat the boss"}</li>`;
-    const legend = { beaten: "Legend: beaten ✓", open: "Legend: open (it waits at the end of the next run)", locked: `Legend: opens when the ★ steps are mastered (${pct(s.legend.share)} now)` }[s.legend.state];
+    const lt = s.legend.trial;
+    const legend = { beaten: "Legend: beaten ✓", open: `Legend: waits at depth ${s.legend.at}${lt ? ` (trial: ${lt.done} of ${lt.of} depths)` : ""}`, locked: `Legend: comes at the next mega depth once ${pct(LEGEND_AT)} of the ★ steps' facts are mastered (${pct(s.legend.share)} now)` }[s.legend.state];
     let lastCh = 0;
     const steps = rows.map((r) => {
       const head = r.chapter !== lastCh ? `<li class="pg-ch">Chapter ${r.chapter}${r.chapter > s.chapter ? " (not open yet)" : ""}</li>` : "";
@@ -4517,7 +4570,7 @@ function descend(depth, mode) {
   ov.classList.add("leaving");
   const fell = setTimeout(() => { ov.classList.remove("leaving"); hide(); }, reduced() ? 0 : 450);
   // A mega boss's depth says so as it lands (DESIGN.md §4.3), and so does the Legend (§14.2).
-  playDescent({ wing: wing(), depth: d, mode, reduced: reduced(), scene: enter ? sceneNow() : null, title: enter ? PHRASE.enter : `Depth ${d}`, sub: enter ? `${wing().name} · Depth ${d}` : wing().name, mega: legendNow() ? "🌟 " + PHRASE.legendAwaits : isMega(d) ? "👑 " + PHRASE.megaAhead : "", legend: legendNow(), golden: WINGS.filter((x) => legendBeaten(x, progress)).map((x) => x.id) },
+  playDescent({ wing: wing(), depth: d, mode, reduced: reduced(), scene: enter ? sceneNow() : null, title: enter ? PHRASE.enter : `Depth ${d}`, sub: enter ? `${wing().name} · Depth ${d}` : wing().name, mega: legendNow(wing(), d) ? "🌟 " + PHRASE.legendAwaits : isMega(d) ? "👑 " + PHRASE.megaAhead : "", legend: legendNow(wing(), d), golden: WINGS.filter((x) => legendBeaten(x, progress)).map((x) => x.id) },
     () => { clearTimeout(fell); ov.classList.remove("leaving"); start(d, enter, true, reduced() ? 300 : AFTER_DESCENT_MS); });
 }
 // What's said as a run begins: "Now entering the Sumgeon!" (from the start screen), then the depth.
@@ -4526,7 +4579,7 @@ function openingLines(enter, d) {
   const w = wing();
   say("p", wingEnter(w), false, null, ENTER_FX); // "The Balance Hall stratum!", echoing like the entrance
   if (d > 1 && d <= DEPTH_MAX_SPOKEN) say("p", depthLine(d), false, null, ENTER_FX); // "Depth two!" echoes like the entrance
-  if (legendNow()) say("p", PHRASE.legendAwaits, false, null, ENTER_FX);
+  if (legendNow(w, d)) say("p", PHRASE.legendAwaits, false, null, ENTER_FX);
   else if (isMega(d)) say("p", PHRASE.megaAhead, false, null, ENTER_FX);
 }
 // enter: from the start screen's "Enter the dungeon", which says so first. voiced: the descent

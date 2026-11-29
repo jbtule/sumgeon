@@ -4,7 +4,7 @@
 // progress (wings.js); app.js draws it. No DOM: runs in Node for scripts/progress.test.mjs.
 import { fourthLine } from "./fourth.js";
 import { BANDS, pool, keyOf, factOf, learned, topBox, stepFacts, fluentFor, TIER_KNOWN, chaptersOf } from "./learn.js";
-import { WINGS, PATHS, stepsOpen, chapterOf, megasOf, MEGA_EVERY, OPEN_AT, learnedShare, legendShare, legendDue, legendBeaten, deepest } from "./wings.js";
+import { WINGS, PATHS, stepsOpen, chapterOf, megasOf, MEGA_EVERY, OPEN_AT, learnedShare, legendShare, legendDue, legendBeaten, legendAt, legendTrial, deepest } from "./wings.js";
 import { spokenFact } from "./problems.js";
 import { coinOf } from "./coins.js";
 
@@ -130,7 +130,8 @@ export function stepLabel(r) {
 // Above each path: the chapter they're on and the next mega boss's depth; how close the next
 // stratum is; and the Legend.
 //   next: null (the last stratum), or { name, open, share, need, boss: beaten? }
-//   legend: { state: "beaten" | "open" | "locked", share: of the priority facts mastered }
+//   legend: { state: "beaten" | "open" | "locked", share: of the priority facts mastered, at: the depth
+//     it waits at (open), trial: { done, of } depths after a lost try, or null }
 export function stratumSummary(wing, progress, recs, openIds) {
   const p = (progress || {})[wing.id] || {}, path = PATHS[wing.id];
   const after = WINGS.find((w) => w.after === wing.id);
@@ -140,7 +141,7 @@ export function stratumSummary(wing, progress, recs, openIds) {
     chapter: chapterOf(wing, progress), chapters: chaptersOf(path),
     nextMega: MEGA_EVERY * (megasOf(p) + 1), deepest: deepest(wing, progress || {}),
     next,
-    legend: { state: legendBeaten(wing, progress) ? "beaten" : legendDue(wing, progress, recs) ? "open" : "locked", share: legendShare(wing, recs) }
+    legend: { state: legendBeaten(wing, progress) ? "beaten" : legendDue(wing, progress, recs) ? "open" : "locked", share: legendShare(wing, recs), at: legendAt(wing, progress, recs), trial: legendTrial(wing, progress, recs) }
   };
 }
 // The open strata, the current one first.

@@ -12,7 +12,7 @@
 // inline SVG in the house style (a dark outline, a color fill, a white sheen). No DOM: all of it
 // runs in Node for scripts/map.test.mjs.
 import { MON, svg, LOOKS, lookOf } from "./monsters.js";
-import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, chapterOf, wingOf, OPEN_AT } from "./wings.js";
+import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, chapterOf, wingOf, OPEN_AT } from "./wings.js";
 import { chaptersOf } from "./learn.js";
 import { roster } from "./bestiary.js";
 
@@ -69,7 +69,8 @@ export const gradeOf = (w) => GRADE_OF[w.band] || "";
 
 /* ---------- the Legend's depth ----------
    Where the Legend's door goes. Beaten: at the deepest depth reached (the depth it was beaten at
-   isn't saved; endless runs go on from there). Due: on the next run, at the deepest. Otherwise an
+   isn't saved; endless runs go on from there). Open: at the depth it waits at (wings.js legendAt:
+   the next mega depth once it's ready, or the end of a trial), `at`. Otherwise an
    estimate from the pace so far: the player went `deepest` depths while mastering `share` of the
    way (wings.js legendProgress: the stratum's priority facts weighted by box), so the rest of the
    way is about (1 − share) × deepest / share more depths. A pace from a depth or two means nothing
@@ -80,8 +81,9 @@ export const gradeOf = (w) => GRADE_OF[w.band] || "";
    2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
    depths, 2 to 3 chapters a stratum, and mastering every priority fact takes well past that.) */
 export const LEGEND_TYPICAL = 30, TRUST_DEPTH = 8;
-export function legendEstimate({ deepest, share, state }) {
+export function legendEstimate({ deepest, share, state, at }) {
   const d = Math.max(1, Math.floor(Number(deepest)) || 1);
+  if (state === "open" && at) return { at: Math.max(d, Math.floor(at)), estimate: false };
   if (state === "beaten" || state === "open") return { at: d, estimate: false };
   const p = Math.min(1, Math.max(0.02, Number(share) || 0));
   const own = d + (1 - p) * d / p, typical = d + (1 - p) * LEGEND_TYPICAL, trust = Math.min(1, (d - 1) / (TRUST_DEPTH - 1));
@@ -139,10 +141,11 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
   const deepest = Math.max(1, p.depth || 1), dstars = p.depthStars || {}, max = (w.floors.length + 1) * 3;
   const beaten = legendBeaten(w, progress), due = !beaten && legendDue(w, progress, recs);
   const lshare = legendProgress(w, recs), state = beaten ? "beaten" : due ? "open" : "locked";
-  const est = legendEstimate({ deepest, share: lshare, state });
-  const legend = Object.assign({ state, share: lshare, boss: bossAt(w, 1, true).n }, est);
-  // Levels down to the depth above the door (an estimate), or the deepest (beaten, due).
-  const last = est.estimate ? est.at - 1 : deepest;
+  const est = legendEstimate({ deepest, share: lshare, state, at: due ? legendAt(w, progress, recs) : null });
+  const legend = Object.assign({ state, share: lshare, boss: bossAt(w, 1, true).n, trial: due ? legendTrial(w, progress, recs) : null }, est);
+  // Levels down to the depth above the door (an estimate, or where it waits), or the deepest
+  // (beaten, or waiting there).
+  const last = Math.max(deepest, est.at - 1);
   const chap = `Chapter ${chapter} of ${chapters}`, learned = `${Math.round(share * 100)}% learned`;
   S.label = `${w.name} · ${grade} · ${chap} · ${learned}`;
   S.deepest = deepest; S.legend = legend;
@@ -172,8 +175,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
     }
     pieces.push(lv);
   }
-  const ltext = state === "beaten" ? `🌟 ${legend.boss} beaten! A legend!` : state === "open" ? `🌟 A legend awaits: ${legend.boss}! It ends your next run here.`
-    : `🌟 The Legend waits far below. Master every ★ step to reach it.`;
+  const ltext = state === "beaten" ? `🌟 ${legend.boss} beaten! A legend!`
+    : state === "open" ? (legend.trial ? `🌟 ${legend.boss} waits at depth ${legend.at}. Trial: ${legend.trial.done} of ${legend.trial.of} depths.` : `🌟 A legend awaits: ${legend.boss}, at depth ${legend.at}!`)
+    : `🌟 The Legend waits far below. Master the ★ steps to reach it.`;
   const lh = LEGEND_H + (w.id === "tower" ? TOWER_TOP_H : 0);
   pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
   scatter(w.id, pieces.filter((x) => x.kind === "level"), monsters);

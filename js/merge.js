@@ -21,7 +21,8 @@
 //                (top: 1 in the rest when the winner's box is lower)
 //   wings        per stratum: boss wins are a tally; best, depth, megas, steps and each floor's
 //                and depth's stars only grow; the runs each step waited (waits) only grow;
-//                legend (when beaten) keeps the earliest; unlocked stays; legendOpen stays until
+//                legend (when beaten) keeps the earliest; legendAt and legendFrom (the depth the
+//                Legend waits at, where it was last lost) only grow; unlocked stays; legendOpen stays until
 //                the Legend is beaten
 //   bestiary     met keeps the earliest; beaten is a tally
 //   best         only grows
@@ -87,7 +88,8 @@ import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
 //    run continued on one device could be offered again on another.
 // 8 (2026-11-29): a fact mastered once stays mastered (its rest's top: 1, learn.js topBox), kept
 //    from either copy when they merge. An older app keeps only the latest copy's, so it could
-//    lose one a device practised since.
+//    lose one a device practised since. And each stratum's legendAt and legendFrom (the Legend's
+//    depth and its trial, wings.js), the larger kept.
 export const RECORD_VERSION = 8;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
@@ -283,7 +285,8 @@ function factOut(r) {
 // Numbers that only grow, lists of numbers that only grow (each floor's best stars), maps that
 // only grow (each depth's best stars, the runs each path step waited for its monsters), the boss
 // wins (a tally), the Legend (earliest), flags.
-const W_MAX = ["best", "depth", "megas", "steps"], W_FLAGS = ["unlocked", "legendOpen"];
+// legendAt (the depth the Legend waits at) and legendFrom (where its last try was lost) only grow.
+const W_MAX = ["best", "depth", "megas", "steps", "legendAt", "legendFrom"], W_FLAGS = ["unlocked", "legendOpen"];
 function maxList(a, b) {
   const x = arr(a), y = arr(b), out = [];
   for (let i = 0; i < Math.max(x.length, y.length); i++) out.push(Math.max(num(x[i]), num(y[i])));
@@ -302,7 +305,7 @@ function wingRecord(p, base, me) {
   const legend = earliest(p.legend, b.legend);
   if (legend) out.legend = legend;
   for (const k of W_FLAGS) if (p[k] || b[k]) out[k] = true;
-  if (out.legend) delete out.legendOpen;
+  if (out.legend) { delete out.legendOpen; delete out.legendAt; delete out.legendFrom; }
   // Anything newer this version doesn't know: kept as this device has it.
   for (const k of Object.keys(p)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = p[k];
   return out;
@@ -319,7 +322,7 @@ function mergeWing(a, b) {
   const legend = earliest(a.legend, b.legend);
   if (legend) out.legend = legend;
   for (const k of W_FLAGS) if (a[k] || b[k]) out[k] = true;
-  if (out.legend) delete out.legendOpen;
+  if (out.legend) { delete out.legendOpen; delete out.legendAt; delete out.legendFrom; }
   for (const k of keys(a, b)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = canon(a[k]) >= canon(b[k]) ? a[k] : b[k];
   return out;
 }
