@@ -57,8 +57,9 @@ function array(rows, cols, opt) {
   const w = cols * 14 + gx + 4, h = rows * 14 + gy + 4;
   const cx = (c) => 9 + c * 14 + (split && c >= split ? gx : 0), cy = (r) => 9 + r * 14 + (rowSplit && r >= rowSplit ? gy : 0);
   let s = "";
-  if (groups === "rows") for (let r = 0; r < rows; r++) s += `<rect x="2" y="${cy(r) - 6.5}" width="${w - 4}" height="13" rx="6.5" fill="none" stroke="${C.line}" stroke-width="1.5"/>`;
-  if (groups === "cols") for (let c = 0; c < cols; c++) s += `<rect x="${cx(c) - 6.5}" y="2" width="13" height="${h - 4}" rx="6.5" fill="none" stroke="${C.line}" stroke-width="1.5"/>`;
+  const ringed = opt.ringed == null ? Infinity : opt.ringed;
+  if (groups === "rows") for (let r = 0; r < Math.min(rows, ringed); r++) s += `<rect x="2" y="${cy(r) - 6.5}" width="${w - 4}" height="13" rx="6.5" fill="none" stroke="${C.line}" stroke-width="1.5"/>`;
+  if (groups === "cols") for (let c = 0; c < Math.min(cols, ringed); c++) s += `<rect x="${cx(c) - 6.5}" y="2" width="13" height="${h - 4}" rx="6.5" fill="none" stroke="${C.line}" stroke-width="1.5"/>`;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const other = (split && c >= split) || (rowSplit && r >= rowSplit);
     s += `<circle cx="${cx(c)}" cy="${cy(r)}" r="5" fill="${other ? C.b : C.a}"/>`;
@@ -280,8 +281,8 @@ function dotRow(y, groups, x0) {
   groups.forEach(([n, color]) => { for (let k = 0; k < n; k++, i++) s += `<circle cx="${(x0 || 12) + i * 17}" cy="${y}" r="6.5" fill="${color}"/>`; });
   return s;
 }
-// A gold ring around the bigger number's row: the side the mouth opens to. (Not a drawn mouth: a
-// mouth by the bottom row is a ">" on its side, and a kid copies the shape.)
+// A gold ring around the bigger number's row, once worked: the side the mouth opens to. (Not a
+// drawn mouth: a mouth by the bottom row is a ">" on its side, and a kid copies the shape.)
 function bigger(x0, x1, y) {
   return `<rect x="${x0}" y="${y - 10}" width="${x1 - x0}" height="20" rx="10" fill="none" stroke="${C.a}" stroke-width="2.5"/>`;
 }
@@ -300,15 +301,16 @@ function balanceHint(f, worked) {
       const parts = f.l.split(" + ").map(Number), left = parts.length > 1 ? [[parts[0], C.a], [parts[1], C.b]] : [[lv, C.a]];
       const X0 = 56, end_ = (n) => X0 + (n - 1) * 17 + 10;
       let s = txt(X0 - 14, 17, f.l, 14, C.ink, "end") + dotRow(12, left, X0) + txt(X0 - 14, 39, f.r, 14, C.ink, "end") + dotRow(34, [[rv, C.ink]], X0);
-      if (lv !== rv) s += lv > rv ? bigger(4, end_(lv), 12) : bigger(4, end_(rv), 34);
+      // The ring (the bigger side) only once worked: before answering it was the answer.
+      if (worked && lv !== rv) s += lv > rv ? bigger(4, end_(lv), 12) : bigger(4, end_(rv), 34);
       if (worked) s += compareLine(130, 70, f);
       const model = svg(X0 + 10 * 17 + 18, worked ? 78 : 46, s, `${plural(lv, "dot")} and ${plural(rv, "dot")}`);
-      const sum = parts.length > 1 ? `${f.l} is ${lv}. ` : "";
+      const sum = parts.length > 1 && worked ? `${f.l} is ${lv}. ` : "";
       return { model, say: `${sum}Line them up. ${rule} ${end}`, grownups };
     }
     const a = blocks(lv, 4, C.a), b = blocks(rv, 4 + a.w + 30, C.b);
     let s = a.s + b.s + txt(4 + a.w / 2, 74, lv) + txt(4 + a.w + 30 + b.w / 2, 74, rv);
-    if (lv !== rv) s += `<rect x="${lv > rv ? 1 : a.w + 31}" y="1" width="${(lv > rv ? a.w : b.w) + 6}" height="78" rx="6" fill="none" stroke="${C.a}" stroke-width="2.5"/>`;
+    if (worked && lv !== rv) s += `<rect x="${lv > rv ? 1 : a.w + 31}" y="1" width="${(lv > rv ? a.w : b.w) + 6}" height="78" rx="6" fill="none" stroke="${C.a}" stroke-width="2.5"/>`;
     if (worked) s += txt(4 + a.w + 14, 40, f.sym === "<" ? "&lt;" : f.sym === ">" ? "&gt;" : "=", 26, C.a);
     return { model: svg(a.w + b.w + 38, 80, s, `${lv} and ${rv} in tens and ones`),
       say: `Compare the tens first. ${rule} ${end}`, grownups };
@@ -333,7 +335,7 @@ function balanceHint(f, worked) {
   const kParts = known.split(" + ").map(Number), groups = kParts.length > 1 ? [[kParts[0], C.a], [kParts[1], C.b]] : [[total, C.a]];
   const model = svg(W, 96, beam + pan(f.l.includes("□") ? 195 : 65, groups) + pan(f.l.includes("□") ? 65 : 195, [[other, C.ink]], true), `a balance: ${f.q}`);
   const first = kParts.length > 1 ? `${known} = ${total}, so ` : "";
-  return { model, say: `Both sides are the same. ${first}${open} = ${total}. ${total} − ${other} = ${end}`,
+  return { model, say: worked ? `Both sides are the same. ${first}${open} = ${total}. ${total} − ${other} = ${end}` : `Both sides are the same. Work out the side you know${kParts.length > 1 ? `: ${known}` : ""}. Then what makes ${open} match? □ = ?`,
     grownups: "The equal sign means both sides are the same amount, not \"the answer comes next\". Kids work out the side they know, then find what makes the other side match." };
 }
 
@@ -370,14 +372,21 @@ function hiddenHint(f, worked) {
       grownups: "Make 10: kids find the partner that fills a ten-frame (7 and 3). These partners are what make 10 and adding within 20 build on." };
   }
   if (f.op === "+" && known === 10 && whole > 10) {
-    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, fill(f.ans, C.b)), `${whole} is 10 and some more`),
-      say: `${whole} is 10 and some more. ${line}`,
+    // Before answering the second frame is empty (its dots were the □ to count): count on from 10.
+    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, worked ? fill(f.ans, C.b) : []), `${whole} is 10 and some more`),
+      say: worked ? `${whole} is 10 and some more. ${line}` : `${whole} is 10 and some more. Count on from 10 to ${whole}: 11, … How many more? ${line}`,
       grownups: "Teen numbers as 10 and some more: 14 is a full ten-frame and 4 more, so 10 + 4 = 14." };
   }
   if (f.op === "+" && whole < 10) {
     return { model: bond(whole, known, f.ans, worked),
       say: `${whole} is ${known} and how many more? ${line}`,
       grownups: "Number bonds: a whole and its two parts. Kids learn every way to break apart numbers to 10 (6 is 4 and 2), which is how they'll add and subtract later." };
+  }
+  // □ + 4 = 14: the □ is the ten, so it's 10 and some more, not counting up.
+  if (f.op === "+" && f.ans === 10 && whole > 10) {
+    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, fill(known, C.b)), `${whole} in ten-frames: a full frame and ${known} more`),
+      say: worked ? `${whole} is a full ten and ${known} more. ${line}` : `${whole} is a full ten-frame and ${known} more. How many in the full frame? ${line}`,
+      grownups: "Teen numbers as 10 and some more: 14 is a full ten and 4, so □ + 4 = 14 asks for the ten." };
   }
   if (f.op === "+") {
     const crosses = known < 10 && whole > 10;
@@ -396,12 +405,12 @@ function zeroHint(f, worked) {
   if (op === "+") {
     const n = x || y;
     return { model: svg(FRAME_W, FRAME_H, tenFrame(0, 0, fill(n, C.a)), `${n} dots and none more`),
-      say: `Adding zero: ${n} and none more. ${x} + ${y} = ${end}`,
+      say: worked ? `Adding zero: ${n} and none more. ${x} + ${y} = ${end}` : `Put together ${x} and ${y}. How many dots? ${x} + ${y} = ?`,
       grownups: "Adding zero: none more, so the number stays the same." };
   }
   if (op === "-") {
     return { model: svg(FRAME_W, FRAME_H, tenFrame(0, 0, fill(x, C.a), x - y), `${x} dots, take away ${y}`),
-      say: (y === 0 ? `Take away none: they're all still there.` : `Take away all of them: none are left.`) + ` ${x} − ${y} = ${end}`,
+      say: worked ? (y === 0 ? `Take away none: they're all still there.` : `Take away all of them: none are left.`) + ` ${x} − ${y} = ${end}` : `Take away ${y}. How many are left? ${x} − ${y} = ?`,
       grownups: "Zero in subtraction: taking away none leaves them all; taking away all of them leaves none." };
   }
   // 0 × n is no groups at all; n × 0 and 0 ÷ n are empty groups.
@@ -601,10 +610,13 @@ function fractionHint(f, worked) {
     return s;
   };
   const top = f.b === 1 ? String(f.a) : `${f.a}/${f.b}`, bottom = `${worked ? f.ans : "□"}/${f.d}`;
-  const model = svg(250, 70, txt(X0 - 8, 23, top, 15, C.a, "end") + bar(4, f.b, f.a, C.a) + txt(X0 - 8, 57, bottom, 15, C.b, "end") + bar(38, f.d, (f.a / f.b) * f.d, C.b, !worked),
+  // Before answering the bottom bar is cut but not shaded (shaded, it was the answer to count): a
+  // dashed line down from the top bar's shading shows how far to shade.
+  const edge = X0 + (f.a / f.b) * W, guide = worked ? "" : `<line x1="${f1(edge)}" y1="2" x2="${f1(edge)}" y2="68" stroke="${C.b}" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  const model = svg(250, 70, txt(X0 - 8, 23, top, 15, C.a, "end") + bar(4, f.b, f.a, C.a) + txt(X0 - 8, 57, bottom, 15, C.b, "end") + bar(38, f.d, worked ? (f.a / f.b) * f.d : 0, C.b) + guide,
     `fraction bars: ${top} and ${bottom}`);
   const unit = unitName(f.d);
-  return { model, say: `The same amount is shaded. Count the shaded ${unit}: □ = ${worked ? f.ans : "?"}`,
+  return { model, say: worked ? `The same amount is shaded. Count the shaded ${unit}: □ = ${f.ans}` : `Shade the ${unit} up to the line. How many? □ = ?`,
     grownups: "Equal fractions with fraction bars: two bars the same length, cut into different pieces. 1/2 and 2/4 shade the same amount, so they're equal. A whole is all its pieces: 4/4 = 1." };
 }
 
@@ -640,7 +652,8 @@ function roundHint(f, worked) {
   s += `<circle cx="${x(f.n)}" cy="40" r="6" fill="${C.b}"/><text x="${x(f.n)}" y="22" text-anchor="middle" fill="${C.b}" font-size="14" font-weight="900">${f.n}</text>`;
   const where = f.n === mid ? "is halfway, so it rounds up" : f.n > mid ? "is past halfway, so it rounds up" : "is before halfway, so it rounds down";
   return { model: svg(260, 70, s, `${f.n} on a number line from ${lo} to ${hi}`),
-    say: `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}, and ${f.n} ${where}. □ = ${worked ? f.ans : "?"}`,
+    // Before answering, which side of halfway is the kid's to see ("so it rounds up" decided it).
+    say: worked ? `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}, and ${f.n} ${where}. □ = ${f.ans}` : `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}. Is ${f.n} before or past halfway? □ = ?`,
     grownups: "Rounding on a number line: kids find the two tens (or hundreds) a number sits between and which one it's closer to. Halfway rounds up." };
 }
 
@@ -918,7 +931,7 @@ export function hintFor(f, worked) {
       tenFrame(0, 0, fill(10, C.a), crossTen) + tenFrame(FRAME_W + 10, 0, fill(more, C.a), crossOnes), `${x} in ten-frames, take away ${y}`);
     const teenWhy = "10 and some more, taking away: a teen number is a full ten-frame and some more. When there are enough ones (15 − 3), kids take away from the ones and the 10 stays; 14 − 10 takes away the full ten.";
     if (y <= more) {
-      if (y === more) return { model: frames(0), say: `${x} is 10 and ${more}. Take away the ${more}. ${x} − ${y} = ${end(ans)}`, grownups: teenWhy };
+      if (y === more) return { model: frames(0), say: worked ? `${x} is 10 and ${more}. Take away the ${more}. ${x} − ${y} = ${end(ans)}` : `Cross out ${y}. How many are left? ${x} − ${y} = ?`, grownups: teenWhy };
       return { model: frames(more - y), say: `${more === 10 ? x + " is 10 and 10. " : ""}Take ${y} from the ${more}: ${more} − ${y} = ${more - y}. 10 + ${more - y} = ${end(ans)}`, grownups: teenWhy };
     }
     if (y === 10) return { model: frames(null, 0), say: `${x} is a full ten and some more. Take away the ten. ${x} − ${y} = ${end(ans)}`, grownups: teenWhy };
@@ -1012,8 +1025,11 @@ export function hintFor(f, worked) {
   if (y > 10 || ans > 10) return { model: areaDiv(x, y, ans, worked), say, grownups };
   // Otherwise the array of x in groups of y, each group ringed, laid out wide: groups as columns
   // when there are more groups than in each.
-  const label = `${x} in groups of ${y}`;
-  return { model: ans > y ? array(y, ans, { groups: "cols", label }) : array(ans, y, { groups: "rows", label }), say, grownups };
+  // Before answering only about half the groups are ringed, with the count so far ("8, 16, …"):
+  // every group ringed was the answer to count.
+  const label = `${x} in groups of ${y}`, ringed = worked ? ans : ans <= 3 ? 1 : Math.floor(ans / 2);
+  const say2 = worked ? say : `Groups of ${y}, the first ringed. How many groups of ${y} make ${x}? ${x} ÷ ${y} = ?`;
+  return { model: ans > y ? array(y, ans, { groups: "cols", label, ringed }) : array(ans, y, { groups: "rows", label, ringed }), say: say2, grownups };
 }
 
 // The strategies, one sample problem each, for the "How the hints work" page in Settings, where

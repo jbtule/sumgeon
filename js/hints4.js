@@ -209,7 +209,8 @@ function equivHint(f, worked) {
   const up = f.d > f.b, k = up ? f.d / f.b : f.b / f.d, end = worked ? f.ans : "?";
   // When that number is the answer too (1/2 = 6/12), it's a □ until answered.
   const n = k === f.ans && !worked ? "□" : k, sign = up ? "×" : "÷";
-  const say = `${f.b} ${sign} ${n} = ${f.d}, so the top ${sign} ${n} too: ${f.a} ${sign} ${n} = ${end}`;
+  // Before answering, finding the number is the kid's: "3 × ? = 9. Do the same to the top."
+  const say = worked ? `${f.b} ${sign} ${n} = ${f.d}, so the top ${sign} ${n} too: ${f.a} ${sign} ${n} = ${end}` : `${f.b} ${sign} what = ${f.d}? Do the same to the top. ${f.a}/${f.b} = □/${f.d}, □ = ?`;
   const B = bars([[`${f.a}/${f.b}`, f.b, f.a, C.a], [`${worked ? f.ans : "□"}/${f.d}`, f.d, worked ? f.ans : 0, C.b]]);
   return { model: svg(B.w, B.h, B.s, `fraction bars: ${f.a}/${f.b} and ${f.d} parts`), say,
     grownups: "Equivalent fractions: multiplying the top and the bottom by the same number cuts every piece into that many smaller ones, so it's the same amount: 3/4 = 6/8. Dividing both (8/12 = 2/3) puts pieces back together." };
@@ -221,7 +222,9 @@ function fracCompare4Hint(f, worked) {
   const half = (ln * 2 - ld) * (rn * 2 - rd) < 0 && ld !== rd && ![ln * D / ld, rn * D / rd].some((n) => n > 24);
   let say;
   if ((ld === 2 && ln === 1) || (rd === 2 && rn === 1) || (half && D > 12)) say = `Compare to 1/2: half of ${ld} is ${ld / 2}, half of ${rd} is ${rd / 2}.`;
-  else say = `Make the bottoms the same: ${f.l} = ${ln * D / ld}/${D}, ${f.r} = ${rn * D / rd}/${D}.`;
+  // Before answering only one fraction is made over (the other is the kid's), and never "= itself".
+  else if (worked) say = `Make the bottoms the same: ${f.l} = ${ln * D / ld}/${D}, ${f.r} = ${rn * D / rd}/${D}.`;
+  else { const [t, tn, td] = ld === D ? [f.r, rn, rd] : [f.l, ln, ld]; say = `Make the bottoms the same: ${t} = ${tn * D / td}/${D}. Now the other one in ${D}ths.`.replace(/(\d+)ths/, (m, d) => ({ 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths", 100: "hundredths" }[d] || m)); }
   const B = bars([[f.l, ld, ln, C.a], [f.r, rd, rn, C.b]]);
   let s = B.s;
   if (worked) { const i = f.sym === "<" ? 1 : 0; s += `<rect x="46" y="${i * 32}" width="208" height="32" rx="6" fill="none" stroke="${C.a}" stroke-width="3"/>`; }
@@ -239,7 +242,7 @@ function fracOpHint(f, worked) {
   }
   if (f.kind === "tenths") {
     const B = bars([[`${f.a}/10`, 10, f.a, C.a], [`${f.a * 10}/100`, 10, f.a, C.a]]);
-    return { model: svg(B.w, B.h, B.s, "tenths as hundredths"), say: `1 tenth is 10 hundredths: ${f.a}/10 = ${f.a * 10}/100. ${f.a * 10} + ${f.b} = ${end}`,
+    return { model: svg(B.w, B.h, B.s.replace(`>${f.a * 10}/100<`, worked ? `>${f.a * 10}/100<` : ">□/100<"), "tenths as hundredths"), say: worked ? `1 tenth is 10 hundredths: ${f.a}/10 = ${f.a * 10}/100. ${f.a * 10} + ${f.b} = ${end}` : `1 tenth is 10 hundredths. ${f.a} tenths is how many hundredths? Then add ${f.b}. □ = ?`,
       grownups: "Tenths and hundredths: to add 3/10 and 4/100, make the tenths hundredths first (3/10 = 30/100), then add the tops: 34/100." };
   }
   if (f.kind === "split") {
@@ -263,7 +266,7 @@ function grid(cells, x0, color) {
 }
 function decHint(f, worked) {
   const [, frac] = f.dec.split("."), t = Number(frac[0]), h = frac[1] != null ? Number(frac[1]) : null, end = worked ? f.ans : "?";
-  const say = f.d === 10 ? `The first place after the point is tenths. Tenths = ${end}` : h == null ? `${f.dec} is ${t} tenths, and 1 tenth is 10 hundredths. ${t} × 10 = ${end}` : t ? `${f.dec} is ${t} tenths and ${h} hundredths. ${t * 10} + ${h} = ${end}` : `${f.dec} has no tenths, just hundredths. Hundredths = ${end}`;
+  const say = f.d === 10 ? `The first place after the point is tenths. Tenths = ${end}` : h == null ? `${f.dec} is ${t} tenths, and 1 tenth is 10 hundredths. Hundredths = ${end}` : t ? (worked ? `${f.dec} is ${t} tenths and ${h} hundredths. ${t * 10} + ${h} = ${end}` : `${f.dec} is ${t} tenths and ${h} hundredths. 1 tenth is 10 hundredths. Hundredths = ?`) : `${f.dec} has no tenths, just hundredths. Hundredths = ${end}`;
   const s = grid(worked ? Math.round(Number(f.dec) * 100) : t * 10, 8, C.a) + txt(120, 26, f.dec, 18, C.a) + txt(120, 50, worked ? `${f.ans}/${f.d}` : `□/${f.d}`, 16, C.b);
   return { model: svg(160, 68, s, `${f.dec} on a hundred grid`), say,
     grownups: "Decimals: the first place after the point is tenths, the next hundredths. On a hundred grid a tenth is a column of ten squares, so 0.47 is 4 columns and 7 squares: 47 hundredths." };
