@@ -1164,7 +1164,7 @@ Merging must work in either order, and merging twice must change nothing:
 - **Tallies are kept per device** inside the record: each device's share is its total minus what the others had in the last merged record. That covers practice days, damage, floors and counts. The app keeps saving plain totals.
 - **Fact records:** `seen`/`correct` are per-device tallies. `box` and `avgMs` come from the device with the latest `lastSeen` for that fact, so the most recent practice wins.
 - **Settings** merge by an edit counter, never by the clock.
-- **The in-progress run does not sync.** It's per device, the way Sound Box doesn't sync a puzzle in progress.
+- **The in-progress run does not sync**, until it's exited. While it's being played it's per device, the way Sound Box doesn't sync a puzzle in progress. **Exit the dungeon** shares its place (the "Keep going?" snapshot, its time and the device) in one slot of the record, so another linked device can offer **Keep going?** for it. The newest exited run wins by its time; continuing a run or starting a new one, on any device, leaves a tombstone that wins over any exited run older than it (and one exactly as old), so a run is never continued twice. Closing the app mid-run stays per device. Built 2026-11-28 (`RECORD_VERSION` 7).
 - **The record format has a version (`RECORD_VERSION`).** An older app leaves a newer record alone until it updates, so it never drops fields it doesn't know.
 
 ### 15.5 Start over (cut, 2026-11-26)
