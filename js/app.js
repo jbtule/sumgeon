@@ -8,7 +8,7 @@ import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, pr
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
-import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
+import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
 import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg } from "./third.js";
@@ -42,7 +42,7 @@ import { mapLayout, pieceSvg as mapPieceSvg, farSvg, mapSprite, minimapOf, earth
 import { plushSvg, plushById, favoriteOf, heroOfPlush, PLUSH_HEART } from "./plushie.js";
 import { chestAfter, lockKey, lockOf, contents, moneyFor, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
 import { kPrices, priceOf, MANY, manyOK, howMany, mostFor, sumText, moneyText as moneyAmt, timesOK, payMany, freshShop, restock, forSale, TOKENS, valueOf, empty as emptyCounter, total as counterTotal, left as purseLeft, purseFor, putDown, takeBack, enough, canAfford } from "./shop.js";
-import { CLOTHES, SPOTS, clothesById, pieceSvg } from "./clothes.js";
+import { CLOTHES, SPOTS, clothesById, pieceSvg, outfit } from "./clothes.js";
 import { LOOT, askLine, itemName, itemWhat, itemUse, moneyLine, purseLine, ALWAYS, runSprites, SHOP, clothingName, priceLine, changeLine, manyLine, affordLine, plushName, plushFavLine } from "./lines.js";
 import { stepRows, stratumSummary, strataOrder, gridOf, gridsFor, kindsFor, needsWork, factLabel, factDetail, factState, STATE_WORDS, secs, stepLabel } from "./progress.js";
 import { chestSvg, purseSvg, walletSvg, walletMini, stallSvg, priceTag, billSvg, pieSvg } from "./chest.js";
@@ -3545,10 +3545,12 @@ function bookPage(tab) {
       : `<section class="beast unmet"><div class="beast-art silhouette">${svg(m)}</div><b>???</b><small>Not met yet</small></section>`;
   }
   beasts += "</div>";
+  // Each picture on a hero's card is a button that shows it big (heroBig): the hero, the clothes
+  // they wear and their favorite plushie.
   const heroes = HEROES.map((h) => onTeam(h.d)
-    ? `<section class="hero-card${h.d === team.captain ? " captain-card" : ""}">${heroArt(h.d)}
-        <b>${esc(h.n)}</b><small>${esc(h.cls)}</small><small>${esc(h.move)}</small>${quipsHeard(h.d)}${h.d === team.captain ? '<small class="cap-tag">Your hero</small>' : ""}${favHTML(h.d)}</section>`
-    : `<section class="hero-card unmet">${heroSvg(h, { cursed: true, cracks: cracksOf(h.d) })}<b>???</b><small>${cracksOf(h.d) ? `Curse cracked ${cracksOf(h.d)} of ${CURSE_HITS}` : "Still cursed"}</small>${favHTML(h.d)}</section>`).join("");
+    ? `<section class="hero-card${h.d === team.captain ? " captain-card" : ""}"><button type="button" class="hero-big" data-big="hero" data-d="${h.d}" aria-label="${esc(h.n)}: see big">${heroArt(h.d)}</button>
+        <b>${esc(h.n)}</b><small>${esc(h.cls)}</small><small>${esc(h.move)}</small>${quipsHeard(h.d)}${h.d === team.captain ? '<small class="cap-tag">Your hero</small>' : ""}${wornHTML(h.d)}${favHTML(h.d)}</section>`
+    : `<section class="hero-card unmet"><button type="button" class="hero-big" data-big="cursed" data-d="${h.d}" aria-label="A cursed hero: see big">${heroSvg(h, { cursed: true, cracks: cracksOf(h.d) })}</button><b>???</b><small>${cracksOf(h.d) ? `Curse cracked ${cracksOf(h.d)} of ${CURSE_HITS}` : "Still cursed"}</small>${favHTML(h.d)}</section>`).join("");
   const freed = HEROES.filter((h) => onTeam(h.d)).length, met = roster().filter((x) => seen[x.m.n]).length;
   // Three tabs (the WAI-ARIA tabs pattern, as in Settings): the monsters, the heroes and the map.
   // tab: the one to open on (it's the click event when wired straight to a button: Monsters).
@@ -3569,7 +3571,9 @@ function bookPage(tab) {
   if (on === "map") mapTab();
   // Back to the pause screen mid-run, or to the start screen. Their main button sits where Back was
   // (docked at the bottom), so a quick second tap must not press it (dockGuard).
-  $("bookBack").onclick = () => { if (G.paused) pause(); else menu(); dockGuard(); };
+  // (A tap closing a big view (heroBig) sets the guard too, so its second tap doesn't land here.)
+  $("bookBack").onclick = () => { if (docked()) return; if (G.paused) pause(); else menu(); dockGuard(); };
+  for (const b of document.querySelectorAll("#card [data-big]")) b.onclick = () => heroBig({ kind: b.dataset.big, d: Number(b.dataset.d), id: b.dataset.id }, b);
   for (const c of document.querySelectorAll("#card [data-looks]")) {
     const open = () => lookView(MON.find((x) => x.n === c.dataset.looks), c);
     c.onclick = open;
@@ -3806,8 +3810,77 @@ function lookView(m, from) {
 // silhouette and "???" until it's found (in a chest or Trollar's shop).
 function favHTML(d) {
   const p = favoriteOf(d), got = hasPlush(wardrobe, p.id);
-  return `<div class="hero-fav${got ? "" : " unfound"}"><span class="fav-art">${plushSvg(p.id, got ? { label: `${p.name}, ${HEROES[d].n}'s favorite plushie` } : { shadow: true, label: "A plushie not found yet" })}</span>`
+  return `<div class="hero-fav${got ? "" : " unfound"}"><button type="button" class="fav-art" data-big="plush" data-d="${d}" aria-label="${got ? `${esc(p.name)}, ${esc(HEROES[d].n)}'s favorite plushie: see big` : "A plushie not found yet: see big"}">${plushSvg(p.id, got ? { label: false } : { shadow: true, label: false })}</button>`
     + `<small><span class="fav-tag">Favorite plushie</span>${got ? esc(p.name) : "???"}</small></div>`;
+}
+// The clothes a rescued hero wears, small on their card, each a button that shows it big.
+function wornHTML(d) {
+  const o = outfit(dressOf(d)), on = SPOTS.map((s) => o[s]).filter(Boolean);
+  return on.length ? `<div class="hero-worn">${on.map((p) => `<button type="button" data-big="piece" data-d="${d}" data-id="${p.id}" aria-label="${esc(p.name)}: see big">${pieceSvg(p.id)}</button>`).join("")}</div>` : "";
+}
+// A hero, or their stuff, big (Monsters & Heroes → Heroes): over the book, like a monster's looks
+// (lookView). what: { kind: "hero" | "cursed" | "piece" | "plush", d, id }. The hero in their
+// outfit and chalk color with their name said, and their stuff under them (each opens big in its
+// place); a cursed hero cursed, with how to free them; a piece with its name said; the favorite
+// plushie squishing and squeaking (squeezePlush), or its silhouette. A tap anywhere (but on their
+// stuff or the plushie), Done or Escape closes it, back to the same place in the book; the tap
+// that closes it sets the dock guard, so a quick second one can't press Back underneath.
+function heroBig(what, from) {
+  const v = document.createElement("div");
+  const at = $("ov").scrollTop; // back to the same place in the book after
+  v.className = "lookview bigview"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true");
+  const draw = (w) => {
+    const h = HEROES[w.d], fav = favoriteOf(w.d), got = hasPlush(wardrobe, fav.id);
+    let art, title, sub = "", more = "", label;
+    if (w.kind === "hero") {
+      const o = outfit(dressOf(w.d)), stuff = SPOTS.map((s) => o[s]).filter(Boolean)
+        .map((p) => `<button type="button" class="bv-thing" data-go="piece" data-id="${p.id}" aria-label="${esc(p.name)}: see big">${pieceSvg(p.id)}</button>`);
+      stuff.push(`<button type="button" class="bv-thing${got ? "" : " unfound"}" data-go="plush" aria-label="${got ? esc(fav.name) : "A plushie not found yet"}: see big">${plushSvg(fav.id, got ? { label: false } : { shadow: true, label: false })}</button>`);
+      art = heroSvg(h, { color: w.d === team.captain ? team.color : null, wear: dressOf(w.d) });
+      title = h.n; label = h.n; sub = `Power hits on ${w.d}s`;
+      more = `<small>${esc(h.cls)}</small><div class="bv-stuff">${stuff.join("")}</div>`;
+      say("m", heroName(h), true);
+    } else if (w.kind === "cursed") {
+      const c = cracksOf(w.d);
+      art = heroSvg(h, { cursed: true, cracks: c }); title = "???"; label = "A cursed hero";
+      sub = c ? `Curse cracked ${c} of ${CURSE_HITS}` : "Still cursed";
+      more = `<small class="bv-hint">Beat the curse on a rescue floor to set this hero free!</small>`;
+    } else if (w.kind === "piece" && clothesById[w.id]) {
+      const p = clothesById[w.id];
+      art = pieceSvg(p.id); title = p.name; label = p.name; sub = `${h.n} wears it`;
+      say("p", clothingName(p.id), true);
+    } else {
+      art = `<span class="bv-plush">${plushSvg(fav.id, got ? { label: fav.name } : { shadow: true, label: "A plushie not found yet" })}</span>`;
+      title = got ? fav.name : "???"; label = got ? fav.name : "A plushie not found yet";
+      sub = got ? `${h.n}'s favorite plushie` : "Not found yet";
+      if (got) say("p", plushName(fav.id), true);
+    }
+    const toy = w.kind === "plush" && got;
+    v.setAttribute("aria-label", label);
+    v.innerHTML = `<div class="lv-box bv-box"><div class="bv-art${w.kind === "cursed" ? " cursed" : ""}${w.kind === "plush" && !got ? " unfound" : ""}">${toy ? `<button type="button" class="bv-toy" aria-label="Squeeze ${esc(fav.name)}">${art}</button>` : art}</div>
+      <b>${esc(title)}</b><small class="bv-sub">${esc(sub)}</small>${more}
+      <div class="btns"><button type="button" class="big bv-done">Done</button></div></div>`;
+    if (toy) {
+      const squish = () => squeezePlush(v.querySelector(".bv-plush"));
+      v.querySelector(".bv-toy").onclick = squish;
+      setTimeout(() => { if (v.isConnected) squish(); }, reduced() ? 0 : 220); // once the zoom is in
+    }
+    for (const b of v.querySelectorAll("[data-go]")) b.onclick = () => draw({ kind: b.dataset.go, d: w.d, id: b.dataset.id });
+    v.querySelector(".bv-done").focus({ preventScroll: true });
+  };
+  const close = () => {
+    document.removeEventListener("keydown", keys, true); v.remove(); dockGuard(); $("ov").scrollTop = at;
+    if (from && from.isConnected) from.focus({ preventScroll: true });
+  };
+  const keys = (e) => {
+    if (!v.isConnected) return document.removeEventListener("keydown", keys, true);
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+  };
+  // A tap anywhere closes it, but on the hero's stuff (opens it) or the plushie (squeezes it).
+  v.onclick = (e) => { e.stopPropagation(); if (!e.target.closest("[data-go], .bv-toy")) close(); };
+  document.addEventListener("keydown", keys, true);
+  $("card").appendChild(v);
+  draw(what);
 }
 // A hero's quips heard in Hero Moments (moments.js), "Quips: 1 of 3", gold when all are.
 function quipsHeard(d) {

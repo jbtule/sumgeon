@@ -367,6 +367,35 @@ h1 b{color:var(--coral);font-weight:400}
 .hero-fav small{display:grid;line-height:1.2}.hero-fav small:not(.x){color:var(--ink,#f3efe4);font-weight:800}
 .hero-fav .fav-tag{color:var(--muted);font-weight:600;font-size:11px}
 .hero-fav.unfound small{color:var(--muted)}
+/* Each picture on a hero's card is a button that shows it big (app.js heroBig): the hero, the
+   clothes they wear (.hero-worn) and the favorite plushie. */
+.hero-card button.hero-big,.hero-fav .fav-art,.hero-worn button{padding:0;border:0;background:none;color:inherit;cursor:pointer;border-radius:12px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.hero-card button.hero-big{padding:2px 6px}
+.hero-card button.hero-big:active,.hero-fav .fav-art:active,.hero-worn button:active{background:#ffc93c22}
+.hero-card button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.hero-worn{display:flex;gap:4px;justify-content:center;margin-top:2px}
+.hero-worn button{width:34px;height:34px;background:radial-gradient(circle,rgba(243,239,228,.18) 0 58%,transparent 60%),var(--panel);border:1px solid var(--line);border-radius:10px}
+.hero-card .hero-worn svg{width:26px;height:26px;display:block}
+/* The big view itself: one thing, big, over the book (a .lookview, without the strip). */
+.bigview{overscroll-behavior:contain;touch-action:manipulation;cursor:pointer}
+.bv-box{width:min(420px,100%);grid-template-rows:none;justify-items:center;align-content:center;gap:4px;padding:16px 16px 14px;text-align:center;overflow:auto;animation:bvIn .22s cubic-bezier(.2,1.3,.4,1)}
+@keyframes bvIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+.bv-art{width:min(62vw,240px,36dvh);aspect-ratio:1;display:grid;place-items:center}
+.bv-art>svg,.bv-art .bv-toy,.bv-plush,.bv-plush svg{width:100%;height:100%;display:block;overflow:visible}
+.bv-toy{padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bv-plush{position:relative}
+.bv-plush.squeak svg{animation:plushSquish .42s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 92%}
+.bv-plush .plush-heart{width:44px;height:40px;left:calc(50% - 22px + var(--x,0px))}
+.bv-box>b{font:400 clamp(20px,6vw,26px)/1.15 Bungee,sans-serif;color:var(--gold);text-wrap:balance}
+.bv-box small{color:var(--muted);font-weight:800;font-size:14px}
+.bv-box .bv-sub{color:var(--ink,#f3efe4);font-size:15px}
+.bv-box .bv-hint{max-width:28ch;line-height:1.3}
+.bv-stuff{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.bv-thing{width:56px;height:56px;padding:4px;border-radius:14px;border:2px solid var(--line);background:radial-gradient(circle,rgba(243,239,228,.18) 0 58%,transparent 60%),var(--dark);cursor:pointer;display:grid;place-items:center}
+.bv-thing svg{width:44px;height:44px;display:block;overflow:visible}
+.bv-thing:active{border-color:var(--gold)}
+#card .bv-box .btns{position:static;width:100%;margin:10px 0 0;padding:0;background:none;box-shadow:none;border:0}
+@media(prefers-reduced-motion:reduce){.bv-box{animation:none}.bv-plush.squeak svg{animation:none}}
 /* The worked example after a miss, as a card over the game */
 .worked{display:grid;justify-items:center;gap:10px;text-align:center}
 .worked h2{color:var(--coral)}
