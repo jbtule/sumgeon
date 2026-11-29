@@ -3578,80 +3578,107 @@ function mapTab() {
     // The earth between the surface and the Cellar (map.js earthSvg), with its own far soil.
     + `<div class="map-body" id="mapBody"><div class="map-top">${surface}</div><div class="map-strata" id="mapStrata"><section class="map-stratum earth" data-layer="earth"><div class="map-far" aria-hidden="true">${earthFarSvg()}</div><div class="map-piece earth" style="aspect-ratio:${MAP_W}/${EARTH_H}">${earthSvg()}</div></section>${near}</div></div>`
     + `<div class="map-bubble" id="mapBubble" role="status" hidden></div>`;
-  // Parallax: as the page scrolls past a stratum, its far layer is pushed down by (1 − PARALLAX)
-  // of the scroll, so it moves at PARALLAX of the speed (it's PARALLAX as tall, and a screen more:
-  // map.js FAR_EXTRA). Only the strata on screen move; one transform each a frame
-  // (requestAnimationFrame), from a passive listener. None with reduced motion: the layers move
-  // together.
-  const ov = $("ov"), strataEl = $("mapStrata"), secs = [...strataEl.querySelectorAll(".map-stratum")].map((el) => ({ el, far: el.querySelector(".map-far") }));
-  let frame = 0;
+  // Parallax and the minimap, kept tiny for a phone: every offset and height is measured once
+  // (measure: on opening, on a resize, when the tab comes back), and each scroll frame only reads
+  // the scroller's scrollTop and writes transforms: one requestAnimationFrame per scroll, from a
+  // passive listener, with no layout reads. Each stratum's far layer is pushed down by
+  // (1 − PARALLAX) of the scroll past it, so it moves at PARALLAX of the speed (it's PARALLAX as
+  // tall, and a screen more: map.js FAR_EXTRA); only the strata on screen move. None with reduced
+  // motion: the layers move together.
+  const ov = $("ov"), strataEl = $("mapStrata"), secs = [...strataEl.querySelectorAll(".map-stratum")].map((el) => ({ el, far: el.querySelector(".map-far"), top: 0, h: 0 }));
+  // The minimap: as tall as the map's part of the screen (above the docked buttons); its bands and
+  // marks placed in % of the whole map (the surface, then the earth and strata, map.js units scaled
+  // to the page); its box, the part on screen, moved by a transform. A tap jumps there with an
+  // eased glide (none with reduced motion); a drag follows the finger, one scroll a frame; the
+  // arrow keys, Page Up/Down, Home and End move it too.
+  const mini = $("mapMini"), view = $("mapMiniView"), body = $("mapBody"), btns = $("card").querySelector(".btns");
+  const M = { visH: 1, bodyTop: 0, total: 1, miniH: 1, viewH: 1, now: -1 };
+  const measure = () => {
+    if (!strataEl.offsetParent) return false;
+    const o = ov.getBoundingClientRect(), b = btns ? btns.getBoundingClientRect() : null, st = ov.scrollTop;
+    M.visH = Math.max(1, (b && b.top < o.bottom && b.top > o.top ? b.top : o.bottom) - o.top);
+    M.bodyTop = st + body.getBoundingClientRect().top - o.top;
+    M.total = body.offsetHeight || 1;
+    for (const x of secs) { x.top = st + x.el.getBoundingClientRect().top - o.top; x.h = x.el.offsetHeight; }
+    M.miniH = Math.max(60, Math.round(M.visH - 18));
+    mini.style.height = M.miniH + "px";
+    M.viewH = Math.max(8, Math.round(M.visH / M.total * M.miniH));
+    view.style.height = M.viewH + "px";
+    const top = body.querySelector(".map-top").offsetHeight, unit = strataEl.offsetHeight / (mm.h || 1);
+    const pc = (v) => (v / M.total * 100).toFixed(3) + "%";
+    mini.querySelector(".mm-band.surface").style.cssText = `top:0;height:${pc(top)}`;
+    mini.querySelectorAll(".mm-band[data-y]").forEach((x) => { x.style.top = pc(top + Number(x.dataset.y) * unit); x.style.height = pc(Number(x.dataset.h) * unit); });
+    mini.querySelectorAll(".mm-mark").forEach((x) => { x.style.top = pc(top + Number(x.dataset.y) * unit); });
+    return true;
+  };
+  let frame = 0, measured = false;
   const parallax = () => {
     frame = 0;
-    if (!strataEl.isConnected) { ov.removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); return; }
-    if (!strataEl.offsetParent) return;
-    miniUpdate();
+    if (!strataEl.isConnected) { ov.removeEventListener("scroll", onScroll); ov.removeEventListener("touchstart", userScroll); ov.removeEventListener("wheel", userScroll); removeEventListener("resize", onResize); return; }
+    if (!measured) measured = measure();
+    if (!measured) return;
+    const st = ov.scrollTop, seen = Math.max(0, Math.min(M.total - M.visH, st - M.bodyTop));
+    view.style.transform = `translate3d(0,${(seen / M.total * M.miniH).toFixed(1)}px,0)`;
+    const pct = Math.round(seen / Math.max(1, M.total - M.visH) * 100);
+    if (pct !== M.now) { M.now = pct; mini.setAttribute("aria-valuenow", String(pct)); }
     if (reduced()) return;
-    const top = ov.getBoundingClientRect().top, vh = ov.clientHeight;
     for (const x of secs) {
-      const r = x.el.getBoundingClientRect(), s = top - r.top;
-      if (s < -vh || s > r.height) continue; // off screen
+      const s = st - x.top;
+      if (s < -M.visH - 200 || s > x.h) continue; // off screen
       x.far.style.transform = `translate3d(0,${Math.round(s * (1 - PARALLAX))}px,0)`;
     }
   };
   const onScroll = () => { if (!frame) frame = requestAnimationFrame(parallax); };
+  const onResize = () => { measured = false; onScroll(); };
   ov.addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll, { passive: true });
-  // The minimap: its height is the map's part of the screen (above the docked buttons); its bands
-  // and marks are placed in % of the whole map (the surface, then the strata, map.js units scaled
-  // to the page); its box shows the part on screen. A tap or drag jumps there (smoothly for a tap,
-  // unless reduced motion); the arrow keys, Page Up/Down, Home and End move it too.
-  const mini = $("mapMini"), view = $("mapMiniView"), body = $("mapBody"), btns = $("card").querySelector(".btns");
-  const visible = () => {
-    const o = ov.getBoundingClientRect(), b = btns ? btns.getBoundingClientRect() : null;
-    return { top: o.top, bottom: b && b.top < o.bottom && b.top > o.top ? b.top : o.bottom };
+  addEventListener("resize", onResize, { passive: true });
+  // Scrolling to a place: a glide (ease in and out, about 0.45 s, one scrollTop a frame), or at
+  // once. Any touch or wheel on the page stops a glide.
+  let glide = 0;
+  const stopGlide = () => { if (glide) cancelAnimationFrame(glide); glide = 0; };
+  const glideTo = (to, smooth) => {
+    stopGlide();
+    to = Math.max(0, Math.round(to));
+    if (!smooth || reduced()) { ov.scrollTop = to; return; }
+    const from = ov.scrollTop, t0 = performance.now(), dur = Math.min(650, 300 + Math.abs(to - from) / 40);
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      ov.scrollTop = from + (to - from) * e;
+      glide = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glide = requestAnimationFrame(step);
   };
-  let placed = 0;
-  const placeMarks = () => {
-    const total = body.offsetHeight, top = $("mapBody").querySelector(".map-top").offsetHeight, unit = strataEl.offsetHeight / (mm.h || 1);
-    if (!total || placed === total) return;
-    placed = total;
-    const at = (y) => ((top + y * unit) / total * 100).toFixed(3) + "%";
-    mini.querySelector(".mm-band.surface").style.cssText = `top:0;height:${(top / total * 100).toFixed(3)}%`;
-    mini.querySelectorAll(".mm-band[data-y]").forEach((b) => { b.style.top = at(Number(b.dataset.y)); b.style.height = ((Number(b.dataset.h) * unit) / total * 100).toFixed(3) + "%"; });
-    mini.querySelectorAll(".mm-mark").forEach((m) => { m.style.top = at(Number(m.dataset.y)); });
-  };
-  function miniUpdate() {
-    placeMarks();
-    const v = visible(), dock = mini.parentElement.getBoundingClientRect(), r = body.getBoundingClientRect(), total = r.height || 1;
-    const from = Math.max(v.top, dock.top) + 8;
-    mini.style.height = Math.max(60, Math.round(v.bottom - from - 10)) + "px";
-    const seen = Math.max(0, Math.min(total, v.top - r.top)), shown = Math.min(total, v.bottom - Math.max(v.top, r.top));
-    view.style.top = (seen / total * 100).toFixed(2) + "%";
-    view.style.height = Math.max(3, shown / total * 100).toFixed(2) + "%";
-    mini.setAttribute("aria-valuenow", String(Math.round(seen / Math.max(1, total - (v.bottom - v.top)) * 100)));
-  }
-  // Scroll so the part at fraction f of the map is in the middle of the screen.
-  const jump = (f, smooth) => {
-    const v = visible(), r = body.getBoundingClientRect(), o = ov.getBoundingClientRect();
-    const target = ov.scrollTop + (r.top - o.top) + f * r.height - (v.bottom - v.top) / 2;
-    ov.scrollTo({ top: Math.max(0, target), behavior: smooth && !reduced() ? "smooth" : "auto" });
-  };
-  const fracAt = (e) => { const m = mini.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientY - m.top) / (m.height || 1))); };
-  let dragging = false;
-  mini.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); dragging = true; try { mini.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } jump(fracAt(e), true); });
-  mini.addEventListener("pointermove", (e) => { if (dragging) jump(fracAt(e), false); });
-  const stop = () => { dragging = false; };
+  const userScroll = (e) => { if (!mini.contains(e.target)) stopGlide(); }; // not the minimap's own tap
+  ov.addEventListener("touchstart", userScroll, { passive: true });
+  ov.addEventListener("wheel", userScroll, { passive: true });
+  // The scroll that puts fraction f of the map in the middle of the screen.
+  const targetOf = (f) => M.bodyTop + f * M.total - M.visH / 2;
+  let miniBox = null, dragAt = null, dragFrame = 0;
+  const fracAt = (e) => Math.max(0, Math.min(1, (e.clientY - miniBox.top) / (miniBox.height || 1)));
+  mini.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!measured) measured = measure();
+    miniBox = mini.getBoundingClientRect();
+    try { mini.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
+    glideTo(targetOf(fracAt(e)), true);
+  });
+  mini.addEventListener("pointermove", (e) => {
+    if (!miniBox) return;
+    dragAt = fracAt(e);
+    if (!dragFrame) dragFrame = requestAnimationFrame(() => { dragFrame = 0; if (dragAt != null) { stopGlide(); ov.scrollTop = Math.max(0, targetOf(dragAt)); } });
+  });
+  const stop = () => { miniBox = null; dragAt = null; };
   mini.addEventListener("pointerup", stop); mini.addEventListener("pointercancel", stop);
   mini.addEventListener("click", (e) => e.stopPropagation());
   mini.onkeydown = (e) => {
-    const v = visible(), page = v.bottom - v.top, by = { ArrowDown: page * 0.25, ArrowUp: -page * 0.25, PageDown: page * 0.9, PageUp: -page * 0.9 }[e.key];
-    if (by != null) ov.scrollBy({ top: by, behavior: reduced() ? "auto" : "smooth" });
-    else if (e.key === "Home") jump(0, true);
-    else if (e.key === "End") jump(1, true);
+    const page = M.visH, by = { ArrowDown: page * 0.25, ArrowUp: -page * 0.25, PageDown: page * 0.9, PageUp: -page * 0.9 }[e.key];
+    if (by != null) glideTo(ov.scrollTop + by, true);
+    else if (e.key === "Home") glideTo(0, true);
+    else if (e.key === "End") glideTo(targetOf(1), true);
     else return;
     e.preventDefault(); e.stopPropagation();
   };
-  box.mapUpdate = () => { placed = 0; parallax(); };
+  box.mapUpdate = () => { measured = false; parallax(); };
   const bubble = $("mapBubble");
   let from = null;
   const close = () => { bubble.hidden = true; from = null; };
@@ -3670,7 +3697,7 @@ function mapTab() {
   parallax();
 }
 // The minimap's gutter down the map's right edge (styles.css .strata-map padding).
-const MINI_GUTTER = 24;
+const MINI_GUTTER = 20;
 // A monster's looks, big, one at a time (a tap on its card in the book): a strip that swipes with
 // scroll-snap (iOS Safari's own paging), dots under it, and ← and → for a mouse or keyboard (and
 // the arrow keys). Each look: its art, its name and "Found", or a silhouette and "???" until it's

@@ -23,7 +23,11 @@ const range = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); 
 
 // Sizes, in the picture's units: every piece is W wide (the SVG scales to the page's width).
 export const W = 360;
-export const LEVEL_H = 150, PORTAL_H = 200, FOLD_H = 70, LEGEND_H = 170, ROCK_H = 84;
+export const LEVEL_H = 150, PORTAL_H = 236, FOLD_H = 70, LEGEND_H = 170, ROCK_H = 84;
+// A portal: its header (the stratum's name sign) at the top, HEADER_BOTTOM tall, then the place's
+// wall from HEAD_H, and the portal's opening from PORTAL_TOP, its keystone and Σ above that, with
+// room so the header never covers them (portalGeom, tested).
+export const HEADER_BOTTOM = 52, HEAD_H = 66, PORTAL_TOP = 100;
 const TOWER_TOP_H = 112; // the Tower's crenellated top, hanging under its Legend door
 const FLOOR_Y = 118; // where a level's floor slab starts
 export const FLOORS = 6, RESCUE_FLOOR = 3; // a depth's floors (wings.js runFloors): 5 and the boss
@@ -280,6 +284,9 @@ const crystal = (x, y, s, c, down) => { const k = down ? -1 : 1; return ink(`<pa
 const lamp = (x, y) => `<path d="M${x} ${y - 10} V${y}" stroke="${DK}" stroke-width="2"/>` + ink(`<rect x="${x - 5}" y="${y}" width="10" height="13" rx="3"/>`, "#ffc93c", 1.2) + `<circle cx="${x}" cy="${y + 7}" r="16" fill="#ffc93c" opacity=".14"/>`;
 const anvil = (x, y) => ink(`<path d="M${x - 24} ${y - 24} H${x + 16} Q${x + 27} ${y - 24} ${x + 31} ${y - 18} H${x + 11} V${y - 13} H${x + 5} L${x + 11} ${y - 4} H${x + 15} V${y} H${x - 15} V${y - 4} H${x - 11} L${x - 5} ${y - 13} H${x - 11} V${y - 17} Q${x - 20} ${y - 19} ${x - 24} ${y - 24}Z"/>`, "#5b6266");
 const chain = (x, y0, y1) => { let s = ""; for (let y = y0, k = 0; y < y1; y += 10, k++) s += `<ellipse cx="${x}" cy="${y + 5}" rx="${k % 2 ? 1.8 : 3.6}" ry="5.5" fill="none" stroke="#8a8f94" stroke-width="2.2"/>`; return s; };
+// A padlock in shadow (the locked Legend door): muted, its keyhole faintly glowing.
+const mutedLock = (x, y) => `<path d="M${x - 7} ${y} V${y - 7} A7 7 0 0 1 ${x + 7} ${y - 7} V${y}" fill="none" stroke="#3a4044" stroke-width="2.6"/>`
+  + `<rect x="${x - 11}" y="${y - 1}" width="22" height="17" rx="3" fill="#4a3f26" stroke="${DK}" stroke-width="1.5"/><circle cx="${x}" cy="${y + 6}" r="2.4" fill="#ffb347" opacity=".55"/>`;
 const padlock = (x, y, s = 1) => stroke(`<path d="M${x - 9 * s} ${y} V${y - 9 * s} A${9 * s} ${9 * s} 0 0 1 ${x + 9 * s} ${y - 9 * s} V${y}"/>`, "#b9c4c7", 3 * s)
   + ink(`<rect x="${x - 14 * s}" y="${y - 2 * s}" width="${28 * s}" height="${22 * s}" rx="${4 * s}"/>`, "#ffc93c", 2) + `<circle cx="${x}" cy="${y + 8 * s}" r="${3 * s}" fill="${DK}"/>`;
 const cage = (x, y) => ink(`<rect x="${x - 7}" y="${y - 14}" width="14" height="14" rx="2"/>`, "#3d2a4f", 1.2, false)
@@ -296,6 +303,9 @@ const LOOK = {
   forge: { frame: "#4f4542", lit: "#ffc070", inside: "#1e0f0b", slab: "#3b3634", slab2: "#55504c" }
 };
 const ROOM = { done: null, here: "#ff5a4e", dark: "#1a2226" };
+// How lit an unexplored depth's number is, from its level's darkness (0.22 just below the deepest,
+// up to 0.62): low contrast, fading with the floors.
+export const numberGlow = (dark) => r1(Math.max(0.2, Math.min(0.5, 0.62 - dark * 0.7)));
 
 // A door or window shape, its middle at x, top at y: arched on top (most), arched at the bottom
 // (the Tower's, upside down), square (a mine's timber frame).
@@ -336,8 +346,10 @@ function levelSvg(S, lv, art) {
   s += floorMarks(S, lv);
   s += figures(S, lv, art);
   if (lv.dark) s += `<g fill="#03060a" opacity="${r1(lv.dark)}"${flip}>${tower ? towerBody(lv) : over + `<rect y="${FLOOR_Y}" width="${W}" height="${LEVEL_H - FLOOR_Y}"/>`}</g>`;
-  const nx = mx(lv, dx), num = lv.state === "done" ? DK : lv.state === "here" ? "#fff" : "#f3efe48a";
-  s += text(nx, dy + (lv.state !== "dark" && lv.stars ? dh * 0.5 : dh * 0.58), String(lv.n), lv.n >= 100 ? 15 : 20, num);
+  // An unexplored depth's number is faintly lit: a dim warm grey near the dark, dimmer going down
+  // with its floors (numberGlow).
+  const nx = mx(lv, dx), num = lv.state === "done" ? DK : lv.state === "here" ? "#fff" : "#a89c88";
+  s += text(nx, dy + (lv.state !== "dark" && lv.stars ? dh * 0.5 : dh * 0.58), String(lv.n), lv.n >= 100 ? 15 : 20, num, lv.state === "dark" ? `opacity="${numberGlow(lv.dark)}"` : "");
   if (lv.state !== "dark" && lv.stars) s += text(nx, dy + dh * 0.5 + 16, `★${lv.stars}`, 11, lv.state === "here" ? "#fff" : "#8a5a14");
   return s;
 }
@@ -494,19 +506,19 @@ function towerSlice(lv) {
 // its base, the Forge's furnace door. Open and lit when the stratum is open; sealed with a padlock
 // when it isn't.
 function portalSvg(S, P) {
-  const id = S.id, open = P.open, x = W / 2, top = 64, h = 120, w = 92;
+  const id = S.id, open = P.open, x = W / 2, top = PORTAL_TOP, h = 120, w = 92;
   let s = "";
   // The threshold: the place's own wall, where the portal is set.
   const wallFill = { cellar: "#4a2a1d", hall: "#2a3346", mines: "#1b1e3c", tower: "#2c3a40", forge: "#241c19" }[id];
   if (id === "tower") {
     // The tower's base holds up the ceiling: a wide plinth, the gate in it.
-    s += ink(`<path d="M30 54 H330 L298 ${PORTAL_H} H62Z"/>`, "#6f7c7f", 2.5, false) + `<path d="M30 54 H330 L298 ${PORTAL_H} H62Z" fill="url(#mblocks)"/>`;
-    s += ink(`<rect x="22" y="48" width="316" height="14" rx="2"/>`, "#8c999b", 2);
+    s += ink(`<path d="M30 ${HEAD_H} H330 L298 ${PORTAL_H} H62Z"/>`, "#6f7c7f", 2.5, false) + `<path d="M30 ${HEAD_H} H330 L298 ${PORTAL_H} H62Z" fill="url(#mblocks)"/>`;
+    s += ink(`<rect x="22" y="${HEAD_H - 6}" width="316" height="14" rx="2"/>`, "#8c999b", 2);
   } else {
-    s += `<rect x="0" y="54" width="${W}" height="${PORTAL_H - 54}" fill="${wallFill}" opacity=".9"/>`;
-    if (id === "cellar") s += `<rect x="0" y="54" width="${W}" height="${PORTAL_H - 54}" fill="url(#mbricks)" opacity=".8"/>`;
-    if (id === "hall") s += `<rect x="0" y="54" width="${W}" height="${PORTAL_H - 54}" fill="url(#mmarble)" opacity=".6"/>`;
-    s += `<path d="M0 55 H${W}" stroke="${DK}" stroke-width="4"/>`;
+    s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="${wallFill}" opacity=".9"/>`;
+    if (id === "cellar") s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="url(#mbricks)" opacity=".8"/>`;
+    if (id === "hall") s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="url(#mmarble)" opacity=".6"/>`;
+    s += `<path d="M0 ${HEAD_H + 1} H${W}" stroke="${DK}" stroke-width="4"/>`;
   }
   const glow = open ? `<ellipse cx="${x}" cy="${top + h * 0.6}" rx="${w}" ry="${h * 0.6}" fill="url(#mgold)" opacity=".7"/>` : "";
   s += glow;
@@ -516,7 +528,7 @@ function portalSvg(S, P) {
     // The wooden door, swung open (a narrow leaf at the side), or shut and padlocked.
     s += open ? ink(`<path d="M${x + w / 2 - 4} ${top + 30} L${x + w / 2 + 18} ${top + 22} V${top + h - 2} L${x + w / 2 - 4} ${top + h}Z"/>`, "#8b5a33", 1.5)
       : ink(`<path d="M${x - w / 2 + 4} ${top + h} V${top + w / 2} A${w / 2 - 4} ${w / 2 - 4} 0 0 1 ${x + w / 2 - 4} ${top + w / 2} V${top + h}Z"/>`, "#7a4a2a", 1.5) + `<path d="M${x - 24} ${top + 20} V${top + h} M${x} ${top + 6} V${top + h} M${x + 24} ${top + 20} V${top + h}" stroke="${DK}" stroke-width="2"/>`;
-    s += barrel(52, PORTAL_H - 4) + barrel(78, PORTAL_H - 4) + crate(300, PORTAL_H - 4, 30) + cobweb(4, 58, 30, false);
+    s += barrel(52, PORTAL_H - 4) + barrel(78, PORTAL_H - 4) + crate(300, PORTAL_H - 4, 30) + cobweb(4, HEAD_H + 4, 30, false);
   } else if (id === "hall") {
     s += column(x - w / 2 - 20, top - 6, top + h, 16) + column(x + w / 2 + 20, top - 6, top + h, 16);
     s += ink(`<path d="M${x - w / 2 - 38} ${top - 4} L${x} ${top - 18} L${x + w / 2 + 38} ${top - 4}Z"/>`, "#eef1f8");
@@ -535,7 +547,7 @@ function portalSvg(S, P) {
     // The Forge: a round-topped furnace door, its grille glowing.
     s += ink(arch(x, top - 8, w + 24, h + 8), "#4f4542") + ink(opening, open ? "#ff9a3c" : "#2a2220", 1.5, false);
     s += `<path d="M${x - 28} ${top + 36} V${top + h} M${x - 9} ${top + 26} V${top + h} M${x + 9} ${top + 26} V${top + h} M${x + 28} ${top + 36} V${top + h}" stroke="#2a2220" stroke-width="5"/>`;
-    s += anvil(58, PORTAL_H - 4) + chain(300, 56, 130) + chain(326, 56, 110);
+    s += anvil(58, PORTAL_H - 4) + chain(300, HEAD_H + 2, HEAD_H + 76) + chain(326, HEAD_H + 2, HEAD_H + 56);
   }
   if (!open) s += padlock(x, top + h * 0.55, 1.3);
   s += keystone(id, x, top, open);
@@ -550,14 +562,21 @@ export const sigma = (x, y, s, color) => {
 // Each portal's keystone, in its stratum's material, with its Σ: the Cellar's carved wood, the
 // Hall's marble, a timber plaque on the Mines' beam, an iron boss on the Tower's gate, a glowing
 // plate on the Forge's furnace.
+// Where a portal's keystone and its Σ sit (y offsets from PORTAL_TOP; the Σ: its middle and size).
+const KEY = { mines: { key: [-17, 5], sig: [-6, 1.05] }, tower: { key: [-17, 13], sig: [-2, 1.15] }, other: { key: [-18, 8], sig: [-5, 1.2] } };
+// A portal's boxes, top to bottom (units): the header, the keystone, the Σ. Tested never to overlap.
+export function portalGeom(id) {
+  const k = KEY[id] || KEY.other, top = PORTAL_TOP, half = 7 * k.sig[1] + 1.3 * k.sig[1];
+  return { header: [0, HEADER_BOTTOM], keystone: [top + k.key[0], top + k.key[1]], sigma: [top + k.sig[0] - half, top + k.sig[0] + half] };
+}
 function keystone(id, x, top, open) {
-  const lit = open ? (id === "forge" ? "#ffb347" : "#ffd23f") : "#6b6355";
+  const lit = open ? (id === "forge" ? "#ffb347" : "#ffd23f") : "#6b6355", k = KEY[id] || KEY.other, sy = top + k.sig[0];
   const glow = open ? `<circle cx="${x}" cy="${top - 4}" r="18" fill="url(#mgold)" opacity=".6"/>` : "";
-  if (id === "mines") return glow + ink(`<rect x="${x - 13}" y="${top - 17}" width="26" height="22" rx="2"/>`, "#8a5a2b", 1.8) + sigma(x, top - 6, 1.05, lit);
-  if (id === "tower") return glow + ink(`<circle cx="${x}" cy="${top - 2}" r="15"/>`, "#3a3f44", 2) + `<circle cx="${x}" cy="${top - 2}" r="11" fill="none" stroke="#5a6166" stroke-width="1.5"/>` + sigma(x, top - 2, 1.15, lit);
-  const block = `<path d="M${x - 14} ${top - 18} H${x + 14} L${x + 10} ${top + 8} H${x - 10}Z"/>`;
+  if (id === "mines") return glow + ink(`<rect x="${x - 13}" y="${top + k.key[0]}" width="26" height="${k.key[1] - k.key[0]}" rx="2"/>`, "#8a5a2b", 1.8) + sigma(x, sy, k.sig[1], lit);
+  if (id === "tower") return glow + ink(`<circle cx="${x}" cy="${top - 2}" r="15"/>`, "#3a3f44", 2) + `<circle cx="${x}" cy="${top - 2}" r="11" fill="none" stroke="#5a6166" stroke-width="1.5"/>` + sigma(x, sy, k.sig[1], lit);
+  const block = `<path d="M${x - 14} ${top + k.key[0]} H${x + 14} L${x + 10} ${top + k.key[1]} H${x - 10}Z"/>`;
   const fill = { cellar: "#7a4a2a", hall: "#eef1f8", forge: "#3b3634" }[id];
-  return glow + ink(block, fill, 1.8) + sigma(x, top - 5, 1.2, lit);
+  return glow + ink(block, fill, 1.8) + sigma(x, sy, k.sig[1], lit);
 }
 // Each stratum's header: its name on a sign in its own style (the Cellar's wooden sign, the Hall's
 // marble frieze, the Mines' timber beam, the Tower's iron-banded banner, the Forge's riveted
@@ -657,11 +676,17 @@ function legendSvg(S, P, art) {
   } else {
     s += `<rect x="0" y="0" width="${W}" height="${LEGEND_H}" fill="#05090b" opacity=".35"/>`;
   }
-  s += `<ellipse cx="${x}" cy="${y + h / 2}" rx="${w + 10}" ry="${h * 0.8}" fill="url(#mgold)"${g.state === "locked" ? ' opacity=".22"' : ""}/>`;
-  s += ink(arch(x, y, w, h, tower), g.state === "locked" ? "#7a6a3e" : "#c8901c", 2.5);
   const inner = arch(x, y + 9, w - 18, h - 9, tower);
-  if (g.state === "locked") s += ink(inner, "#33363a", 1.5, false) + `<g fill="url(#mglow)">${inner}</g>` + padlock(x, y + h * 0.5, 0.9);
-  else if (g.state === "beaten") s += ink(inner, "#ffd23f", 1.5) + text(x, y + h * 0.64, "🌟", 24, "#fff") + use(`map-legend-${S.id}`, x + w / 2 + 34, y + h, 60);
+  if (g.state === "locked") {
+    // Locked: it emerges from the dark. Stone and frame in shadow, a faint warm rim on the arch, a
+    // dim glow at a muted padlock: something is down there.
+    s += ink(arch(x, y, w, h, tower), "#1c2023", 2.5, false) + `<g fill="none" stroke="#c8901c" stroke-width="1.5" opacity=".35">${arch(x, y + 1.5, w - 3, h - 1.5, tower)}</g>`;
+    s += ink(inner, "#121518", 1.5, false) + `<circle cx="${x}" cy="${y + h * 0.55}" r="16" fill="url(#mgold)" opacity=".28"/>` + mutedLock(x, y + h * 0.5);
+    return s;
+  }
+  s += `<ellipse cx="${x}" cy="${y + h / 2}" rx="${w + 10}" ry="${h * 0.8}" fill="url(#mgold)"/>`;
+  s += ink(arch(x, y, w, h, tower), "#c8901c", 2.5);
+  if (g.state === "beaten") s += ink(inner, "#ffd23f", 1.5) + text(x, y + h * 0.64, "🌟", 24, "#fff") + use(`map-legend-${S.id}`, x + w / 2 + 34, y + h, 60);
   else s += ink(inner, "#fff2b8", 1.5, false) + text(x, y + h * 0.66, "?", 26, "#c8901c");
   return s;
 }

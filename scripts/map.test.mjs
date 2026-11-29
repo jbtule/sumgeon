@@ -1,6 +1,6 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
-import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
+import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, HEADER_BOTTOM, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
   W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
 import { WINGS, legendFacts } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
@@ -253,6 +253,36 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(!/#f3efe4"><rect x="66"/.test(s), "no cream pill");
     if (!S.open) assert.match(s, /class="map-header" opacity/);
   }
+}
+
+// A header never covers its portal's keystone or Σ, in any stratum (the SVG scales evenly, so in
+// units holds at every size), and the Σ drawn is where portalGeom says.
+{
+  for (const S of L) {
+    const g = portalGeom(S.id);
+    assert.ok(g.header[1] < g.keystone[0] && g.header[1] < g.sigma[0], `${S.id}: the header (to ${g.header[1]}) clears the keystone (${g.keystone[0]}) and Σ (${g.sigma[0]})`);
+    assert.ok(g.keystone[0] <= g.sigma[0] && g.sigma[1] <= g.keystone[1] + 1, `${S.id}: the Σ is on its keystone`);
+    const s = pieceSvg(S, S.pieces[0]), sig = /class="map-sigma"[^>]*><path d="([^"]+)"/.exec(s)[1];
+    const ys = [...sig.matchAll(/[ML]\s*[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    assert.ok(Math.min(...ys) >= g.sigma[0] && Math.max(...ys) <= g.sigma[1], `${S.id}: the Σ drawn inside its box`);
+    // Every y the header's sign uses stays above HEADER_BOTTOM.
+    const head = /class="map-header"[^]*?<\/g>(?=[^]*$)/.exec(s)[0];
+    for (const m of head.matchAll(/ y="([\d.]+)"(?: [^>]*?height="([\d.]+)")?/g)) assert.ok(Number(m[1]) + Number(m[2] || 0) <= HEADER_BOTTOM, `${S.id}: header y ${m[1]}`);
+  }
+}
+
+// Unexplored depths: their numbers faintly lit, dimmer going down; a locked Legend door in shadow,
+// not a bright slab (no bright gold padlock, no big halo).
+{
+  const hall = byId(L, "hall");
+  const glows = levels(hall).filter((p) => p.state === "dark").map((p) => numberGlow(p.dark));
+  assert.ok(glows.every((g, i) => g <= 0.5 && g >= 0.2 && (!i || g <= glows[i - 1])), "dim, and dimmer going down");
+  assert.ok(glows[0] > glows[glows.length - 1]);
+  assert.match(pieceSvg(hall, level(hall, 20)), new RegExp(`fill="#a89c88" text-anchor="middle" opacity="${numberGlow(level(hall, 20).dark)}">20<`));
+  const door = pieceSvg(hall, hall.pieces[hall.pieces.length - 1]);
+  assert.ok(!/#ffc93c/.test(door), "the locked door's padlock is muted");
+  assert.ok(!/<ellipse[^>]*url\(#mgold\)/.test(door), "no big halo on a locked door");
+  assert.match(pieceSvg(byId(L, "tower"), byId(L, "tower").pieces.at(-1)), /<ellipse[^>]*url\(#mgold\)/, "a due Legend still glows");
 }
 
 // The earth between the surface and the Cellar: still, drawn cleanly, with its far soil.
