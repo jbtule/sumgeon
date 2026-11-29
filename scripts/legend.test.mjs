@@ -198,7 +198,7 @@ for (const w of WINGS) {
 // The voice: "A legend awaits!" and "Legend!" are recorded, in the phrase sprites.
 {
   const lines = spokenLines();
-  for (const t of [PHRASE.legendAwaits, PHRASE.legend, PHRASE.legendExam, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5]) {
+  for (const t of [PHRASE.legendAwaits, PHRASE.legend, PHRASE.legendExam, PHRASE.legendNoHints, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5]) {
     const l = lines.find((x) => x.kind === "p" && x.text === t);
     assert.ok(l && l.file && spriteFor(l).startsWith("phrases-"), t);
   }
@@ -213,6 +213,8 @@ for (const w of WINGS) {
   assert.ok(/if \(G\.exam && G\.exam\.used\.length >= examTotal\(\)\) return examDone\(\);/.test(app), "every question asked, the score decides");
   assert.ok(/else wind = dmg >= G\.hp;/.test(app) && /SECOND_WIND = 0\.3/.test(app), "a second wind while questions are left");
   assert.ok(/const fallen = !win && !legendLost && hasCaptain\(\)/.test(app), "losing to the Legend curses no one");
+  assert.ok(/showHelp\(G\.exam \? "none" : helpFor\(recs\[key\]\)\);/.test(app), "no 💡 in the exam");
+  assert.ok(/if \(G\.exam && !\(G\.flash && G\.flash\.peeked\)\) G\.exam\.right/.test(app), "a peek at the dots doesn't count");
   assert.ok(/failLegend\(progress, w\.id, G\.depth/.test(app), "lost, it moves down");
   assert.ok(/megaHP = hpOf\(m, .*?\) \* LEGEND_HP;\s+G\.max = G\.hp = Math\.round\(Math\.max\(megaHP, Math\.min\(2 \* megaHP, examRound\(path, recs\)\)\)/.test(app), "a mega boss's HP, up to twice that for a round of the exam");
   assert.ok(/if \(!G\.exam\) G\.retry/.test(app), "no fact twice: nothing comes back on the Legend's floor");
