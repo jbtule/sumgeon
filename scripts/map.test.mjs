@@ -1,6 +1,6 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
-import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
+import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, depthDarkness, DARK_MAX, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, bossId, SPOTS,
   W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
 import { WINGS, legendFacts } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
@@ -9,6 +9,7 @@ const byId = (L, id) => L.find((l) => l.id === id);
 const level = (S, n) => S.pieces.find((p) => p.kind === "level" && p.n === n);
 const levels = (S) => S.pieces.filter((p) => p.kind === "level");
 const legendOf = (S) => S.pieces.find((p) => p.kind === "legend");
+const range1 = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const clean = (s, what) => assert.ok(!/NaN|undefined|Infinity|\[object/.test(s), `${what}: no NaN or undefined`);
 const CAP = '<svg viewBox="0 0 10 10"><circle r="3"/></svg>';
 // Every drawing a piece uses, and every gradient, pattern and filter, is in the sprite built for
@@ -277,8 +278,24 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
 {
   const hall = byId(L, "hall");
   const glows = levels(hall).filter((p) => p.state === "dark").map((p) => numberGlow(p.dark));
-  assert.ok(glows.every((g, i) => g <= 0.5 && g >= 0.2 && (!i || g <= glows[i - 1])), "dim, and dimmer going down");
+  assert.ok(glows.every((g, i) => g <= 0.5 && g >= 0.08 && (!i || g <= glows[i - 1])), "dim, and dimmer going down");
   assert.ok(glows[0] > glows[glows.length - 1]);
+  // The descent into darkness: a little dimmer just below the deepest, darker each depth, nearly
+  // black right above the Legend's door, the same at any shaft length.
+  for (const [deepest, last] of [[1, 30], [13, 29], [6, 11], [40, 59], [2, 7]]) {
+    const ramp = range1(deepest + 1, last).map((n) => depthDarkness(n, deepest, last));
+    assert.ok(ramp[0] <= 0.32, `${deepest}→${last}: the first unexplored only a little dimmer (${ramp[0]})`);
+    assert.ok(ramp.every((d, i) => !i || d > ramp[i - 1]), `${deepest}→${last}: darker each depth`);
+    assert.equal(ramp.at(-1), DARK_MAX, `${deepest}→${last}: nearly black by the door`);
+    assert.ok(DARK_MAX >= 0.9);
+  }
+  assert.equal(depthDarkness(10, 10, 30), 0, "the deepest reached isn't dark");
+  assert.equal(depthDarkness(5, 10, 30), 0);
+  // Same share of the way down, same darkness, whatever the length.
+  assert.equal(depthDarkness(1 + 5, 1, 11), depthDarkness(20 + 20, 20, 60));
+  // The levels use it, and the bottom of the stratum is as dark as the last level (no jump).
+  for (const p of levels(hall)) assert.equal(p.dark, depthDarkness(p.n, hall.deepest, hall.legend.at - 1));
+  assert.match(pieceSvg(hall, legendOf(hall)), new RegExp(`fill="#03060a" opacity="${DARK_MAX}"`));
   assert.match(pieceSvg(hall, level(hall, 20)), new RegExp(`fill="#a89c88" text-anchor="middle" opacity="${numberGlow(level(hall, 20).dark)}">20<`));
   const door = pieceSvg(hall, legendOf(hall));
   assert.ok(!/#ffc93c/.test(door), "the locked door's padlock is muted");
@@ -293,6 +310,8 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   for (const s of [e, f]) { clean(s, "earth"); for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1])); }
   assert.match(e, new RegExp(`viewBox="0 0 360 ${EARTH_H}"`));
   assert.ok(!/class="map-lava"/.test(e), "no motion in the earth");
+  assert.ok(!/stroke-width="34"|stroke-dasharray/.test(e), "solid ground, no stairway through the earth");
+  assert.match(e, /url\(#mearth\)/);
 }
 
 // A pass between each stratum and the next (about 1–1.5 levels of rock turning from one's material
@@ -308,6 +327,8 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(P.h >= LEVEL_H && P.h <= 1.5 * LEVEL_H);
     const s = pieceSvg(S, P);
     clean(s, `${S.id} pass`);
+    assert.ok(!/stroke-width="34"|stroke-dasharray/.test(s), `${S.id}: solid ground, no path through the pass`);
+    assert.match(s, /url\(#mrise\)/, `${S.id}: its light rises to the next portal`);
     assert.equal(s, pieceSvg(S, P), "the same each time");
   }
 }

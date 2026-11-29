@@ -161,7 +161,7 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
       state: st === "done" ? "done" : st === "dark" ? "dark" : onRun && onRun.depth === n ? (i - 1 < onRun.floor ? "done" : i - 1 === onRun.floor ? "now" : "plain") : "plain"
     }));
     const lv = { kind: "level", n, h: LEVEL_H, state: st, right, stars: dstars[n] || 0, max, stage: bossStage(n), boss: bossWords(w, n), floors,
-      dark: st === "dark" ? Math.min(0.62, 0.22 + (n - deepest - 1) * 0.025) : 0 };
+      dark: depthDarkness(n, deepest, last) };
     const what = st === "here" ? `You are here${lv.stars ? ` · ★ ${lv.stars} of ${max}` : ""}` : st === "dark" ? "Not explored yet" : `★ ${lv.stars} of ${max}`;
     const text = `Depth ${n}: ${what} · Boss: ${lv.boss}`;
     lv.hits = [Object.assign(levelBox(w.id, lv, "door"), { kind: "depth", n, label: text, text })];
@@ -317,7 +317,18 @@ const LOOK = {
 const ROOM = { done: null, here: "#ff5a4e", dark: "#1a2226" };
 // How lit an unexplored depth's number is, from its level's darkness (0.22 just below the deepest,
 // up to 0.62): low contrast, fading with the floors.
-export const numberGlow = (dark) => r1(Math.max(0.2, Math.min(0.5, 0.62 - dark * 0.7)));
+export const numberGlow = (dark) => Math.round(Math.max(0.08, Math.min(0.5, 0.56 - dark * 0.5)) * 100) / 100;
+// The descent into darkness below the deepest depth reached: how dark an unexplored level is (the
+// overlay over its walls, props, steps and figures), from DARK_MIN on the first one below to
+// DARK_MAX on the last one above the Legend's door, steadily (t ** DARK_CURVE: in even steps). It
+// depends only on how far down the unexplored stretch it is (0 to 1), so a short shaft and a long
+// one go just as dark by the door.
+export const DARK_MIN = 0.14, DARK_MAX = 0.94, DARK_CURVE = 1;
+export function depthDarkness(n, deepest, last) {
+  if (!(n > deepest)) return 0;
+  const t = Math.min(1, (n - deepest) / Math.max(1, last - deepest));
+  return Math.round((DARK_MIN + (DARK_MAX - DARK_MIN) * t ** DARK_CURVE) * 1000) / 1000;
+}
 
 // A door or window shape, its middle at x, top at y: arched on top (most), arched at the bottom
 // (the Tower's, upside down), square (a mine's timber frame).
@@ -357,7 +368,7 @@ function levelSvg(S, lv, art) {
   // Markers, figures and words, placed (not mirrored).
   s += floorMarks(S, lv);
   s += figures(S, lv, art);
-  if (lv.dark) s += `<g fill="#03060a" opacity="${r1(lv.dark)}"${flip}>${tower ? towerBody(lv) : over + `<rect y="${FLOOR_Y}" width="${W}" height="${LEVEL_H - FLOOR_Y}"/>`}</g>`;
+  if (lv.dark) s += `<g fill="#03060a" opacity="${lv.dark}"${flip}>${tower ? towerBody(lv) : over + `<rect y="${FLOOR_Y}" width="${W}" height="${LEVEL_H - FLOOR_Y}"/>`}</g>`;
   // An unexplored depth's number is faintly lit: a dim warm grey near the dark, dimmer going down
   // with its floors (numberGlow).
   const nx = mx(lv, dx), num = lv.state === "done" ? DK : lv.state === "here" ? "#fff" : "#a89c88";
@@ -633,8 +644,9 @@ function header(S, open) {
 
 /* ---------- the earth ----------
    Between the surface and the Counting Cellar: topsoil with roots hanging from the grass, stones
-   and pebbles, a buried bone, a fossil and a worm, soil getting rockier going down, and a stairway
-   winding from the Sumgeon's door down to the Cellar's portal. Still, like the rest. */
+   and pebbles, a buried bone, a fossil and a worm, soil getting rockier going down: solid ground,
+   no path (the Cellar's portal is the way in), its light easing down from the grass and up to the
+   Cellar's portal. Still, like the rest. */
 export const EARTH_H = 240;
 export function earthSvg() {
   const H = EARTH_H, bands = [["#3a2a20", 0], ["#33241b", 40], ["#2c211a", 90], ["#2a2622", 150], ["#262628", 200]];
@@ -648,17 +660,17 @@ export function earthSvg() {
   s += ink(`<path d="M232 72 h26 a4 4 0 1 1 3 6 a4 4 0 1 1 -3 6 h-26 a4 4 0 1 1 -3 -6 a4 4 0 1 1 3 -6Z"/>`, "#efe6d2", 1.2);
   s += ink(`<circle cx="66" cy="146" r="12"/>`, "#b8a88e", 1.4) + `<path d="M66 146 m-1 0 a2 2 0 1 1 3 1 a4 4 0 1 1 -6 -2 a7 7 0 1 1 10 6 a10 10 0 0 1 -14 -9" fill="none" stroke="#7d6c52" stroke-width="1.6"/>`;
   s += `<path d="M300 104 q6 -6 12 0 t12 0 t10 -2" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/><path d="M300 104 q6 -6 12 0 t12 0 t10 -2" fill="none" stroke="#f0a0a8" stroke-width="3.5" stroke-linecap="round"/><circle cx="333" cy="101" r="1" fill="${DK}"/>`;
-  // The stairway from the door down to the Cellar's portal, winding.
-  const path = `M180 0 C180 40 120 50 120 90 S200 140 220 170 S180 220 180 ${H}`;
-  s += `<path d="${path}" fill="none" stroke="${DK}" stroke-width="34" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#120c0a" stroke-width="28"/><path d="${path}" fill="none" stroke="#7a6550" stroke-width="18" stroke-dasharray="3 7"/>`;
-  s += `<circle cx="120" cy="90" r="14" fill="#ffc93c" opacity=".12"/><circle cx="220" cy="170" r="14" fill="#ffc93c" opacity=".12"/>`;
+  // Solid ground (the Cellar's portal is the way in), its light easing down from the grass into the
+  // dark of the soil and up again to the Cellar's portal light.
+  s += `<rect width="${W}" height="${H}" fill="url(#mearth)"/>`;
   return `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The earth under the Sumgeon's door">${s}</svg>`;
 }
 /* ---------- the passes between strata ----------
    Under each stratum, a band of rock that turns from its material to the next one's (the Cellar's
    bricks giving way to marble rubble, marble to dark rock with the first crystals, crystals to the
-   Tower's cut stone, stone to the Forge's lava cracks), with a passage winding down through it to
-   the next stratum's header and portal. Seeded, so it's the same each visit. Still. */
+   Tower's cut stone, stone to the Forge's lava cracks): solid ground with no path through it (the
+   portals are the way between strata), its light rising from the dark at the stratum's bottom to
+   the next portal's light. Seeded, so it's the same each visit. Still. */
 const PASS_ROCK = { cellar: "#3a2620", hall: "#252d3e", mines: "#171a38", tower: "#1f2729", forge: "#1c1412" };
 const passChunk = {
   cellar: (x, y, r) => ink(`<rect x="${r1(x - 8)}" y="${r1(y - 4)}" width="16" height="8" rx="1" transform="rotate(${r1(r * 50 - 25)} ${r1(x)} ${r1(y)})"/>`, "#7a3f2a", 1.2, false),
@@ -676,9 +688,9 @@ export function passSvg(P) {
     const lower = k % 2 === 1, x = 12 + rnd() * (W - 24), t = rnd(), y = lower ? mid - 20 + t * (H - mid + 10) : 10 + t * (mid + 20), r = rnd();
     s += passChunk[lower ? b : a](x, y, r);
   }
-  // The passage down, winding, with steps.
-  const path = `M180 0 C180 ${r1(H * 0.22)} ${r1(110 + rnd() * 30)} ${r1(H * 0.28)} ${r1(120 + rnd() * 20)} ${r1(H * 0.5)} S${r1(220 + rnd() * 30)} ${r1(H * 0.78)} 180 ${H}`;
-  s += `<path d="${path}" fill="none" stroke="${DK}" stroke-width="34" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#0b0807" stroke-width="28"/><path d="${path}" fill="none" stroke="#6a5a4a" stroke-width="16" stroke-dasharray="3 8" opacity=".8"/>`;
+  // Solid ground, no path through it (the portals are the way between strata). Its light rises
+  // from the dark at the bottom of the stratum above to the next one's portal light below.
+  s += `<rect width="${W}" height="${H}" fill="url(#mrise)"/>`;
   return s;
 }
 
@@ -724,9 +736,11 @@ function legendSvg(S, P, art) {
     s += ink(m, "#8c999b", 2);
     s += `<path d="M${x} ${bot + 50} V${bot + 104}" stroke="${DK}" stroke-width="5"/><path d="M${x} ${bot + 50} V${bot + 104}" stroke="#c9b48a" stroke-width="2.5"/>`;
     s += ink(`<path d="M${x + 2} ${bot + 104} L${x + 44} ${bot + 92} L${x + 2} ${bot + 76}Z"/>`, "#ff5a4e", 1.5) + text(x + 17, bot + 95, "×", 13, "#fff", `transform="rotate(180 ${x + 17} ${bot + 91})"`);
-  } else {
-    s += `<rect x="0" y="0" width="${W}" height="${LEGEND_H}" fill="#05090b" opacity=".35"/>`;
   }
+  // The bottom of the stratum is dark: as dark as the last unexplored level (DARK_MAX) around a
+  // locked door, or fading into it below a door that's due or beaten, so the pass under it rises
+  // from the same dark (no jump in brightness).
+  s += g.state === "locked" ? `<rect width="${W}" height="${P.h}" fill="#03060a" opacity="${DARK_MAX}"/>` : `<rect width="${W}" height="${P.h}" fill="url(#mfall)"/>`;
   const inner = arch(x, y + 9, w - 18, h - 9, tower);
   if (g.state === "locked") {
     // Locked: it emerges from the dark. Stone and frame in shadow, a faint warm rim on the arch, a
@@ -790,6 +804,9 @@ export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"
   <pattern id="mmarble" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#2a3346"/><rect width="22" height="22" fill="#323d54"/><rect x="22" y="22" width="22" height="22" fill="#323d54"/></pattern>
   <pattern id="mtiles" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#eef1f8"/><rect x="8" width="8" height="8" fill="#8a93aa"/></pattern>
   <filter id="msil"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter>
+  <linearGradient id="mfall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060a" stop-opacity=".3"/><stop offset="1" stop-color="#03060a" stop-opacity=".94"/></linearGradient>
+  <linearGradient id="mrise" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060a" stop-opacity=".94"/><stop offset=".5" stop-color="#03060a" stop-opacity=".6"/><stop offset="1" stop-color="#03060a" stop-opacity="0"/></linearGradient>
+  <linearGradient id="mearth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060a" stop-opacity="0"/><stop offset=".55" stop-color="#03060a" stop-opacity=".5"/><stop offset="1" stop-color="#03060a" stop-opacity=".15"/></linearGradient>
   <filter id="mblur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3.5"/></filter>`;
 // strata: mapLayout's, so only the looks it scatters are drawn (each once, however often it turns
 // up).
