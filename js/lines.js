@@ -89,7 +89,7 @@ export var PHRASE = {
   // "3 + 5"); the first 2 times, how.
   diceAll: "How many dots in all?",
   diceHow: "Count the dots on both dice!",
-  deeper: "Go deeper for tougher monsters, or play again!",
+  deeper: "Go deeper for tougher monsters!",
   paused: "Paused. Tap the big button to keep fighting.",
   // A run the app lost in the background, offered on the start screen (app.js keepGoing).
   keepGoing: "Keep going? Tap the big button!",

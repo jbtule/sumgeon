@@ -1890,7 +1890,7 @@ function riftEnd(win) {
     <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam.right} of ${exam.of} right${win ? `. ${esc(m.n)} bows to you.` : `: the Legend needs ${Math.ceil(LEGEND_PASS * exam.of - 1e-9)}.`}</p></div>
     <p>${best && before ? `<strong>A new best!</strong> Before: ${before.r} of ${before.n}.` : now && now.best ? `Rift best: <strong>${now.best.r} of ${now.best.n}</strong>.` : ""} The rift stays open: take the test again any time.</p>
     ${captainHTML("Next run")}
-    <div class="btns"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Menu</button><button class="big" id="again">Rift again</button></div>`);
+    <div class="btns"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Exit the dungeon</button><button class="big" id="again">Rift again</button></div>`);
     wireCaptain();
     $("again").onclick = () => { if (hasCaptain()) start(depth, false, false, 0, true); };
     $("set").onclick = () => openMenu();
@@ -1975,7 +1975,8 @@ function end(win) {
   if (fallen) { Object.assign(team, curseCaptain(team)); saveTeam(); captainUI(); whoUI(); }
   const cursedLine = !fallen ? "" : `<div class="fallen"><div class="cardmon small">${heroSvg(fallen, { cursed: true })}</div>
     <p><strong>${esc(fallen.n)} was cursed!</strong> ${team.rescued.length ? "Pick who leads next, and" : "Pick a new hero to start again, and"} rescue ${esc(fallen.n)} on a rescue floor.</p></div>`;
-  // A win opens the next depth of this Wing: "Go deeper" goes there, "Play again" replays this one.
+  // A win opens the next depth of this Wing: "Go deeper" goes there (a depth is replayed from the
+  // start screen's depth map).
   const depth = G.depth;
   if (win) { progress[w.id].depth = Math.max(deepest(w, progress), depth + 1); store.player(PID).set("wings", progress); }
   // A Champion (the last chapter's mega boss) or a Legend won: recorded now, its card shown before
@@ -2003,7 +2004,7 @@ function end(win) {
     <div class="stats"><div><b>${f}</b><small>floors cleared</small></div><div><b>${G.solved}</b><small>solved</small></div><div><b>${acc}%</b><small>accuracy</small></div></div>
     <p>Best run: <strong>${progress[w.id].best} of ${G.floors.length} floors</strong></p>
     ${captainHTML("Next run")}
-    <div class="btns${deeper || opened ? " deeper" : ""}"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Menu</button><button class="big${deeper || opened ? " alt" : ""}" id="again">${win ? "Play again" : legendLost ? "Keep training" : "Try again"}</button>${deeper ? `<button class="big${opened ? " alt" : ""}" id="deeper">Go deeper</button>` : ""}${opened ? `<button class="big" id="nextStratum">Enter ${esc(opened.name.replace(/^The /, "the "))}</button>` : ""}</div>`);
+    <div class="btns end"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Exit the dungeon</button>${deeper ? `<button class="big" id="deeper">Go deeper</button>` : `<button class="big" id="again">${legendLost ? "Keep training" : "Try again"}</button>`}</div>`);
     wireCaptain();
     const ready = () => {
       if (hasCaptain()) return true;
@@ -2011,16 +2012,16 @@ function end(win) {
       say("p", PHRASE.heroFirst, true);
       return false;
     };
-    $("again").onclick = () => { if (ready()) start(depth); };
+    // A win: Go deeper, or out. A loss: Try again (the same depth), or out. A newly opened stratum
+    // is announced, not offered: it's picked on the start screen, when the player wants it.
+    if ($("again")) $("again").onclick = () => { if (ready()) start(depth); };
     if (deeper) $("deeper").onclick = () => { if (ready()) descend(depth + 1, "deeper"); };
-    // A newly opened stratum, from its first depth.
-    if (opened) $("nextStratum").onclick = () => { if (!ready()) return; st.band = opened.band; saveSettings(); start(1); };
     $("set").onclick = () => openMenu();
   };
   G.endCard = card;
   // Achievements earned during the run (recorded quietly, never mid-fight) play now, as the run
-  // ends, one card each, then this card: whatever's tapped next (Play again, Try again, Menu, Go
-  // deeper), they've been seen. Before, they waited for the next descent, so Play again or Menu
+  // ends, one card each, then this card: whatever's tapped next (Try again, Exit the dungeon, Go
+  // deeper), they've been seen. Before, they waited for the next descent, so a replay or the menu
   // didn't show them.
   const pending = achievementQueue();
   if (pending.length) achievementCards(pending, 0, { mode: "end", done: () => { card(); endLines(); } }); else { endLines(); card(); }
@@ -2045,7 +2046,7 @@ function show(h, kind = "page") {
   // (A card is a stopping place already: a pause waiting for the next problem isn't needed. autoPause)
   G.busy = true; G.pauseWanted = false; $("card").innerHTML = h; $("card").className = "card " + kind;
   $("ov").className = "ov " + kind; $("ov").hidden = false; $("ov").scrollTop = 0;
-  // The main button is the last one in the row (Menu, then Play again).
+  // The main button is the last one in the row (Exit the dungeon, then Go deeper).
   const bs = $("card").querySelectorAll(".btns button.big"), b = bs[bs.length - 1] || $("card").querySelector("button.big");
   if (b) b.focus({ preventScroll: true });
   requestAnimationFrame(moreUI);
