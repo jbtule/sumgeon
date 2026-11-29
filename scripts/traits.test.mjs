@@ -17,10 +17,11 @@ assert.deepEqual([0, 1, 2, 3, 4, 7].map((n) => charged(mon("Minustaur"), n)), [f
 assert.equal(charged(mon("Plusquito"), 3), false);
 
 // Hits.
-assert.equal(hitBy(mon("Timesaur"), 8, "8", false).mult, 0.5);
-assert.equal(hitBy(mon("Timesaur"), 12, "12", false).mult, 1);
-assert.equal(hitBy(mon("Make-Ten Golem"), 10, "10", false).mult, 2);
-assert.equal(hitBy(mon("Make-Ten Golem"), 9, "9", false).mult, 1);
+assert.equal(hitBy(mon("Timesaur"), 8, "8", false, { op: "×", armored: true }).mult, 0.5, "an armored problem");
+assert.equal(hitBy(mon("Timesaur"), 8, "8", false, { op: "×" }).mult, 1, "a small answer on a plain problem");
+assert.equal(hitBy(mon("Timesaur"), 72, "72", false, { op: "×", armored: true }).mult, 0.5, "and a big one on an armored problem");
+assert.equal(hitBy(mon("Make-Ten Golem"), 7, "7", false, { op: "-", q: "10 − 3 =" }).mult, 2);
+assert.equal(hitBy(mon("Make-Ten Golem"), 9, "9", false, { op: "+", q: "4 + 5 =" }).mult, 1);
 assert.equal(hitBy(mon("Sigma Rex"), 6, "6", false).mult, 1, "Sigma Rex isn't armored until half HP");
 assert.equal(hitBy(mon("Sigma Rex"), 6, "6", true).mult, 0.5);
 assert.equal(hitBy(cursedMonster(5), 15, "15", false).mult, 2, "Lucky Number");
@@ -40,9 +41,9 @@ let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
 let hits = 0;
 for (let i = 0; i < 1000; i++) if (like(choose("third", recs, { now: 1e12, rnd, op: "×", like }))) hits++;
 assert.ok(hits > 650, `Starbot asked ×5/×10 facts ${hits} times in 1000`);
-// The Centipede (a stand-in boss): 100 or more hits double.
-assert.equal(hitBy(mon("The Centipede"), 120, "120", false).mult, 2);
-assert.equal(hitBy(mon("The Centipede"), 99, "99", false).mult, 1);
+// The Centipede: 100 or more in the problem hits double.
+assert.equal(hitBy(mon("The Centipede"), 120, "120", false, { op: "+", q: "100 + 20 =" }).mult, 2);
+assert.equal(hitBy(mon("The Centipede"), 120, "120", false, { op: "+", q: "60 + 60 =" }).mult, 1, "the answer's size alone doesn't");
 // What each monster asks at all: comparing for Chompers, balancing for the Twins, the Hall's
 // whole mix for Judo Judy, never either for the arithmetic monsters; Quizard balances too.
 import { asks, flipOf } from "../js/traits.js";
@@ -221,8 +222,8 @@ console.log("✓ new monsters' traits");
   assert.equal(hitBy(by("Dotty"), 47, "47", false).mult, 1);
   const r = remFact(29, 4);
   assert.equal(Math.round(r.ans * hitBy(by("Boomainder"), r.ans, "71", false, r).mult), 8, "7 R 1 hits for 8");
-  assert.equal(hitBy(by("The Denominator"), 1200, "1200", false).mult, 2);
-  assert.equal(hitBy(by("The Denominator"), 999, "999", false).mult, 1);
+  assert.equal(hitBy(by("The Denominator"), 1200, "1200", false, { op: "+", q: "1,000 + 200 =" }).mult, 2);
+  assert.equal(hitBy(by("The Denominator"), 1200, "1200", false, { op: "×", q: "300 × 4 =" }).mult, 1, "a thousand only in the answer: no");
   const mm = bf(by("The Denominator"), "mega");
   assert.ok(charged(mm, 3) && !charged(mm, 2) && !charged(by("The Denominator"), 3), "Overload: every 4th problem");
   const q = asks(by("Quarterjack")), d = asks(by("Dotty")), b = asks(by("Boomainder"));
@@ -232,3 +233,62 @@ console.log("✓ new monsters' traits");
   assert.ok(asks(by("Polly-Gon"))("∠", "∠r40") && asks(by("Tick-Tockus"))("u", "u3ft:in") && !asks(by("Timesaur"))("∠", "∠r40"));
   console.log("✓ the Forge's traits");
 }
+
+// Visible and predictable (2026-11-29): bonuses by the numbers a problem shows, armor every 3rd
+// problem, and countdowns from half HP, never by an answer's size, which a kid can't choose.
+{
+  const { tenIn, hundredIn, thousandIn, regroupCount, armoredAt, countDown, countdownBadge, COUNTDOWN } = await import("../js/traits.js");
+  const P = (op, x, y, q) => ({ op, x, y, ans: op === "+" ? x + y : x - y, q: q || `${x} ${op === "+" ? "+" : "−"} ${y} =` });
+  // Ten Smash, Hundred Legs, Heavy Metal: a number in the problem.
+  assert.ok(tenIn({ q: "7 + □ = 10" }) && tenIn({ q: "10 − 3 =" }) && tenIn({ q: "14 − 4 =" }));
+  assert.ok(!tenIn({ q: "5 + 5 =" }) && !tenIn({ q: "4 + 3 =" }) && !tenIn(null), "a 10 only in the answer isn't shown");
+  assert.ok(hundredIn({ q: "345 + 210 =" }) && !hundredIn({ q: "47 + 68 =" }));
+  assert.ok(thousandIn({ q: "4,500 + 300 =" }) && !thousandIn({ q: "999 + 1 =" }));
+  // A place-value mat in the picture shows its value as flats and rods (blocks to a number, odd splits).
+  const { factOf: fact } = await import("../js/learn.js");
+  assert.ok(hundredIn(fact("#b532")) && hundredIn(fact("#o2,15,3")) && hundredIn(fact("#o33,1")), "a mat of 100 or more");
+  assert.ok(hundredIn(fact("#e916")) && hundredIn(fact("#t370")), "expanded form and tens in 370 show it in words");
+  assert.ok(!hundredIn({ key: "#b47", q: "What number? □", ans: 47 }), "a mat under 100");
+  assert.ok(!hundredIn({ key: "+47,68", q: "47 + 68", ans: 115 }), "an answer over 100 alone isn't shown");
+  const golem = mon("Make-Ten Golem");
+  assert.equal(hitBy(golem, 3, "3", false, { op: "+", q: "7 + □ = 10", ans: 3 }).mult, 2, "make 10 smashes");
+  assert.equal(hitBy(golem, 10, "10", false, P("+", 5, 5)).mult, 1, "5 + 5 doesn't show a 10");
+  // Carry the One: one regroup, not two (most of the Forge's five-digit sums regroup in two or more).
+  assert.deepEqual([P("+", 27, 15), P("+", 287, 359), P("-", 403, 158), P("+", 23, 15)].map(regroupCount), [1, 2, 2, 0]);
+  assert.equal(hitBy(mon("Margot-Rythm"), 646, "646", false, P("+", 287, 359)).mult, 1, "two regroups: no double");
+  assert.equal(hitBy(mon("Margot-Rythm"), 61, "61", false, P("+", 46, 15)).mult, 2);
+  // Timesaur: every 3rd problem on its floor is armored (counted from 0, as a charge is).
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 8].map((n) => armoredAt(mon("Timesaur"), n)), [false, false, true, false, false, true, true]);
+  assert.ok(![0, 1, 2, 3].some((n) => armoredAt(mon("Starbot"), n)), "only Timesaur");
+  assert.ok(armoredAt({ n: "Baby Timesaur", base: "Timesaur" }, 2), "its looks too");
+  // A countdown: COUNTDOWN right hits, then it ends (a miss doesn't call countDown).
+  assert.equal(COUNTDOWN, 3);
+  let cd = { kind: "armor", left: COUNTDOWN };
+  const seen = [];
+  while (cd) { seen.push(countdownBadge(cd)); cd = countDown(cd); }
+  assert.deepEqual(seen, ["🛡️ ×3", "🛡️ ×2", "🛡️ ×1"], "three hits, then the armor drops");
+  assert.equal(countdownBadge({ kind: "curl", left: 2 }), "🐛 ×2");
+  assert.equal(countDown(null), null);
+  // Sigma Rex's second wind: half damage while its countdown is on, whatever the hit's size.
+  assert.equal(hitBy(mon("Sigma Rex"), 72, "72", true, { op: "×" }).mult, 0.5);
+  assert.equal(hitBy(mon("Sigma Rex"), 6, "6", false, { op: "×" }).mult, 1, "no countdown, no armor");
+  const half = atHalf(mon("Sigma Rex"));
+  assert.deepEqual(half.countdown, { kind: "armor", left: 3 });
+  assert.ok(!atHalf(mon("Timesaur")) && !atHalf(mon("Make-Ten Golem")), "no countdown for these");
+  // Kept in a saved run, and a run saved before countdowns (no cd) still loads.
+  const { countdownFrom } = await import("../js/traits.js");
+  assert.deepEqual(countdownFrom({ kind: "armor", left: 2 }, half), { kind: "armor", left: 2 });
+  assert.equal(countdownFrom(undefined, half), null, "an older run: none");
+  assert.equal(countdownFrom({ kind: "curl", left: 2 }, half), null, "not this monster's kind");
+  assert.equal(countdownFrom({ kind: "armor", left: 9 }, half), null);
+  assert.equal(countdownFrom({ kind: "armor", left: 2 }, null), null);
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/cd: G\.cd \|\| null/.test(app) && /G\.cd = countdownFrom\(s\.cd, half\)/.test(app), "the countdown is saved and restored");
+  assert.ok(/if \(shielded\) \{ G\.cd = countDown\(G\.cd\); \}/.test(app), "it counts down on right hits only (submit)");
+  assert.ok(/G\.cur\.armored = true/.test(app) && /\$\("armor"\)\.hidden = !armor/.test(app), "Timesaur's 🛡️ shows before answering");
+}
+// Hits: Divvy 4 (its split adds no HP), Sigma Rex 6 like the other bosses, the Equal Twins 3 (their
+// hidden numbers are small).
+assert.deepEqual(["Divvy", "Sigma Rex", "Equal Twins"].map((n) => mon(n).hits), [4, 6, 3]);
+console.log("✓ traits: shown numbers, armor every 3rd, countdowns");
