@@ -445,6 +445,8 @@ function ansUI() {
   // A missing-number problem fills its □ as you type.
   if (G.cur && G.cur.stacked && $("blank")) { $("blank").innerHTML = stackCells(G.cur, G.input); $("blank").classList.toggle("typed", !!G.input); }
   else if ($("blank")) { $("blank").textContent = shown || "?"; $("blank").classList.toggle("typed", !!G.input); fitAns($("blank"), shown); }
+  // A long line's □ grows as you type ("98,395 ≈ 100,000"): fit it again.
+  if ($("prob") && $("prob").querySelector(".fline, .cmp4, .wide4")) fitLine();
 }
 // The problem as shown: "3 + 4 =", or with a glowing □ for a missing number ("3 + □ = 7").
 const BLANK = '<span class="blank" id="blank">?</span>';
@@ -518,7 +520,9 @@ function probUI() {
   // Fractions, stacked, with the glowing □ as the hidden numerator: 1/2 = □/4.
   else if (p.op === "/") box.innerHTML = stacked(esc(p.q)).replace("□", BLANK);
   // Rounding: 47 ≈ □, and to what.
-  else if (p.op === "≈") box.innerHTML = esc(bigText(p.q)).replace("□", BLANK) + `<small class="to">nearest ${bigText(p.to)}</small>`;
+  // The Forge's big numbers (98,395 ≈ □) a little smaller, and fitted (fitLine) like its other long
+  // lines: on an iPad mini the answer box ran past the right column.
+  else if (p.op === "≈") box.innerHTML = `<span class="fline${p.n >= 1000 ? " wide4" : ""}">${esc(bigText(p.q)).replace("□", BLANK)}</span><small class="to">nearest ${bigText(p.to)}</small>`;
   // A rectangle, drawn: "Area = □".
   else if (p.op === "▭") box.innerHTML = rectSvg(p) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
   // An array (Squaresquatch), drawn: rows of dots, and "5 + 5 + 5 = □" under them.
