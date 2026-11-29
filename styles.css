@@ -970,6 +970,16 @@ button.as-pg{cursor:pointer}
 .chest-box.big{width:min(260px,70vw);filter:drop-shadow(0 0 18px #ffc93caa)}
 .loot-item b{font:400 18px Bungee,sans-serif;color:var(--gold);text-shadow:0 2px 0 var(--dark);white-space:nowrap}
 .chest-card.c-open .chest-box{margin-top:72px}
+/* The Legend's legendary chest (loot.js legendLoot): its dollars over one of every item, smaller,
+   with more room above the opened chest for both. */
+.loot-coins.legend .wallet{gap:6px;max-width:min(240px,64vw);filter:drop-shadow(0 4px 0 #0008)}
+.loot-coins.legend .bills{flex-wrap:wrap;max-width:220px;gap:4px}
+.loot-coins.legend .bill{width:66px}
+.loot-coins.legend .wcoins svg{max-width:min(200px,56vw)}
+.loot-item.two.legend{gap:6px}
+.loot-item.two.legend .ico{font-size:38px}
+.chest-card.c-open .chest-box.legend{margin-top:120px}
+.chest-box.legend .loot-pop{bottom:74%}
 @media(prefers-reduced-motion:reduce){.chest-card.c-locked .chest-box,.loot-pop,.lock.jam,.lock.pop{animation:none}}
 .tot{display:inline-grid;place-items:center;font:400 .8em/1 Bungee,sans-serif;color:var(--gold);text-shadow:0 2px 0 var(--dark),0 0 6px #ffc93c88;letter-spacing:-.04em}
 .loot-row{display:flex;gap:8px}
