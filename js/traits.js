@@ -182,8 +182,15 @@ export function regroupCount(p) {
   return 0;
 }
 // The numbers a problem shows (thousands commas, fractions and decimals left out): "7 + □ = 10"
-// shows 7 and 10.
-const shown = (p) => (String((p && p.q) || "").replace(/(\d),(?=\d{3})/g, "$1").replace(/\d+\/\d+|\d*\.\d+/g, " ").match(/\d+/g) || []).map(Number);
+// shows 7 and 10. A place-value mat in its picture (placevalue.js: blocks to a number, #b345, and
+// odd splits, #o2,15,3 or 33 tens and 1 one) shows its value too, as flats and rods: a kid sees
+// hundreds, or ten tens and more, before answering. Without it, Hundred Legs fired on 0–8% of the
+// Centipede's hits, whose biggest answers were these (2026-11-29).
+const shown = (p) => {
+  const nums = (String((p && p.q) || "").replace(/(\d),(?=\d{3})/g, "$1").replace(/\d+\/\d+|\d*\.\d+/g, " ").match(/\d+/g) || []).map(Number);
+  if (p && /^#[bo]/.test(String(p.key)) && Number.isFinite(p.ans)) nums.push(p.ans);
+  return nums;
+};
 // The bonuses for big numbers go by the numbers the problem shows, which a kid sees before
 // answering, never by the answer's size, which they can't choose (2026-11-29):
 // Ten Smash (the Make-Ten Golem): a 10 or more in the problem (7 + □ = 10, 10 − 3, 14 − 4).

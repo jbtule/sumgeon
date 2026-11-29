@@ -244,6 +244,12 @@ console.log("✓ new monsters' traits");
   assert.ok(!tenIn({ q: "5 + 5 =" }) && !tenIn({ q: "4 + 3 =" }) && !tenIn(null), "a 10 only in the answer isn't shown");
   assert.ok(hundredIn({ q: "345 + 210 =" }) && !hundredIn({ q: "47 + 68 =" }));
   assert.ok(thousandIn({ q: "4,500 + 300 =" }) && !thousandIn({ q: "999 + 1 =" }));
+  // A place-value mat in the picture shows its value as flats and rods (blocks to a number, odd splits).
+  const { factOf: fact } = await import("../js/learn.js");
+  assert.ok(hundredIn(fact("#b532")) && hundredIn(fact("#o2,15,3")) && hundredIn(fact("#o33,1")), "a mat of 100 or more");
+  assert.ok(hundredIn(fact("#e916")) && hundredIn(fact("#t370")), "expanded form and tens in 370 show it in words");
+  assert.ok(!hundredIn({ key: "#b47", q: "What number? □", ans: 47 }), "a mat under 100");
+  assert.ok(!hundredIn({ key: "+47,68", q: "47 + 68", ans: 115 }), "an answer over 100 alone isn't shown");
   const golem = mon("Make-Ten Golem");
   assert.equal(hitBy(golem, 3, "3", false, { op: "+", q: "7 + □ = 10", ans: 3 }).mult, 2, "make 10 smashes");
   assert.equal(hitBy(golem, 10, "10", false, P("+", 5, 5)).mult, 1, "5 + 5 doesn't show a 10");
