@@ -44,6 +44,7 @@ export var PHRASE = {
   pickGrade: "What grade are you in?",
   pickHero: "Pick your hero!",
   heroFirst: "Tap a hero first!",
+  stratumFirst: "Tap a stratum first!", // Enter with more than one stratum open and none tapped yet
   cmpHow: "Tap the sign whose mouth opens to the greater side!",
   cmpSame: "Both sides the same? Tap equal!",
   spellHow: "Draw your answer with your finger, then tap Cast!",
@@ -591,7 +592,7 @@ function index() {
   // Polly-Gon's squawks are only said on its floor, so they're in its sprite.
   shapeFacts().forEach(function (f) { names[squawk(f)] = "m-polly-gon"; });
   // Phrases by when they're said: the start screen and a run's end, explanations, and the fight.
-  [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend]
+  [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.stratumFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend]
     .concat(WINGS.map(wingCleared), WINGS.map(wingOpened), WINGS.map(wingEnter)).forEach(function (t) { phrases[t] = "phrases-start"; });
   [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded]
     .concat(Object.values(TRAIT_LINE), Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
