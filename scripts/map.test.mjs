@@ -1,6 +1,6 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
-import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, depthDarkness, DARK_MAX, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, megaCrown, SPOTS,
+import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, depthDarkness, DARK_MAX, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, bossId, megaCrown, SPOTS,
   W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
 import { WINGS, legendFacts } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
@@ -20,10 +20,9 @@ const drawAll = (S, what) => {
   const refsOK = (s, w) => { for (const m of s.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(defined.has(m[1]), `${w}: #${m[1]} is in the sprite`); };
   for (const P of S.pieces) {
     const s = pieceSvg(S, P); clean(s, `${what} ${P.kind} ${P.n || ""}`); refsOK(s, `${what} ${P.kind}`); assert.match(s, /^<svg class="map-svg" viewBox="0 0 360 /);
-    // No boss art along the shaft: mega depths are a crown plaque, not the boss.
-    assert.ok(!/map-boss-/.test(s), `${what}: no boss drawn`);
+    // No powering-up boss: only the mega boss's drawing is ever used.
+    assert.ok(!/map-boss-\w+-[012]"/.test(s), `${what}: no powering-up boss`);
   }
-  assert.ok(!/map-boss-/.test(sprite), `${what}: no boss forms in the sprite`);
   const f = farSvg(S); clean(f, what + " far"); refsOK(f, what + " far");
 };
 
@@ -113,15 +112,15 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(!/\d/.test(legendOf(S).hits[0].text));
     assert.match(legendOf(S).hits[0].text, /waits far below/);
   }
-  // Only the mega boss every 5 depths, marked by a crown plaque by the door and on the boss floor
-  // (no boss art); elsewhere the boss floor is crossed swords, and nothing powers up.
+  // Only the mega boss every 5 depths, by the door and on the boss floor; elsewhere the boss floor
+  // is a plain door, and nothing powers up.
   assert.equal(level(tower, 5).stage, 3);
   assert.match(level(tower, 5).boss, /Mega Sigma Rex/);
   assert.equal(level(tower, 3).boss, "Sigma Rex");
-  const t5 = pieceSvg(tower, level(tower, 5));
-  assert.equal((t5.match(/class="map-mega /g) || []).length, 2);
-  assert.ok(!/<use /.test(t5.replace(/<use href="#map-(cap|mon-)[^>]*>/g, "")), "no boss drawing on a mega depth");
-  for (const n of [1, 2, 3, 4, 6]) assert.ok(!/map-mega|map-boss-/.test(pieceSvg(tower, level(tower, n))), `no crown or boss drawn at depth ${n}`);
+  // The big mega boss by the door (once), and a crown plaque, not a mini boss, on floor 6.
+  assert.equal((pieceSvg(tower, level(tower, 5)).match(new RegExp(`#${bossId("tower", 3)}`, "g")) || []).length, 1);
+  assert.equal((pieceSvg(tower, level(tower, 5)).match(/class="map-mega /g) || []).length, 1);
+  for (const n of [1, 2, 3, 4, 6]) assert.ok(!/map-boss-/.test(pieceSvg(tower, level(tower, n))), `no boss drawn at depth ${n}`);
   // Floors: six a depth, the rescue floor's cage, the boss floor's boss.
   const lv = level(mines, 4);
   assert.equal(lv.floors.length, FLOORS);
@@ -352,24 +351,18 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
 }
 
 // Floor 6 is a boss fight: crossed swords (not a little door, since the depth has its own big one);
-// a crown plaque on a mega depth (lit when cleared, dim when unexplored); the rescue floor keeps its cage.
+// the mega boss itself on a mega depth; the rescue floor keeps its cage.
 {
   const hall = byId(L, "hall"), plain = pieceSvg(hall, level(hall, 2)), mega = pieceSvg(hall, level(hall, 5));
   assert.equal((plain.match(/class="map-swords"/g) || []).length, 1);
   assert.ok(!/class="map-swords"/.test(mega));
-  assert.match(mega, /class="map-mega lit"/);
-  assert.ok(!/class="map-mega (dim|plain)"/.test(mega));
-  assert.ok(!/map-boss-/.test(mega));
-  // The Hall's deepest is 13: depth 15 is unexplored, so its crowns are dim (and under the dark).
-  const dark = pieceSvg(hall, level(hall, 15));
+  assert.equal((mega.match(new RegExp(`#${bossId("hall", 3)}`, "g")) || []).length, 1, "the mega boss by the door");
+  assert.equal((mega.match(/class="map-mega lit"/g) || []).length, 1, "a lit crown on floor 6, cleared");
+  // The Hall's deepest is 13: depth 15 is unexplored, so its floor-6 crown is dim.
   assert.equal(level(hall, 15).state, "dark");
-  assert.equal((dark.match(/class="map-mega dim"/g) || []).length, 2);
-  assert.ok(!/class="map-mega lit"/.test(dark) && !/map-boss-/.test(dark));
-  assert.ok(dark.indexOf('class="map-mega dim"') < dark.indexOf('fill="#03060a"'), "the dark covers the crown");
-  // The plaque on its own: lit has a glow, dim has none.
+  assert.equal((pieceSvg(hall, level(hall, 15)).match(/class="map-mega dim"/g) || []).length, 1);
   assert.match(megaCrown(0, 0, 8, "done"), /url\(#mgold\)/);
   assert.ok(!/url\(#mgold\)/.test(megaCrown(0, 0, 8, "dark")));
-  clean(megaCrown(10, 20, 6.5, "here"), "crown");
   assert.match(plain, /#c38bff/, "the rescue floor's cage");
 }
 
