@@ -38,6 +38,7 @@ import { byLevel, offlineLine } from "./offline.js";
 import { freshState as freshMoments, freshRun, decide as decideMoment, joined, heardOf, nameLine } from "./moments.js";
 import { playMoment } from "./slowmo.js";
 import { playDescent, descending, skipDescent, surfaceHTML } from "./descent.js";
+import { mapLayout, layerSvg, mapArt, W as MAP_W } from "./map.js";
 import { plushSvg, plushById, favoriteOf, heroOfPlush, PLUSH_HEART } from "./plushie.js";
 import { chestAfter, lockKey, lockOf, contents, moneyFor, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
 import { kPrices, priceOf, MANY, manyOK, howMany, mostFor, sumText, moneyText as moneyAmt, timesOK, payMany, freshShop, restock, forSale, TOKENS, valueOf, empty as emptyCounter, total as counterTotal, left as purseLeft, purseFor, putDown, takeBack, enough, canAfford } from "./shop.js";
@@ -3091,10 +3092,10 @@ function settings(paused, tab) {
   $("done").onclick = () => { stopPreview(); if (linkView) showLink(null); (paused ? pause : menu)(); };
 }
 // Tabs (the WAI-ARIA tabs pattern): a tap, or ←/→/Home/End on the tab row, picks a tab and shows
-// its panel.
-function wireTabs() {
+// its panel. onPick(tab), if given, runs after (Monsters & Heroes draws its map then).
+function wireTabs(onPick) {
   const tabs = [...$("card").querySelectorAll("[role=tab]")];
-  const pick = (t) => { if (t.id !== "tab-players" && linkView === "recv") showLink(null); pickTab(t); };
+  const pick = (t) => { if (t.id !== "tab-players" && linkView === "recv") showLink(null); pickTab(t); if (onPick) onPick(t); };
   const pickTab = (t) => tabs.forEach((x) => {
     const sel = x === t;
     x.setAttribute("aria-selected", sel); x.tabIndex = sel ? 0 : -1;
@@ -3480,7 +3481,7 @@ function wirePages(c) {
   strip.scrollLeft = Number(c.dataset.start || 0) * strip.clientWidth;
   showing();
 }
-function bookPage() {
+function bookPage(tab) {
   G.onMenu = false; // an update waits until the start screen
   const ring = (share) => {
     const c = 2 * Math.PI * 46;
@@ -3508,13 +3509,23 @@ function bookPage() {
         <b>${esc(h.n)}</b><small>${esc(h.cls)}</small><small>${esc(h.move)}</small>${quipsHeard(h.d)}${h.d === team.captain ? '<small class="cap-tag">Your hero</small>' : ""}${favHTML(h.d)}</section>`
     : `<section class="hero-card unmet">${heroSvg(h, { cursed: true, cracks: cracksOf(h.d) })}<b>???</b><small>${cracksOf(h.d) ? `Curse cracked ${cracksOf(h.d)} of ${CURSE_HITS}` : "Still cursed"}</small>${favHTML(h.d)}</section>`).join("");
   const freed = HEROES.filter((h) => onTeam(h.d)).length, met = roster().filter((x) => seen[x.m.n]).length;
+  // Three tabs (the WAI-ARIA tabs pattern, as in Settings): the monsters, the heroes and the map.
+  // tab: the one to open on (it's the click event when wired straight to a button: Monsters).
+  const tabs = [{ id: "monsters", icon: "👾", label: "Monsters" }, { id: "heroes", icon: "🦸", label: "Heroes" }, { id: "map", icon: "🗺️", label: "Map" }];
+  const on = tabs.some((t) => t.id === tab) ? tab : "monsters";
+  const panel = (id, html) => `<div class="tabpanel" role="tabpanel" id="tp-${id}" aria-labelledby="tab-${id}" tabindex="0"${id === on ? "" : " hidden"}>${html}</div>`;
   show(`<div class="cardhead"><h2>Monsters &amp; Heroes</h2></div>
-  <h3 class="book-title">Monsters <small>${met} of ${roster().length} met</small></h3>
+  <div class="tabs" role="tablist" aria-label="Monsters and Heroes">${tabs.map((t) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="tp-${t.id}" aria-selected="${t.id === on}" tabindex="${t.id === on ? 0 : -1}"><span aria-hidden="true">${t.icon}</span>${t.label}</button>`).join("")}</div>
+  ${panel("monsters", `<h3 class="book-title">Monsters <small>${met} of ${roster().length} met</small></h3>
   <p>The ring shows how much of each monster's math you've learned. Fill it to give the monster a gold outline.</p>
-  ${beasts}
-  <h3 class="book-title">Heroes <small>${freed} of 10 on your team</small></h3>
-  <div class="hero-grid">${heroes}</div>
+  ${beasts}`)}
+  ${panel("heroes", `<h3 class="book-title">Heroes <small>${freed} of 10 on your team</small></h3>
+  <div class="hero-grid">${heroes}</div>`)}
+  ${panel("map", `<div class="strata-map" id="strataMap"></div>`)}
   <div class="btns"><button class="big" id="bookBack">Back</button></div>`);
+  // The map is drawn when its tab opens (it measures the page's width for the surface).
+  wireTabs((t) => { if (t.id === "tab-map") mapTab(); });
+  if (on === "map") mapTab();
   // Back to the pause screen mid-run, or to the start screen.
   $("bookBack").onclick = () => G.paused ? pause() : menu();
   for (const c of document.querySelectorAll("#card [data-looks]")) {
@@ -3522,6 +3533,43 @@ function bookPage() {
     c.onclick = open;
     c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
   }
+}
+// Monsters & Heroes → 🗺 Map (js/map.js): a cutaway of the earth, just for fun. The surface (the
+// start scene's door, your team and Trollar's stall), then each stratum as a layer in its own wall,
+// its depths as rooms down a shaft and the Legend's door at the bottom. A tap on a room, the
+// Legend's door or a stratum's name shows a small bubble. Drawn the first time the tab opens, and
+// scrolled to the stratum you play. Only reads what's saved.
+function mapTab() {
+  const box = $("strataMap");
+  if (!box || box.dataset.drawn) return;
+  box.dataset.drawn = "1";
+  const current = wing().id, layers = mapLayout({ progress, recs, open: openWings(progress, recs, st.start), current, seen });
+  const Wpx = box.clientWidth || 340, H = Math.round(Math.max(170, Math.min(250, Wpx * 0.56))), pct = (v, of) => (v / of * 100).toFixed(2) + "%";
+  const surface = surfaceHTML({ W: Wpx, H, hz: Math.round(H * 0.74), heroes: sceneHeroes(), stall: STALL });
+  const cap = hasCaptain() ? heroArt(team.captain) : null;
+  box.innerHTML = `<div class="map-top">${surface}</div>` + layers.map((L) => {
+    const w = wingOf(L.id), art = Object.assign(mapArt(w), { captain: cap });
+    const taps = L.hits.map((h, i) => `<button type="button" class="map-tap ${h.kind}" data-i="${i}" style="left:${pct(h.x, MAP_W)};top:${pct(h.y, L.h)};width:${pct(h.w, MAP_W)};height:${pct(h.h, L.h)}" aria-label="${esc(h.label)}"></button>`).join("");
+    return `<section class="map-layer ${L.id}${L.open ? "" : " locked"}${L.legend && L.legend.state === "beaten" ? " golden" : ""}${L.current ? " here" : ""}" data-layer="${L.id}" style="aspect-ratio:${MAP_W}/${L.h}">${layerSvg(L, art)}${taps}</section>`;
+  }).join("") + `<div class="map-bubble" id="mapBubble" role="status" hidden></div>`;
+  const bubble = $("mapBubble");
+  let from = null;
+  const close = () => { bubble.hidden = true; from = null; };
+  box.querySelectorAll(".map-tap").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    if (from === b) { close(); return; }
+    const L = layers.find((l) => l.id === b.closest(".map-layer").dataset.layer), h = L.hits[Number(b.dataset.i)];
+    bubble.textContent = h.text; bubble.hidden = false; from = b;
+    // Under the room, kept inside the map.
+    const bx = box.getBoundingClientRect(), r = b.getBoundingClientRect(), bw = bubble.offsetWidth;
+    bubble.style.left = Math.round(Math.max(6, Math.min(bx.width - bw - 6, r.left - bx.left + r.width / 2 - bw / 2))) + "px";
+    bubble.style.top = Math.round(r.bottom - bx.top + 6) + "px";
+  });
+  box.onclick = close;
+  box.onkeydown = (e) => { if (e.key === "Escape" && !bubble.hidden) { e.stopPropagation(); close(); } };
+  // Start at the stratum you play (the Cellar's is just under the surface, so the top shows).
+  const here = box.querySelector(".map-layer.here");
+  if (here && current !== WINGS[0].id) here.scrollIntoView({ block: "start" });
 }
 // A monster's looks, big, one at a time (a tap on its card in the book): a strip that swipes with
 // scroll-snap (iOS Safari's own paging), dots under it, and ← and → for a mouse or keyboard (and
