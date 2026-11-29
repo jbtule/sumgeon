@@ -157,11 +157,13 @@ export var PHRASE = {
 //   "Jr." and "Mr." are said in full, not letter by letter.
 //   "Plusington" (Kokoro: PLOOS-ington) is "Plussington"; "Chompette" (chum-PET) is
 //   "Chomp-ette"; "Nine-ja" is "Nineja" (NINE-juh, ending like "ninja"; "Nine-jah" was NINE-JAH, espeak nˈaɪndʒˈɑː, and "Nine-ja" alone nine-YAH).
+//   The Momotaur plushie is MOH-moh-TOR: "Momotaur" reads MAH-muh-tor (espeak mˈɑmətˌɔɹ), and
+//   "Momo-taur" mˈOmOtˈɔɹ.
 //   Sevenstein's "Six, seven" gets pauses for its sing-song, in his monster line and his quip.
 //   The quips' other names and puns read right as written ("Bon appe-eight" is bahn uh-PEH-EIGHT,
 //   "Zeroic" zee-ROH-ic, "Abraca-double", "Four-ward"; checked with Kokoro's espeak phonemes).
 var SAY_AS = [[/\bTwodini\b/g, "Toodini"], [/\bJr\./g, "Junior"], [/\bMr\./g, "Mister"],
-  [/\bPlusington\b/g, "Plussington"], [/\bChompette\b/g, "Chomp-ette"], [/\bNine-ja\b/g, "Nineja"],
+  [/\bPlusington\b/g, "Plussington"], [/\bChompette\b/g, "Chomp-ette"], [/\bNine-ja\b/g, "Nineja"], [/\bMomotaur\b/g, "Momo-taur"],
   [/Six, seven, gone\./g, "Six... seven! Gone."], [/^Six, seven!$/g, "Six... seven!"],
   // APP-AH-eight (ˈæp ˈɑ ˈAt): "Bon appa-eight!" was ˈæpə, which ran together into "app" (2026-11-28).
   [/\bBon appe-eight!/g, "Bon app-ah eight!"],
