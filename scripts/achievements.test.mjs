@@ -440,3 +440,18 @@ console.log(`✓ achievements (${ACHIEVEMENT_IDS.length})`);
   assert.ok(award(full, {}, 5).some((a) => a.id === "surprise:clothes"));
   console.log("✓ Laundry Day");
 }
+
+// A card says its own reward: a Flawless card its shades, never the cape (the cape is only Champion
+// of Champions'), and every special piece's line names that piece.
+import { rewardLines } from "../js/achievements.js";
+{
+  for (const a of MASTERY.concat(catalog({}))) {
+    const r = rewardOf(a.id);
+    if (!r.piece) continue;
+    const line = rewardLines(a.id)[0];
+    if (a.id === "grand:champion") assert.equal(line, "You got the Champion of Champions cape!");
+    else assert.ok(!/cape/.test(line), `${a.id}: ${line}`);
+    if (a.id.startsWith("flawless:")) assert.equal(line, "You got Flawless shades!", a.id);
+  }
+}
+console.log("✓ each card says its own reward");

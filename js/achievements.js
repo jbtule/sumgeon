@@ -24,7 +24,7 @@ import { spoken } from "./problems.js";
 import { factState } from "./progress.js";
 import { heardOf, QUIPS } from "./moments.js";
 import { PLUSHIES } from "./plushie.js";
-import { findable } from "./clothes.js";
+import { findable, clothesById } from "./clothes.js";
 import { HEROES } from "./heroes.js";
 
 /* ---------- rewards ----------
@@ -488,7 +488,11 @@ const centsWords = (c) => spoken(c) + (c === 1 ? " cent" : " cents");
 // "You got a Times Two Totem!", "You got two of every item!".
 export function rewardLines(id) {
   const r = rewardOf(id), out = [], a = byId[id] || {};
-  if (r.piece) out.push(a.kind === "champion" ? "You got a champion badge!" : a.kind === "legend" ? "You got a golden Legend crown!" : "You got the Champion of Champions cape!");
+  // Each special piece said by what it is: a champion badge, a golden Legend crown, Flawless shades,
+  // the cape. (A piece this doesn't know says its own name, never another piece's: Flawless's
+  // shades were said as the cape before this was by kind.)
+  if (r.piece) out.push(a.kind === "champion" ? "You got a champion badge!" : a.kind === "legend" ? "You got a golden Legend crown!" : a.kind === "flawless" ? "You got Flawless shades!"
+    : r.piece === "cape-champions" || id === "grand:champion" ? "You got the Champion of Champions cape!" : `You got the ${(clothesById[r.piece] || { name: "prize" }).name}!`);
   const items = Object.entries(r.items);
   if (items.length === 4 && items.every(([, n]) => n === items[0][1])) out.push(`You got ${spoken(items[0][1])} of every item!`);
   else for (const [k, n] of items) out.push("You got " + (n === 1 ? ITEM_NAMES[k] : spoken(n) + " " + ITEM_NAMES[k].replace(/^an? /, "") + "s") + "!");
