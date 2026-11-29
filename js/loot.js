@@ -135,6 +135,16 @@ export const MONEY = {
   tower: { min: 6, max: 75, bossMin: 50, bossMax: 99, bigMin: 80, bigMax: 99 },
   forge: { min: 6, max: 75, bossMin: 50, bossMax: 99, bigMin: 80, bigMax: 99 }
 };
+// The Legend's chest (DESIGN.md §14.2): beating a stratum's Legend, once, opens a legendary chest
+// with dollars for the grade (the purse's lines say them, recorded to $5) and one of every item;
+// before the player has met money, two of every item instead. Never in the Legendary Rift. (It
+// was a mega boss's big chest, which in the Cellar is 40–75¢: "light for legendary", a 3rd
+// grader play-testing said, 2026-11-29.)
+export const LEGEND_CHEST = { cellar: 200, hall: 300, mines: 300, tower: 400, forge: 500 };
+export function legendLoot(wingId, money) {
+  const each = money ? 1 : 2;
+  return { kind: "legend", cents: money ? LEGEND_CHEST[wingId] || 200 : 0, items: ITEMS.flatMap((i) => Array(each).fill(i.id)) };
+}
 // Cents found in a chest in wing `wingId` (a boss's when boss; a mega boss's big chest when big).
 // Always under a dollar, so its line is recorded.
 export function moneyFor(wingId, boss, rnd, big) {

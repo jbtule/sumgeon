@@ -1,8 +1,8 @@
 // The map (js/map.js): Monsters & Heroes → 🗺 Map, from saved progress only.
 import assert from "node:assert/strict";
 import { mapLayout, pieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, portalGeom, numberGlow, depthDarkness, DARK_MAX, HEADER_BOTTOM, HEADER_INK, legendEstimate, shaftDepths, stepAt, lookId, bossId, megaCrown, SPOTS,
-  W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_AHEAD, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
-import { WINGS, legendFacts } from "../js/wings.js";
+  W, FLOORS, RESCUE_FLOOR, FOLD_LONG, LEGEND_CAP, LEGEND_TYPICAL, TRUST_DEPTH, EARTH_H, PARALLAX, FAR_EXTRA, LEVEL_H } from "../js/map.js";
+import { WINGS, legendFacts, nextMega, MEGA_EVERY } from "../js/wings.js";
 import { roster } from "../js/bestiary.js";
 
 const byId = (L, id) => L.find((l) => l.id === id);
@@ -26,16 +26,23 @@ const drawAll = (S, what) => {
   const f = farSvg(S); clean(f, what + " far"); refsOK(f, what + " far");
 };
 
-// The Legend's depth: a guess from the pace so far, between deepest + 5 and 60.
+// The Legend's depth: a guess from the pace so far, on a mega depth (the Legend only comes at one),
+// from the next one at the deepest to 60.
 {
+  const mega = (n) => n % MEGA_EVERY === 0;
   assert.deepEqual(legendEstimate({ deepest: 7, share: 0.3, state: "beaten" }), { at: 7, estimate: false });
   assert.deepEqual(legendEstimate({ deepest: 7, share: 0.3, state: "open" }), { at: 7, estimate: false });
   // Halfway there after 10 depths: about 10 more.
   assert.deepEqual(legendEstimate({ deepest: 10, share: 0.5, state: "locked" }), { at: 20, estimate: true });
-  // Nearly there: still at least LEGEND_AHEAD below.
-  assert.equal(legendEstimate({ deepest: 10, share: 0.98, state: "locked" }).at, 10 + LEGEND_AHEAD);
-  // Nothing mastered yet: far off, at about the typical depth.
-  assert.equal(legendEstimate({ deepest: 1, share: 0, state: "locked" }).at, 1 + LEGEND_TYPICAL);
+  // Nearly there: the next mega depth, where it would come; at 19, 20 (it said 24 before, and moved
+  // one deeper with every depth cleared).
+  assert.equal(legendEstimate({ deepest: 19, share: 0.99, state: "locked" }).at, 20);
+  assert.equal(legendEstimate({ deepest: 20, share: 0.99, state: "locked" }).at, 20);
+  assert.equal(legendEstimate({ deepest: 21, share: 0.99, state: "locked" }).at, 25);
+  // Clearing depths at the same share doesn't push it down one at a time: only in steps of 5.
+  for (let d = 16; d <= 19; d++) assert.equal(legendEstimate({ deepest: d, share: 0.98, state: "locked" }).at, 20);
+  // Nothing mastered yet: far off, about the typical depth, on a mega depth.
+  assert.equal(legendEstimate({ deepest: 1, share: 0, state: "locked" }).at, nextMega(Math.round(1 + 0.98 * LEGEND_TYPICAL)));
   // Barely played: a depth or two says nothing about pace, so the typical pace sets it, well below
   // (the Tower at depth 1 put the door at 6 before), unless nearly everything is mastered.
   for (const share of [0, 0.1, 0.3, 0.5, 0.7]) for (const deepest of [1, 2, 3]) {
@@ -43,21 +50,23 @@ const drawAll = (S, what) => {
     assert.ok(at >= 10, `deepest ${deepest}, ${share} of the way: depth ${at}`);
     if (share <= 0.3) assert.ok(at >= 20, `deepest ${deepest}, ${share} of the way: depth ${at}`);
   }
-  // From TRUST_DEPTH on, the player's own pace: depth 13 a third of the way: about 39.
-  assert.equal(legendEstimate({ deepest: 13, share: 1 / 3, state: "locked" }).at, 39);
-  assert.equal(legendEstimate({ deepest: TRUST_DEPTH, share: 0.5, state: "locked" }).at, 2 * TRUST_DEPTH);
-  // In between, it moves smoothly from one to the other (no jumps of more than a few depths).
+  // From TRUST_DEPTH on, the player's own pace: depth 13 a third of the way: about 39, so 40.
+  assert.equal(legendEstimate({ deepest: 13, share: 1 / 3, state: "locked" }).at, 40);
+  assert.equal(legendEstimate({ deepest: TRUST_DEPTH, share: 0.5, state: "locked" }).at, nextMega(2 * TRUST_DEPTH));
+  // In between, it moves smoothly from one to the other (no jumps of more than a mega step).
   for (let d = 1; d < TRUST_DEPTH + 2; d++) {
     const a = legendEstimate({ deepest: d, share: 0.25, state: "locked" }).at, b = legendEstimate({ deepest: d + 1, share: 0.25, state: "locked" }).at;
-    assert.ok(Math.abs(b - a) <= 6, `deepest ${d} → ${d + 1}: ${a} → ${b}`);
+    assert.ok(Math.abs(b - a) <= MEGA_EVERY, `deepest ${d} → ${d + 1}: ${a} → ${b}`);
   }
   assert.equal(legendEstimate({ deepest: 20, share: 0.01, state: "locked" }).at, LEGEND_CAP);
-  // Deeper than the cap already: still below the deepest.
-  assert.equal(legendEstimate({ deepest: 70, share: 0.1, state: "locked" }).at, 75);
-  // Bad numbers never make NaN.
+  // Deeper than the cap already: the next mega depth.
+  assert.equal(legendEstimate({ deepest: 70, share: 0.1, state: "locked" }).at, 70);
+  assert.equal(legendEstimate({ deepest: 71, share: 0.1, state: "locked" }).at, 75);
+  // Always a mega depth, never above the deepest; bad numbers never make NaN.
+  for (const d of [1, 4, 5, 9, 23, 58]) for (const sh of [0, 0.2, 0.6, 0.9, 1]) { const at = legendEstimate({ deepest: d, share: sh, state: "locked" }).at; assert.ok(mega(at) && at >= d, `${d}, ${sh}: ${at}`); }
   for (const bad of [undefined, NaN, -3, "x"]) {
     const e = legendEstimate({ deepest: bad, share: bad, state: "locked" });
-    assert.ok(Number.isInteger(e.at) && e.at >= 1 + LEGEND_AHEAD && e.at <= LEGEND_CAP, `bad input ${bad}`);
+    assert.ok(Number.isInteger(e.at) && mega(e.at) && e.at <= LEGEND_CAP, `bad input ${bad}`);
   }
   // More mastered, the same depth: the door comes closer (or stays).
   let prev = Infinity;
@@ -126,7 +135,7 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   assert.equal(tower.pieces.filter((p) => p.kind === "level").length, 6);
   for (const S of [hall, mines]) {
     assert.equal(S.legend.state, "locked");
-    assert.ok(S.legend.estimate && S.legend.at >= S.deepest + LEGEND_AHEAD && S.legend.at <= LEGEND_CAP);
+    assert.ok(S.legend.estimate && S.legend.at >= S.deepest && S.legend.at % 5 === 0 && S.legend.at <= LEGEND_CAP);
     const ns = S.pieces.filter((p) => p.kind === "level").map((p) => p.n);
     assert.deepEqual(ns, Array.from({ length: S.legend.at - 1 }, (_, i) => i + 1), `${S.id}: every depth to the door`);
     // No number on the door: just the door; the bubble says it gently.
@@ -261,8 +270,8 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   const N = mapLayout({ progress: {}, recs: {}, open: ["cellar"], current: "cellar", seen: {} });
   const c = byId(N, "cellar");
   assert.equal(level(c, 1).state, "here");
-  assert.equal(c.legend.at, 1 + LEGEND_TYPICAL);
-  assert.equal(c.pieces.filter((p) => p.kind === "level").length, LEGEND_TYPICAL);
+  assert.equal(c.legend.at, LEGEND_TYPICAL, "about the typical depth, on a mega depth");
+  assert.equal(c.pieces.filter((p) => p.kind === "level").length, LEGEND_TYPICAL - 1);
   assert.ok(c.monsters.every((m) => !m.met));
   assert.equal(N.filter((l) => !l.open).length, WINGS.length - 1);
   for (const S of N) drawAll(S, "new " + S.id);
@@ -404,3 +413,27 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
 }
 
 console.log("map ok");
+
+// Endless (the Legend beaten): no door at the bottom; ENDLESS_AHEAD unexplored depths below the
+// deepest, darker and darker to DARK_MAX; the golden Legend at its rift, the minimap's gold dot
+// there. The Tower keeps its hanging top, doorless.
+{
+  const { ENDLESS_AHEAD } = await import("../js/map.js");
+  assert.equal(ENDLESS_AHEAD, 5);
+  for (const id of ["cellar", "tower"]) {
+    const rp = { [id]: { boss: 30, best: 6, depth: 40, megas: 2, legend: 1, legendDepth: 25 } };
+    const S = mapLayout({ progress: rp, recs: {}, open: [id], current: id }).find((x) => x.id === id);
+    const lvls = S.pieces.filter((p) => p.kind === "level"), deepestN = Math.max(...lvls.map((p) => p.n));
+    assert.equal(deepestN, 40 + ENDLESS_AHEAD, `${id}: ${ENDLESS_AHEAD} unexplored depths, no more`);
+    assert.equal(level(S, 40 + ENDLESS_AHEAD).dark, DARK_MAX, `${id}: fading to black`);
+    assert.ok(level(S, 41).dark < level(S, 43).dark);
+    const legend = S.pieces.filter((p) => p.kind === "legend");
+    if (id === "tower") { assert.equal(legend.length, 1); assert.ok(legend[0].endless && !legend[0].hits.length, "the Tower's top, no door"); assert.ok(!pieceSvg(S, legend[0]).includes("map-legend-")); }
+    else assert.equal(legend.length, 0, `${id}: no door`);
+    const rift = level(S, 25);
+    assert.ok(rift.rift && pieceSvg(S, rift, {}).includes(`href="#map-legend-${id}"`) && pieceSvg(S, rift, {}).includes('href="#map-rift"'), `${id}: the golden Legend at its rift`);
+    const mm = minimapOf(mapLayout({ progress: rp, recs: {}, open: [id], current: id }));
+    assert.equal(mm.marks.filter((m) => m.kind === "legend").length, 1, `${id}: one gold dot, at the rift`);
+  }
+  console.log("map ok: endless");
+}
