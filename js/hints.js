@@ -1028,7 +1028,7 @@ export function hintFor(f, worked) {
   // Before answering only about half the groups are ringed, with the count so far ("8, 16, …"):
   // every group ringed was the answer to count.
   const label = `${x} in groups of ${y}`, ringed = worked ? ans : ans <= 3 ? 1 : Math.floor(ans / 2);
-  const say2 = worked ? say : `Some groups of ${y} are ringed. Ring the rest. How many ${y}s make ${x}? ${x} ÷ ${y} = ?`;
+  const say2 = worked ? say : `Groups of ${y}, the first ringed. How many groups of ${y} make ${x}? ${x} ÷ ${y} = ?`;
   return { model: ans > y ? array(y, ans, { groups: "cols", label, ringed }) : array(ans, y, { groups: "rows", label, ringed }), say: say2, grownups };
 }
 

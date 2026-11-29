@@ -29,7 +29,7 @@ assert.match(h("×", 9, 4).say, /minus one group/, "nines keep their own strateg
 assert.match(h("×", 8, 12).say, /^Break apart: 8 × 10 = 80\. Add 8 × 2\. 8 × 12 = \?$/, "past × 10, break apart at 10");
 assert.match(h("×", 9, 7).say, /minus one group/);
 assert.ok(!/finger/.test(h("×", 9, 7).say), "the finger trick isn't taught");
-assert.match(h("÷", 32, 8).say, /^Some groups of 8 are ringed\. Ring the rest\. How many 8s make 32\? 32 ÷ 8 = \?$/, "groups counted partway");
+assert.match(h("÷", 32, 8).say, /^Groups of 8, the first ringed\. How many groups of 8 make 32\? 32 ÷ 8 = \?$/, "groups counted partway");
 assert.match(hintFor({ op: "÷", x: 32, y: 8, ans: 4 }, true).say, /^Think multiplication: how many 8s make 32\? 32 ÷ 8 = 4$/);
 
 import { clockAnswer, digital } from "../js/clock.js";
