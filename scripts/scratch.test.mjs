@@ -2,7 +2,7 @@
 // numbers of 10 or more that regroups, and sums of several numbers of 10 or more; never a one-digit
 // fact, nor a + or − that doesn't regroup.
 import assert from "node:assert/strict";
-import { BANDS, SCRATCH_SETS, scratchable, keyOf, pool, factOf } from "../js/learn.js";
+import { BANDS, SCRATCH_SETS, scratchable, scratchFrame, keyOf, pool, factOf } from "../js/learn.js";
 import { regroups } from "../js/traits.js";
 
 const forge = BANDS.fourth.facts();
@@ -36,3 +36,16 @@ assert.ok(!pool("kinder").some((f) => scratchable(f.key)));
 assert.ok(!scratchable(""));
 assert.ok(!scratchable(undefined));
 console.log("scratch ok");
+
+// The area model's frame on the board: × one digit and two-digit × two-digit only, its sides cut by
+// place (884 × 6 as 800 | 80 | 4 by 6, either way round), never for anything else.
+assert.deepEqual(scratchFrame(factOf("×884,6")), { cols: [800, 80, 4], rows: [6] });
+assert.deepEqual(scratchFrame(factOf("×6,884")), { cols: [800, 80, 4], rows: [6] });
+assert.deepEqual(scratchFrame(factOf("×24,39")), { cols: [30, 9], rows: [20, 4] });
+for (const f of forge) {
+  const fr = scratchFrame(factOf(keyOf(f)));
+  assert.equal(!!fr, f.set === "x1" || f.set === "x2", keyOf(f));
+  if (fr) assert.equal(fr.cols.reduce((a, b) => a + b) * fr.rows.reduce((a, b) => a + b), f.ans, keyOf(f));
+}
+for (const band of ["kinder", "first", "second", "third"]) for (const p of pool(band)) assert.equal(scratchFrame(factOf(p.key)), null, p.key);
+console.log("✓ the scratch pad's area-model frame");

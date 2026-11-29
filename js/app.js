@@ -4,7 +4,7 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
@@ -1928,7 +1928,7 @@ function openChest(m, done) {
 function nextLock(C) {
   C.key = lockKey(st.band, recs, { recent: G.recent, not: C.key });
   C.p = lockOf(C.key); C.input = ""; C.busy = false;
-  C.scratch = { open: false, strokes: [], drawing: null }; // a fresh scratch pad for each lock
+  C.scratch = { open: false, strokes: [], drawing: null, frame: scratchFrame(C.p), top: 46 }; // a fresh scratch pad for each lock (its frame under the lock's problem)
   chestShow(C, "locked");
   C.t0 = performance.now();
   say("q", askLine(C.p));
@@ -5059,6 +5059,7 @@ function paintBoard(c, b) {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
+  if (b.frame) paintFrame(g, r.width, r.height, b.frame, b.top || 44);
   // Chalk: the player's color, a soft edge, a little see-through.
   const ink = team.color || SCRATCH_CHALK;
   g.lineCap = g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = ink; g.shadowColor = ink; g.shadowBlur = 2; g.globalAlpha = 0.92;
@@ -5068,6 +5069,29 @@ function paintBoard(c, b) {
     if (s.length === 1) g.lineTo(s[0][0] + 0.5, s[0][1]);
     g.stroke();
   }
+}
+// The area model's frame (learn.js scratchFrame) under the chalk: the rectangle cut by place,
+// each side's parts written along it, its boxes empty, in faint dashed chalk, with room under it
+// to add the parts. top: where it starts (below the Scratch tag and its buttons). Only a guide:
+// Clear leaves it, and nothing reads it.
+function paintFrame(g, w, h, f, top) {
+  const left = 44, labelH = 22, room = Math.max(54, h * 0.3), W = Math.min(w - left - 16, 520), H = Math.min(h - top - labelH - room, 64 * f.rows.length + 16);
+  if (W < 80 || H < 30) return;
+  const x0 = left, y0 = top + labelH, big = f.cols.reduce((a, c) => a + c, 0), smallT = f.rows.reduce((a, c) => a + c, 0);
+  const share = (parts, total, size, min) => { const raw = parts.map((p) => Math.max(min, size * p / total)), k = size / raw.reduce((a, b) => a + b, 0); return raw.map((v) => v * k); };
+  const cw = share(f.cols, big, W, 48), rh = share(f.rows, smallT, H, 44);
+  g.save();
+  g.strokeStyle = "rgba(243,239,228,.32)"; g.fillStyle = "rgba(243,239,228,.5)"; g.lineWidth = 2; g.setLineDash([6, 5]);
+  g.font = "800 15px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  let x = x0;
+  f.cols.forEach((c, i) => { g.fillText(String(c), x + cw[i] / 2, y0 - 7); x += cw[i]; });
+  let y = y0;
+  g.textAlign = "right";
+  f.rows.forEach((r, j) => { g.fillText(String(r), x0 - 8, y + rh[j] / 2 + 5); y += rh[j]; });
+  g.strokeRect(x0, y0, W, H);
+  x = x0; for (let i = 0; i < f.cols.length - 1; i++) { x += cw[i]; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + H); g.stroke(); }
+  y = y0; for (let j = 0; j < f.rows.length - 1; j++) { y += rh[j]; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + W, y); g.stroke(); }
+  g.restore();
 }
 // Drawing on a board's canvas with one finger, a pen or a mouse; can() says whether it may now.
 // A second finger adds no stroke (two fingers are the pinch blocking's).
@@ -5085,6 +5109,7 @@ function wireBoard(c, b, can) {
 }
 function scratchUI() {
   const can = !!G.cur && scratchable(G.cur) && !G.cur.spell && !G.cur.draw;
+  scratch.frame = can ? scratchFrame(G.cur) : null;
   $("scratchBtn").hidden = !can;
   $("scratchBtn").parentElement.classList.toggle("scratchy", can); // the buttons stack (styles.css)
   if (!can) scratchClose(true);
