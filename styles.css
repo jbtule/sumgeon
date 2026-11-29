@@ -1687,3 +1687,8 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .game.slimes .probrow.badged > .supercharge,.game.pic .probrow.badged > .supercharge{grid-column:1;grid-row:3}
   .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
 }
+/* The Add to Home Screen line under Enter the dungeon, in the docked buttons, so it's seen without
+   scrolling (a full row of its own, small and muted). */
+.btns:has(.a2hs-dock:not(:empty)){flex-wrap:wrap !important}
+.btns .a2hs-dock{flex:1 0 100%;margin:-4px 0 -6px;flex-wrap:nowrap;column-gap:10px}
+.btns .a2hs-dock .link{min-height:28px;font-size:12px;white-space:nowrap}
