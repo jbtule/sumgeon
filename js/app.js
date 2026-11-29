@@ -70,6 +70,20 @@ function fitToScreen() {
   if (layoutProbe) layoutProbe();
 }
 let layoutProbe = null;
+// The monster's spotlight (the warm pool in its box, styles.css --spot-y): under the monster
+// wherever the layout puts it. At a fixed 76% it fell below the monster on an iPad in portrait,
+// where the box is tall and the monster sits mid-way. Kept as a share of the box (from the
+// nameplate's top on phones, the box's top on iPad and desktop), a little below the monster's middle.
+function spotUI() {
+  const game = document.querySelector(".game"), mon = $("mon"), stage = mon && mon.parentElement, head = document.querySelector(".mhead");
+  if (!game || !mon || !mon.offsetHeight) return;
+  const s = stage.getBoundingClientRect(), m = mon.getBoundingClientRect(), h = head ? head.getBoundingClientRect() : s;
+  const top = innerWidth >= 760 ? game.getBoundingClientRect().top : Math.min(h.top, s.top), bottom = innerWidth >= 760 ? game.getBoundingClientRect().bottom : s.bottom;
+  if (bottom - top < 40) return;
+  const y = (m.top + m.height * 0.62 - top) / (bottom - top);
+  game.style.setProperty("--spot-y", Math.round(Math.min(90, Math.max(30, y * 100))) + "%");
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => spotUI()); ro.observe(document.querySelector(".game")); ro.observe($("mon")); }
 fitToScreen();
 addEventListener("resize", fitToScreen);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fitToScreen);
@@ -4524,8 +4538,12 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
    Safari zooms on a pinch even with maximum-scale=1, so pinches are stopped here. Double-tap zoom
    is off through touch-action: manipulation in styles.css, which keeps fast taps (1, 1 for 11)
    working. Kids tap fast and rest a second finger on the screen. */
-document.addEventListener("gesturestart", (e) => e.preventDefault());
-document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// iPadOS still zoomed now and then (seen twice on an iPad mini): its pinch is stopped at every
+// stage, and double-tap is off on every element (styles.css *), not just the page, since a
+// scrolling box doesn't take it from the page. (A second finger's touchstart is left alone: a kid's
+// tap with another finger resting on the screen still counts.)
+for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
 /* ---------- Chompers acts out the symbol (🐊 Big Bite; poses in chomp.js) ----------
    His mouth is the < or > symbol. A tap on < = > turns him (a quick flip, mirrored on x) so the

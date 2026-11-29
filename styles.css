@@ -25,7 +25,9 @@ html.reloading body{animation:bootout .15s ease-in forwards}
 /* No accidental zoom: fast taps on the number pad were double-tap zooming on iPhone, and a stray
    pinch zoomed the whole game. app.js stops the pinch (Safari ignores maximum-scale for it). */
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-button,label,input{touch-action:manipulation}
+/* Every element, not just the page: a scrolling box (a card, the dive) doesn't take it from the page,
+   and iPadOS double-tap zoomed there. (Drawing pads and the like set none.) */
+*,*::before,*::after{touch-action:manipulation}
 button:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px,env(safe-area-inset-right,0px)) 12px max(4vw,14px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}
 h1{font:400 clamp(24px,5vw,34px)/1.05 Bungee,sans-serif;margin:0;color:var(--gold);letter-spacing:.5px}
@@ -33,7 +35,7 @@ h1 b{color:var(--coral);font-weight:400}
 .floor{font:400 14px Bungee,sans-serif;color:var(--muted);white-space:nowrap}
 .game{display:grid;gap:14px;padding:0 max(4vw,14px) 20px;max-width:1100px;margin:0 auto}
 
-.arena{position:relative;border-radius:22px;padding:14px;background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% 76%,#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall);border:2px solid var(--line);overflow:hidden;transition:box-shadow .2s}
+.arena{position:relative;border-radius:22px;padding:14px;background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% var(--spot-y,76%),#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall);border:2px solid var(--line);overflow:hidden;transition:box-shadow .2s}
 .arena.hurt{box-shadow:inset 0 0 0 4px var(--coral),inset 0 0 60px #ff5a4e66}
 .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .arena.empty .mhead{visibility:hidden}
@@ -1150,7 +1152,7 @@ label.switch-row:focus-within{outline-offset:-3px}
     grid-template-areas:"mhead mhead" "stage stage" "hint hint" "prob ans" "pad pad" "you you"}
   .arena,.panel{display:contents}
   .game::before{content:"";grid-column:1/-1;grid-row:1/3;border-radius:18px;border:2px solid var(--line);
-    background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% 76%,#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall)}
+    background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% var(--spot-y,76%),#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall)}
   .game:has(.arena.hurt)::before{box-shadow:inset 0 0 0 4px var(--coral),inset 0 0 60px #ff5a4e66}
   .game:has(.arena.shake)::before{animation:shake .35s}
   /* The monster's name and HP across the top of its box. */
@@ -1248,7 +1250,7 @@ label.switch-row:focus-within{outline-offset:-3px}
     grid-template-areas:"stage . ." "stage hint hint" "stage prob ans" "stage pad pad" "stage you you"}
   .arena,.panel{display:contents}
   .game::before,.game::after{content:"";grid-row:1/-1;border-radius:22px;border:2px solid var(--line)}
-  .game::before{grid-column:1;background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% 76%,#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall)}
+  .game::before{grid-column:1;background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% var(--spot-y,76%),#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%),var(--wall)}
   .game::after{grid-column:2/-1;background:var(--panel)}
   .game:has(.arena.hurt)::before{box-shadow:inset 0 0 0 4px var(--coral),inset 0 0 60px #ff5a4e66}
   .game:has(.arena.shake)::before{animation:shake .35s}
