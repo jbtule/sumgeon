@@ -3,7 +3,7 @@
 // STAMPED and every js/*.js module through the page's import map (modules import each other by
 // plain relative paths, and the map points each one at its stamped address).
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 // Attributes in index.html that load a local file, e.g. 'src="js/app.js"'. The icons too:
 // browsers, Safari most of all, keep an icon long after it changes, but fetch a new address.
@@ -28,6 +28,32 @@ function withMap(text, map, where) {
   return text.replace(m[1], "\n" + JSON.stringify(map, null, 2) + "\n");
 }
 
+// The modules the game loads before its start screen: js/app.js and everything it imports
+// statically, breadth first ("js/app.js", "js/monsters.js", …). Lazy import()s (the QR code, the
+// scanner) aren't followed. The page preloads exactly these (modulepreload, below), so the browser
+// fetches them all at once instead of finding them one level of imports at a time.
+// scripts/preload.test.mjs checks this list against Node's own module loader.
+const STATIC_IMPORT = /(?:^|[;}\n])\s*(?:import|export)\s*(?:[\w$*{},\s]+?\s*from\s*)?["'](\.{1,2}\/[^"'\n]+)["']/g;
+export function moduleGraph(root, entry = "js/app.js") {
+  const seen = [entry];
+  for (let i = 0; i < seen.length; i++) {
+    const src = readFileSync(join(root, seen[i]), "utf8");
+    for (const m of src.matchAll(STATIC_IMPORT)) {
+      const f = posix.normalize(posix.join(posix.dirname(seen[i]), m[1]));
+      if (!seen.includes(f)) seen.push(f);
+    }
+  }
+  return seen;
+}
+// The preload links for those modules, stamped (q is "?v=<version>"), put where index.html has
+// <!-- modulepreload --> (after the import map: a module fetch before it would void the map).
+// Each href is exactly the address the browser asks for (the import map points every ./js/
+// module there), or it would fetch it twice.
+export const PRELOAD_MARK = "<!-- modulepreload -->";
+export function preloads(root, q) {
+  return moduleGraph(root).map((f) => `<link rel="modulepreload" href="${f}${q}">`).join("\n");
+}
+
 // The game's index.html, stamped with version v (e.g. a short sha) and showing badge on the
 // footer's GitHub badge.
 export function stampGame(html, root, v, badge) {
@@ -36,6 +62,7 @@ export function stampGame(html, root, v, badge) {
   const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
   for (const f of modules(root)) map.imports[`./js/${f}`] = `./js/${f}${q}`;
   html = withMap(html, map, "index.html");
+  html = swapOnce(html, PRELOAD_MARK, preloads(root, q), "index.html");
   return swapOnce(html, '<span id="buildSha">dev</span>', `<span id="buildSha">${badge}</span>`, "index.html");
 }
 
