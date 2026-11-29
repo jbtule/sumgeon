@@ -4999,7 +4999,8 @@ syncAll(); // a linked player syncs at launch
 // after a moment without them. Before, a slow load (or iOS reloading the Home Screen app in the
 // background) showed the bare markup: a dimmed, half-drawn fight with an empty card, the footer
 // and "7 + 8 =". The scene is drawn again with the fonts in, since its horizon is measured from
-// the card's text; a font that arrives later redraws it too.
+// the card's text; a font that arrives later redraws it too. Removing "boot" is also what fades
+// out index.html's loading splash.
 {
   const booted = () => {
     const h = document.documentElement;
