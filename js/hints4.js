@@ -40,20 +40,22 @@ function timesPlaceHint(f, worked) {
   return { model, say: say.replace(/\s+/g, " "), grownups: "Multiplying by 10, 100 and 1000: kids use the fact they know (6 × 3 = 18) and the place: 6 × 3 hundreds is 18 hundreds, 1800. It's place value, not \"add zeros\"." };
 }
 // The area model: a rectangle cut by place, each part's product in it, the parts added. 243 × 6
-// is 200 × 6 + 40 × 6 + 3 × 6; 27 × 23 is four boxes. Before answering the parts but not their sum.
+// is 200 × 6 + 40 × 6 + 3 × 6; 27 × 23 is four boxes. Before answering only the first box is
+// worked (the biggest part), the others "?", so the multiplying is the kid's, not just the adding.
 function areaModelHint(f, worked) {
   const big = Math.max(f.x, f.y), small = Math.min(f.x, f.y), cols = places(big), rows = small >= 10 ? places(small) : [small];
   const W = 220, x0 = 30, y0 = 18, rh = rows.length > 1 ? 26 : 40, widths = cols.map((c) => Math.max(34, W * c / big)), tot = widths.reduce((a, b) => a + b, 0), sc = W / tot;
   let s = "", x = x0;
   const parts = [];
   rows.forEach((r, j) => { x = x0; cols.forEach((c, i) => { const w = widths[i] * sc, y = y0 + j * rh; parts.push([c, r]);
-    s += `<rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${rh}" fill="${(i + j) % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y + rh / 2 + 5, c * r, 12);
+    s += `<rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${rh}" fill="${(i + j) % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y + rh / 2 + 5, worked || (!i && !j) ? c * r : "?", 12, worked || (!i && !j) ? C.ink : C.b);
     if (!j) s += txt(x + w / 2, y0 - 5, c, 12, C.a); x += w; }); s += txt(x0 - 8, y0 + j * rh + rh / 2 + 5, r, 12, C.b, "end"); });
   const sum = parts.map(([c, r]) => c * r);
   const words = parts.map(([c, r]) => `${c} × ${r} = ${c * r}`).join(", ");
-  const say = `Break it apart by place: ${words}. ${sum.join(" + ")} = ${worked ? f.ans : "?"}`;
+  const [c0, r0] = parts[0];
+  const say = worked ? `Break it apart by place: ${words}. ${sum.join(" + ")} = ${f.ans}` : `Break it apart by place: ${c0} × ${r0} = ${c0 * r0}. Multiply each other box, then add them all. ${f.x} × ${f.y} = ?`;
   const model = svg(x0 + W + 8, y0 + rows.length * rh + 6, s, `the area model: ${big} times ${small}, broken apart by place`);
-  return { model, say, grownups: "The area model (partial products): a rectangle split by place value, so 27 × 23 is four easy products, 20 × 20, 20 × 3, 7 × 20 and 7 × 3, added up. The standard algorithm does the same steps in columns." };
+  return { model, say, grownups: "The area model (partial products): a rectangle split by place value, so 27 × 23 is four easy products, 20 × 20, 20 × 3, 7 × 20 and 7 × 3, added up. Kids write each part down, then add them." };
 }
 
 /* ---------- dividing (4.NBT.A.7) ---------- */
@@ -71,11 +73,16 @@ function partialHint(f, worked) {
   if (out.length === 1) { const easy = f.y * 10 ** (String(f.ans).length - 1); out = [f.x - easy, easy]; }
   const qs = out.map((k) => k / f.y);
   const W = 220, x0 = 30, y0 = 18, H = 40, widths = out.map((k) => Math.max(40, W * k / f.x)), sc = W / widths.reduce((a, b) => a + b, 0);
+  // Before answering, the first part is taken away and its groups counted; the rest of the parts
+  // (their size and how many groups) and adding the groups up are the kid's.
   let s = txt(x0 - 8, y0 + H / 2 + 5, f.y, 14, C.b, "end"), x = x0;
-  out.forEach((k, i) => { const w = widths[i] * sc; s += `<rect x="${f1(x)}" y="${y0}" width="${f1(w)}" height="${H}" fill="${i % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y0 + H / 2 + 5, k, 13) + txt(x + w / 2, y0 - 5, qs[i], 12, C.a); x += w; });
-  const say = `Break ${f.x} into parts: ${out.join(" + ")}. ${out.map((k, i) => `${k} ÷ ${f.y} = ${qs[i]}`).join(", ")}. ${qs.join(" + ")} = ${worked ? f.ans : "?"}`;
+  out.forEach((k, i) => { const w = widths[i] * sc, on = worked || !i; s += `<rect x="${f1(x)}" y="${y0}" width="${f1(w)}" height="${H}" fill="${i % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y0 + H / 2 + 5, on ? k : i === 1 ? f.x - out[0] : "", 13) + txt(x + w / 2, y0 - 5, on ? qs[i] : "?", 12, on ? C.a : C.b); x += w; });
+  const left = f.x - out[0];
+  const say = worked
+    ? `Take away groups of ${f.y}: ${out.map((k, i) => `${f.y} × ${qs[i]} = ${k}`).join(", ")}. ${qs.join(" + ")} = ${f.ans}`
+    : `Take away groups of ${f.y}: ${f.y} × ${qs[0]} = ${out[0]}. ${f.x} − ${out[0]} = ${left}. How many ${f.y}s in ${left}? ${f.x} ÷ ${f.y} = ?`;
   return { model: svg(x0 + W + 8, y0 + H + 6, s, `${f.x} split into parts, each divided by ${f.y}`), say,
-    grownups: "Partial quotients: kids split the number into parts they can divide easily (936 = 900 + 30 + 6), divide each, and add the answers. On the area model, it's the missing side of a rectangle." };
+    grownups: "Dividing by taking away (partial quotients): kids take away a big easy group (140 is 20 sevens), see what's left, take away more groups, then add up how many groups they took. On the area model, it's the missing side of a rectangle." };
 }
 // Remainders: equal groups, as many as fit, and what's left. Small numbers as dots in rows of the
 // divisor, some rows ringed and counted; bigger ones by partial quotients. Never the quotient or
@@ -285,7 +292,7 @@ function exprHint(f, worked) {
   // about 9.5 units a character at 17).
   const firstText = `${f.a} ${f.o1} ${f.b}`, cw = 9.5, x0 = 100 - (f.q.length * cw) / 2, uw = firstText.length * cw;
   const s = txt(x0, 22, f.q, 17, C.a, "start") + `<path d="M${f1(x0)} 30 h${f1(uw)}" stroke="${C.b}" stroke-width="3"/>` + txt(x0 + uw / 2, 48, "first", 12, C.b);
-  return { model: svg(200, 56, s, "two steps, the first underlined"), say: `First ${f.a} ${f.o1} ${f.b} = ${f.first}. Then ${f.first} ${f.o2 === "-" ? "−" : f.o2} ${f.c} = ${end}`,
+  return { model: svg(200, 56, s, "two steps, the first underlined"), say: worked ? `First ${f.a} ${f.o1} ${f.b} = ${f.first}. Then ${f.first} ${f.o2 === "-" ? "−" : f.o2} ${f.c} = ${end}` : `First ${f.a} ${f.o1} ${f.b}. Then ${f.o2 === "-" ? "take away" : f.o2 === "+" ? "add" : f.o2 === "×" ? "times" : "divide by"} ${f.c}. ${f.q.replace(/ =.*/, "")} = ?`,
     grownups: "Multi-step problems: do one step at a time, the multiplying or dividing first, and write each step down." };
 }
 function factorHint(f, worked) {
@@ -297,7 +304,7 @@ function factorHint(f, worked) {
 
 /* ---------- measurement and area ---------- */
 function unitHint(f, worked) {
-  const U = UNITS[f.pair], rows = Math.min(4, f.n + 1), show = worked ? rows : Math.max(1, Math.min(rows - 1, f.n - 1));
+  const U = UNITS[f.pair], rows = Math.min(4, f.n + 1), show = worked ? rows : Math.max(1, Math.min(2, rows - 2, f.n - 2));
   let s = txt(40, 14, U[5], 12, C.a) + txt(110, 14, U[6], 12, C.b) + `<line x1="6" y1="20" x2="150" y2="20" stroke="${C.line}" stroke-width="1.5"/><line x1="76" y1="4" x2="76" y2="${24 + rows * 16}" stroke="${C.line}" stroke-width="1.5"/>`;
   const list = [1, 2, 3].filter((k) => k < f.n).slice(0, rows - 1).concat([f.n]);
   list.forEach((k, i) => { const y = 36 + i * 16; s += txt(40, y, k, 13) + txt(110, y, k === f.n ? (worked ? f.ans : "?") : i < show ? k * U[0] : "", 13, k === f.n ? C.b : C.ink); });
@@ -360,17 +367,20 @@ function moneyHint(f, worked) {
     const mid = f.a + Math.floor(f.b / 100) * 100;
     stops = [f.a, mid, f.ans]; labels = ["+" + C$(Math.floor(f.b / 100) * 100), "+" + C$(f.b % 100)];
   }
-  const n = stops.length, W = 230, x = (i) => 20 + i * (W - 40) / (n - 1);
+  const n = stops.length, W = 230, x = (i) => 20 + i * (W - 40) / (n - 1), changeUp = f.kind === "change" && f.a % 100 === 0;
   let s = `<line x1="10" y1="40" x2="${W - 10}" y2="40" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/>`;
   stops.forEach((v, i) => {
-    const last = i === n - 1, t = last && !worked ? "?" : M(v);
+    const last = i === n - 1, t = last && !worked && !changeUp ? "?" : M(v);
     s += `<circle cx="${f1(x(i))}" cy="40" r="4.5" fill="${last ? C.b : C.a}"/>` + txt(x(i), 62, t, 12, last ? C.b : C.ink);
-    if (i) s += `<path d="M${f1(x(i - 1) + 6)} 34 Q${f1((x(i - 1) + x(i)) / 2)} 6 ${f1(x(i) - 6)} 34" fill="none" stroke="${C.a}" stroke-width="2"/>` + txt((x(i - 1) + x(i)) / 2, 14, labels[i - 1], 11, C.a);
+    // Making change: before answering only the first hop is labeled, the rest "+?" (adding the
+    // hops up is the answer); the last stop is what was paid, so it shows.
+    const hidden = !worked && changeUp && i > 1;
+    if (i) s += `<path d="M${f1(x(i - 1) + 6)} 34 Q${f1((x(i - 1) + x(i)) / 2)} 6 ${f1(x(i) - 6)} 34" fill="none" stroke="${C.a}" stroke-width="2"/>` + txt((x(i - 1) + x(i)) / 2, 14, hidden ? "+?" : labels[i - 1], 11, hidden ? C.b : C.a);
   });
   let say;
   if (f.kind === "change" && f.a % 100 === 0) {
     const parts = labels.map((l) => l.slice(1));
-    say = `Count up from ${M(f.b)}: ${stops.slice(1).map((v, i) => `${labels[i]} is ${M(v)}`).join(", ")}. ${parts.join(" and ")} is ${worked ? M(f.ans) : "?"}`;
+    say = worked ? `Count up from ${M(f.b)}: ${stops.slice(1).map((v, i) => `${labels[i]} is ${M(v)}`).join(", ")}. ${parts.join(" and ")} is ${M(f.ans)}` : stops.length > 2 ? `Count up from ${M(f.b)}: ${labels[0]} is ${M(stops[1])}. Then up to ${M(f.a)}. How much did you count up?` : `Count up from ${M(f.b)} to ${M(f.a)}. How much is that?`;
   } else {
     say = `Start at ${M(f.a)}. ${labels[0]} is ${M(stops[1])}. ${labels[1]} is ${worked ? M(f.ans) : "?"}`;
   }

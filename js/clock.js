@@ -583,7 +583,10 @@ export function timeHint(f, worked) {
       : { layer: { glow: "hour" }, say: "The short hand shows the hour. The long hand is on the 12: o'clock!" };
   }
   if (worked) return { layer: { glow: "minute", ring: [h], fives: m }, say: `The short hand just passed the ${h}. Count by 5s: ${fivesList(m)}. It's ${digital(h, m)}.` };
-  return { layer: { glow: "minute", fives: m - 5, ask: "?" }, say: `The short hand shows the hour. Count by 5s from the 12 to the long hand: ${fivesList(m - 5)}${m > 5 ? ", " : ""}?` };
+  // Before answering only the first half of the 5s are labeled, as clockHint does, so the count
+  // is started but not finished (it used to stop one short: 5, 10, 15, 20, 25, ?).
+  const half = 5 * Math.floor((m - m % 5) / 10);
+  return { layer: { glow: "minute", fives: half, rest: m - 5, ask: "?" }, say: `The short hand shows the hour. Count by 5s from the 12 to the long hand: ${half ? fivesList(half) + ", … " : ""}?` };
 }
 // The hint for any clock fact: { layer (for the clock, when it's drawn on one), say }.
 export function clockFactHint(f, worked) {

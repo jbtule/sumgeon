@@ -11,13 +11,13 @@ const h = (op, x, y) => hintFor({ op, x, y, ans: { "+": x + y, "-": x - y, "×":
 assert.match(h("+", 3, 4).say, /^Put together/);
 assert.match(h("+", 10, 4).say, /^10 and some more/);
 assert.match(h("+", 6, 7).say, /^Doubles plus one: 6 \+ 6 \+ 1/);
-assert.match(h("+", 8, 5).say, /^Make 10: 8 \+ 2 \+ 3/);
+assert.match(h("+", 8, 5).say, /^Make 10: 8 \+ 2 = 10\. Then the rest of the 5\. 8 \+ 5 = \?$/, "make 10 stops at the split");
 assert.match(h("-", 7, 3).say, /^Take away 3/);
 assert.match(h("-", 12, 8).say, /^Think addition: count up from 8 to 12\. 12 − 8 = \?$/, "one ? only");
 assert.match(h("×", 3, 4).say, /^3 rows of 4/);
 assert.match(h("×", 6, 7).say, /^5 × 7 = 35\. One more 7: 35 \+ 7 = \?$/, "× 6 is × 5 and one more group");
 assert.match(h("×", 7, 3).say, /^2 × 7 = 14\. One more 7: 14 \+ 7 = \?$/, "× 3 is × 2 and one more group");
-assert.match(h("×", 7, 7).say, /^Break apart: 7 × 5 \+ 7 × 2/);
+assert.match(h("×", 7, 7).say, /^Break apart: 7 × 5 = 35\. Add 7 × 2\. 7 × 7 = \?$/);
 assert.match(h("×", 5, 8).say, /^Count by 5s: 5, 10, … 5 × 8 = \?$/, "× 5 counts by 5s, not double × 4");
 assert.match(h("×", 9, 5).say, /^Count by 5s/);
 assert.match(h("×", 4, 7).say, /^Double it: 4 × 7 is double 2 × 7\. 14 \+ 14 = \?/);
@@ -26,7 +26,7 @@ assert.match(h("×", 4, 8).say, /^Double it: 8 × 4 is double 4 × 4/);
 assert.match(h("×", 3, 4).say, /^3 rows of 4/, "small facts stay as arrays");
 assert.match(h("×", 4, 4).say, /^4 rows of 4/);
 assert.match(h("×", 9, 4).say, /minus one group/, "nines keep their own strategy");
-assert.match(h("×", 8, 12).say, /^Break apart: 8 × 10 \+ 8 × 2 = 80 \+ 16 = \?$/, "past × 10, break apart at 10");
+assert.match(h("×", 8, 12).say, /^Break apart: 8 × 10 = 80\. Add 8 × 2\. 8 × 12 = \?$/, "past × 10, break apart at 10");
 assert.match(h("×", 9, 7).say, /minus one group/);
 assert.ok(!/finger/.test(h("×", 9, 7).say), "the finger trick isn't taught");
 assert.match(h("÷", 32, 8).say, /^Think multiplication: how many 8s make 32\? 32 ÷ 8 = \?$/, "one ? only");
@@ -129,19 +129,20 @@ console.log("✓ hints");
 // Each kind of fact gets the strategy classrooms use for it (the review of every hint):
 assert.match(h("×", 7, 10).say, /^Count by tens: 7 tens\. 7 × 10 = \?$/, "× 10 is tens");
 assert.match(hintFor({ op: "×", x: 10, y: 7, ans: 70 }, true).say, /7 tens is 70/);
-assert.match(h("×", 12, 12).say, /^Break apart: 12 × 10 \+ 12 × 2 = 120 \+ 24/, "× 12 breaks apart at 10");
-assert.match(h("×", 11, 6).say, /^Break apart: 6 × 10 \+ 6 × 1 = 60 \+ 6/, "× 11 breaks apart at 10");
+assert.match(h("×", 12, 12).say, /^Break apart: 12 × 10 = 120\. Add 12 × 2\. 12 × 12 = \?$/, "× 12 breaks apart at 10");
+assert.match(h("×", 11, 6).say, /^Break apart: 6 × 10 = 60\. Add 6 × 1\. 11 × 6 = \?$/, "× 11 breaks apart at 10");
 assert.match(h("×", 8, 2).say, /^Doubles: 2 × 8 is 8 \+ 8/, "× 2 is a double");
 assert.match(h("+", 8, 8).say, /^Doubles: two rows of 8/, "doubles get the doubles strategy, not make 10");
 assert.match(h("-", 14, 4).say, /^14 is 10 and 4\. Take away the 4\./, "1n − n takes away the ones");
 assert.match(h("-", 14, 10).say, /^14 is a full ten and some more\. Take away the ten\. 14 − 10 = \?$/, "doesn't say the 4 it leaves");
 assert.match(h("-", 20, 1).say, /^20 is 10 and 10\. Take 1 from the 10: 10 − 1 = 9\. 10 \+ 9 = \?$/, "20 − 1 doesn't count up");
-assert.match(h("-", 13, 4).say, /^Back to 10, then back 1 more: 13 − 3 = 10\. 10 − 1 = \?$/, "taking a little across 10 counts back");
+assert.match(h("-", 13, 4).say, /^Back to 10 first: 13 − 3 = 10\. Then take away the rest of the 4\. 13 − 4 = \?$/, "taking a little across 10 counts back");
 assert.match(h("-", 16, 8).say, /^Doubles: 8 \+ 8 = 16, so 16 − 8 = \?$/, "doubles subtract too");
 assert.match(h("-", 13, 9).say, /^Think addition: count up from 9 to 13\. 13 − 9 = \?$/, "close numbers count up");
 assert.match(h("-", 69, 6).say, /^Cross out 6 ones\. 69 − 6 = \?$/, "two-digit minus one-digit takes away the ones");
-assert.match(h("-", 52, 7).say, /^Back to 50, then back 5 more: 52 − 2 = 50\. 50 − 5 = \?$/, "crossing a ten goes back to it");
-assert.match(h("+", 5, 30).say, /^3 tens and 5 ones\. 30 \+ 5 = \?$/, "no \"5 + 0\"");
+assert.match(h("-", 52, 7).say, /^Back to 50 first: that's 2\. Then back the rest of the 7\. 52 − 7 = \?$/, "crossing a ten goes back to it");
+assert.match(h("+", 5, 30).say, /^How many tens\? How many ones\? 30 \+ 5 = \?$/, "not the answer in place-value words");
+assert.match(hintFor({ op: "+", x: 5, y: 30, ans: 35 }, true).say, /^3 tens and 5 ones\. 30 \+ 5 = 35$/, "no \"5 + 0\"");
 assert.match(hintFor({ op: "÷", x: 2, y: 2, ans: 1 }, false).model, /aria-label="2 in groups of 2"/);
 
 // Every fact in every band, before and after answering: × 10, 11 and 12 never break apart at 5,
@@ -245,6 +246,26 @@ for (const band of Object.keys(BANDS)) {
 assert.ok(quiet > 3000, String(quiet));
 console.log("✓ no hint shows the answer before answering");
 
+// Before answering, a hint leaves a real step: its last "… = ?" is never just putting together
+// numbers it has already worked out ("800 × 6 = 4800, 80 × 6 = 480, 4 × 6 = 24. 4800 + 480 + 24
+// = ?" did all the multiplying). At least one number in that last step is the problem's own, or
+// isn't worked out in the hint yet.
+let stepped = 0;
+for (const band of Object.keys(BANDS)) {
+  for (const [f, key] of problems(band)) {
+    const say = hintFor(f, false).say.replace(/\d+:\d\d/g, "T").replace(/\d+\/\d+/g, "F");
+    const m = say.match(/(?:^|[.:,→] )([\d,]+(?: [+−] [\d,]+)+) = [?□]$/);
+    if (!m) continue;
+    const nums = m[1].split(/ [+−] /).map((n) => Number(n.replace(/,/g, "")));
+    const before = say.slice(0, m.index + 1), own = new Set(numbersIn([f.q, f.l, f.r, f.x, f.y, ...(f.nums || [])].filter((v) => v != null).join(" ")));
+    const worked = new Set([...before.matchAll(/= ([\d,]+)(?=$|[.,:\s])/g)].map((x) => Number(x[1].replace(/,/g, ""))));
+    assert.ok(nums.some((n) => own.has(n) || !worked.has(n)), `${band} ${key}: the last step is only worked-out parts: ${say}`);
+    stepped++;
+  }
+}
+assert.ok(stepped > 500, String(stepped));
+console.log("✓ hints leave a step before answering");
+
 // The help page's strategies: each sample problem gets the hint it's named for.
 import { STRATEGIES } from "../js/hints.js";
 const opening = { "Ten-frame": /^Put together/, "Draw and cross out": /^Take away/, "10 and some more": /^10 and some more/, "Make 10": /^Make 10/,
@@ -310,7 +331,7 @@ import { moreFact } from "../js/balance.js";
   assert.equal(w(hiddenFact("+", 10, 4)).say, "14 is 10 and some more. 10 + □ = 14, □ = 4");
   assert.match(b(moreFact(3, 8)).model, /3 dots and 8 dots/);
   // 1st grade's □ facts use the fact that works them out: 8 + □ = 13 is 13 − 8.
-  assert.equal(b(hiddenFact("+", 8, 5)).say, "Count up from 8: +2 to 10, +3 to 13. □ = ?");
+  assert.equal(b(hiddenFact("+", 8, 5)).say, "Count up from 8: +2 to 10, then on to 13. □ = ?");
   assert.equal(w(hiddenFact("+", 7, 8)).say, "Count up from 7: +3 to 10, +5 to 15. □ = 8");
   assert.match(b(hiddenFact("+", 7, 8)).model, /count up from 7 to 15/);
   assert.equal(b(hiddenFact("-", 11, 7)).say, "11 − □ = 4 → 11 − 4 = ?", "subtracting starts from the turned fact");
@@ -356,13 +377,13 @@ import { coinFact } from "../js/coins.js";
   const q2 = missingOf(F("+3,7", 0.9), "x"); // □ + 7 = 10
   assert.match(b(q2).model, /ten-frame: 7 and the empty spaces/);
   assert.equal((b(q2).model.match(/fill="var\(--gold\)"/g) || []).length, 7, "7 dots, 3 empty spaces");
-  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "Count up from 4: +6 to 10, +4 to 14. □ = ?"); // □ + 4 = 14
+  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "Count up from 4: +6 to 10, then on to 14. □ = ?"); // □ + 4 = 14
   assert.equal(w(missingOf(F("+0,4", 0.9), "x")).say, "4 is 4 and how many more? □ + 4 = 4, □ = 0"); // □ + 4 = 4
   assert.equal(w(missingOf(F("-11,7"), "x")).say, "□ − 7 = 4 → 4 + 7 = 11");
   assert.equal(w(missingOf(F("×3,4", 0.9), "x")).say, "□ × 4 = 12 → 12 ÷ 4 = 3");
   assert.equal(w(missingOf(F("÷12,3"), "y")).say, "12 ÷ □ = 4 → 12 ÷ 4 = 3");
   // 100 − 77 and 100 − 20 aren't "10 or 100 less": they're two-digit facts.
-  assert.equal(b({ op: "-", x: 100, y: 77, ans: 23 }).say, "Think addition: count up from 77 to 100. 3 + 20 = ?");
+  assert.equal(b({ op: "-", x: 100, y: 77, ans: 23 }).say, "Think addition: count up from 77 to 100. 100 − 77 = ?");
   assert.equal(b({ op: "-", x: 100, y: 20, ans: 80 }).say, "10 tens take away 2 tens. 100 − 20 = ?");
   assert.match(b({ op: "-", x: 345, y: 10, ans: 335 }).say, /^10 less: the tens go down by 1/);
   assert.match(b({ op: "+", x: 100, y: 345, ans: 445 }).say, /^100 more: the hundreds go up by 1/);
@@ -380,7 +401,7 @@ import { coinFact } from "../js/coins.js";
   assert.ok(b({ op: "-", x: 17, y: 15, ans: 2 }).model.includes(">+?<") && w({ op: "-", x: 17, y: 15, ans: 2 }).model.includes(">+2<"));
   // 30 − 2 says "take 2 from the 10", so the drawing breaks a ten into ones and crosses out 2.
   const t = b({ op: "-", x: 30, y: 2, ans: 28 });
-  assert.equal(t.say, "30 is 20 and 10. Take 2 from the 10: 10 − 2 = 8. 20 + 8 = ?");
+  assert.equal(t.say, "30 is 20 and 10. Take 2 from the 10. 30 − 2 = ?");
   assert.match(t.model, /20 and a ten in ones, take away 2/);
   // The 10 and some more facts keep the problem's order.
   assert.equal(b({ op: "+", x: 4, y: 10, ans: 14 }).say, "10 and some more: 4 + 10 = ?");
@@ -399,9 +420,9 @@ import { coinFact } from "../js/coins.js";
   const pans = b(balanceFact("3 + 4", "□ + 5")).model;
   assert.equal((pans.match(/cy="56" r="6"/g) || []).length, 3 + 5, "3 on the bottom row, and the 5 in the other pan");
   assert.equal((pans.match(/cy="41" r="6"/g) || []).length, 4);
-  // Coins: the running count under the coins, the last "?" until worked.
+  // Coins: the running count under the coins only partway (25, 35, 45, …), the last "?" until worked.
   const coins = coinFact({ q: 1, d: 2, n: 1, p: 3 });
-  assert.ok(b(coins).model.includes(">52<") && b(coins).model.includes(">?<") && !b(coins).model.includes(">53<"));
+  assert.ok(b(coins).model.includes(">45<") && b(coins).model.includes(">…<") && b(coins).model.includes(">?<") && !/>5[0-3]</.test(b(coins).model), b(coins).model);
   assert.ok(w(coins).model.includes(">53<"));
 }
 console.log("✓ the hint audit's bugs");
@@ -456,7 +477,7 @@ import { patternFacts } from "../js/patterns.js";
       assert.ok(!new RegExp(`\\b${f.m}\\b`).test(b.say), `${f.key}: ${b.say}`);
     }
   }
-  assert.equal(hintFor(clockFact("half", "time", 4, 30), false).say, "The short hand shows the hour. Count by 5s from the 12 to the long hand: 5, 10, 15, 20, 25, ?");
+  assert.equal(hintFor(clockFact("half", "time", 4, 30), false).say, "The short hand shows the hour. Count by 5s from the 12 to the long hand: 5, 10, 15, … ?");
   assert.equal(hintFor(clockFact("half", "time", 4, 0), true).say, "The short hand points to the 4. The long hand is on the 12. It's 4:00.");
   for (const f of patternFacts().filter((x) => x.op === "…")) {
     const b = hintFor(f, false);

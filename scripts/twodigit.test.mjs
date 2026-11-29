@@ -44,10 +44,10 @@ assert.ok(lv("Add tens to a number").every((f) => (f.x % 10 === 0) !== (f.y % 10
   assert.equal(pool("addT").length, 88);
   assert.deepEqual(pool("addT").map((f) => f.op === "+" ? 0 : 1), pool("addT").map((f) => f.level));
   // Hints: partial sums, taking away by place, counting up; never the total before answering.
-  assert.equal(hintFor({ op: "+", x: 287, y: 359, ans: 646 }, false).say, "Add each place: 200 + 300 = 500, 80 + 50 = 130, 7 + 9 = 16. 500 + 130 + 16 = ?");
+  assert.equal(hintFor({ op: "+", x: 287, y: 359, ans: 646 }, false).say, "Add each place: 200 + 300 = 500. Then the other places. 287 + 359 = ?");
   assert.equal(hintFor({ op: "-", x: 821, y: 511, ans: 310 }, false).say, "Take away each place: 800 − 500, 20 − 10, 1 − 1. 821 − 511 = ?");
   assert.equal(hintFor({ op: "-", x: 821, y: 511, ans: 310 }, true).say, "Take away each place: 800 − 500 = 300, 20 − 10 = 10, 1 − 1 = 0. 300 + 10 = 310");
-  assert.equal(hintFor({ op: "-", x: 403, y: 158, ans: 245 }, false).say, "Think addition: count up from 158 to 403. 2 + 40 + 200 + 3 = ?");
+  assert.equal(hintFor({ op: "-", x: 403, y: 158, ans: 245 }, false).say, "Think addition: count up from 158 to 403. 403 − 158 = ?");
   for (const f of three) for (const w of [false, true]) {
     const h = hintFor(f, w);
     assert.ok(!/carry|borrow/i.test(h.say), f.q);
@@ -67,11 +67,11 @@ assert.ok([0, 1].every((L) => ["+", "-"].every((op) => pool("second").some((f) =
 const first = factOf(choose("second", {}, { now: 0, rnd: () => 0.5, open: [0] }));
 assert.ok((first.x % 10) + (first.y % 10) < 10 || first.op === "-", "a new player starts without regrouping");
 // Hints.
-assert.equal(hintFor({ op: "+", x: 38, y: 25, ans: 63 }, false).say, "Tens and ones: 30 + 20 = 50, 8 + 5 = 13. 50 + 13 = ?");
+assert.equal(hintFor({ op: "+", x: 38, y: 25, ans: 63 }, false).say, "Tens and ones: 30 + 20 = 50. Now the ones. 38 + 25 = ?");
 assert.equal(hintFor({ op: "+", x: 10, y: 50, ans: 60 }, false).say, "1 ten + 5 tens. 10 + 50 = ?");
 assert.equal(hintFor({ op: "-", x: 52, y: 28, ans: 24 }, true).say, "Think addition: count up from 28 to 52. 2 + 20 + 2 = 24");
 assert.equal(hintFor({ op: "-", x: 70, y: 30, ans: 40 }, false).say, "7 tens take away 3 tens. 70 − 30 = ?");
-assert.equal(hintFor({ op: "+", x: 10, y: 34, ans: 44 }, false).say, "Add the tens: 10 + 30 = 40. 40 + 4 = ?");
+assert.equal(hintFor({ op: "+", x: 10, y: 34, ans: 44 }, false).say, "Add the tens, then the ones. 10 + 34 = ?");
 assert.equal(hintFor({ op: "+", x: 100, y: 345, ans: 445 }, false).say, "100 more: the hundreds go up by 1. 100 + 345 = ?");
 assert.equal(hintFor({ op: "+", x: 10, y: 395, ans: 405 }, false).say, "10 more: 9 tens and 1 more ten is 10 tens, a new hundred. 10 + 395 = ?");
 assert.equal(hintFor({ op: "-", x: 405, y: 10, ans: 395 }, true).say, "10 less: there are no tens, so break a hundred into 10 tens. 405 − 10 = 395");
