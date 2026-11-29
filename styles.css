@@ -1688,19 +1688,20 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
 }
 
-/* Monsters & Heroes → 🗺 Map (app.js mapTab, js/map.js): the surface, then each stratum as a layer
-   in its own wall and colors, its picture an SVG (W wide, scaled to the page) with see-through tap
-   targets over its rooms, placed in % of the layer. Its idle: the stars twinkle (the surface's own)
-   and the Forge's lava glows; nothing with reduced motion. */
+/* Monsters & Heroes → 🗺 Map (app.js mapTab, js/map.js): the surface, then the strata in two
+   layers: .map-far (each stratum's far rock, blurred in its SVG, dim, PARALLAX as tall; moved by a
+   transform as the page scrolls) behind .map-near (each stratum's pieces, one SVG each, W wide and
+   scaled to the page, see-through where the rock is, with tap targets placed in % of the piece).
+   Off-screen pieces skip rendering (content-visibility; their height is their aspect ratio). Its
+   idle: the stars twinkle (the surface's own) and the Forge's lava glows; nothing with reduced
+   motion. */
 .strata-map{position:relative;width:100%;max-width:560px;margin:0 auto;border:3px solid #0c171c;border-radius:16px;overflow:hidden;background:#05090b}
 .map-top .d-surface{border-bottom:3px solid #0c171c}
-.map-layer{position:relative;display:block;width:100%;background:linear-gradient(#0c171c40,#0c171c90),var(--wall,var(--wall-plain));background-size:auto;border-top:5px solid #05090b;box-shadow:inset 0 10px 18px #0008}
-.map-layer.cellar{--wall:var(--wall-cellar)}
-.map-layer.hall{--wall:var(--wall-hall)}
-.map-layer.mines{--wall:var(--wall-mines)}
-.map-layer.tower{--wall:var(--wall-tower)}
-.map-layer.forge{--wall:var(--wall-forge)}
-.map-layer.golden{box-shadow:inset 0 10px 18px #0008,inset 0 0 0 4px #ffd23f}
+.map-strata{position:relative;background:#05090b}
+.map-stratum{position:relative;overflow:hidden;isolation:isolate}
+.map-far{position:absolute;left:0;top:0;width:100%;z-index:-1;will-change:transform;opacity:.85;pointer-events:none}
+.map-far svg{display:block;width:100%;height:auto}
+.map-piece{position:relative;width:100%;content-visibility:auto}
 .map-svg{display:block;width:100%;height:100%;overflow:visible}
 .map-tap{position:absolute;margin:0;padding:0;border:0;background:none;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .map-tap:focus-visible{outline:3px solid var(--gold);outline-offset:1px}

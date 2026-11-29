@@ -9,7 +9,7 @@ import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
-import { WINGS, wingOf, runFloors, bossAt, cursedMonster, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP } from "./wings.js";
+import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
@@ -38,7 +38,7 @@ import { byLevel, offlineLine } from "./offline.js";
 import { freshState as freshMoments, freshRun, decide as decideMoment, joined, heardOf, nameLine } from "./moments.js";
 import { playMoment } from "./slowmo.js";
 import { playDescent, descending, skipDescent, surfaceHTML } from "./descent.js";
-import { mapLayout, layerSvg, mapArt, W as MAP_W } from "./map.js";
+import { mapLayout, pieceSvg as mapPieceSvg, farSvg, mapSprite, PARALLAX, W as MAP_W } from "./map.js";
 import { plushSvg, plushById, favoriteOf, heroOfPlush, PLUSH_HEART } from "./plushie.js";
 import { chestAfter, lockKey, lockOf, contents, moneyFor, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
 import { kPrices, priceOf, MANY, manyOK, howMany, mostFor, sumText, moneyText as moneyAmt, timesOK, payMany, freshShop, restock, forSale, TOKENS, valueOf, empty as emptyCounter, total as counterTotal, left as purseLeft, purseFor, putDown, takeBack, enough, canAfford } from "./shop.js";
@@ -3535,30 +3535,56 @@ function bookPage(tab) {
   }
 }
 // Monsters & Heroes → 🗺 Map (js/map.js): a cutaway of the earth, just for fun. The surface (the
-// start scene's door, your team and Trollar's stall), then each stratum as a layer in its own wall,
-// its depths as rooms down a shaft and the Legend's door at the bottom. A tap on a room, the
+// start scene's door, your team and Trollar's stall), then each stratum as a place you go down
+// through, level by level (js/map.js), over a far layer of blurred rock moving slower. A tap on a level, a floor, the
 // Legend's door or a stratum's name shows a small bubble. Drawn the first time the tab opens, and
 // scrolled to the stratum you play. Only reads what's saved.
 function mapTab() {
   const box = $("strataMap");
   if (!box || box.dataset.drawn) return;
   box.dataset.drawn = "1";
-  const current = wing().id, layers = mapLayout({ progress, recs, open: openWings(progress, recs, st.start), current, seen });
+  // A run in progress (mid-run, or kept from before) lights the floors behind it on its depth.
+  const kept = G.running ? null : store.player(PID).get("run", null);
+  const run = G.running ? { wing: wing().id, depth: G.depth, floor: G.floor }
+    : kept && typeof kept.wing === "string" && Number.isInteger(kept.depth) && Number.isInteger(kept.floor) ? { wing: kept.wing, depth: kept.depth, floor: kept.floor + (kept.stage === "floor" ? 1 : 0) } : null;
+  const current = wing().id, strata = mapLayout({ progress, recs, open: openWings(progress, recs, st.start), current, seen, rescue: nextRescue(team) != null, run });
   const Wpx = box.clientWidth || 340, H = Math.round(Math.max(170, Math.min(250, Wpx * 0.56))), pct = (v, of) => (v / of * 100).toFixed(2) + "%";
   const surface = surfaceHTML({ W: Wpx, H, hz: Math.round(H * 0.74), heroes: sceneHeroes(), stall: STALL });
-  const cap = hasCaptain() ? heroArt(team.captain) : null;
-  box.innerHTML = `<div class="map-top">${surface}</div>` + layers.map((L) => {
-    const w = wingOf(L.id), art = Object.assign(mapArt(w), { captain: cap });
-    const taps = L.hits.map((h, i) => `<button type="button" class="map-tap ${h.kind}" data-i="${i}" style="left:${pct(h.x, MAP_W)};top:${pct(h.y, L.h)};width:${pct(h.w, MAP_W)};height:${pct(h.h, L.h)}" aria-label="${esc(h.label)}"></button>`).join("");
-    return `<section class="map-layer ${L.id}${L.open ? "" : " locked"}${L.legend && L.legend.state === "beaten" ? " golden" : ""}${L.current ? " here" : ""}" data-layer="${L.id}" style="aspect-ratio:${MAP_W}/${L.h}">${layerSvg(L, art)}${taps}</section>`;
-  }).join("") + `<div class="map-bubble" id="mapBubble" role="status" hidden></div>`;
+  const art = { captain: hasCaptain() };
+  // Two layers in each stratum: its far rock (blurred, dim, moving slower: parallax) behind its
+  // levels, clipped to the stratum, so each stratum's far rock is its own.
+  const near = strata.map((S) => `<section class="map-stratum ${S.id}${S.open ? "" : " locked"}${S.current ? " here" : ""}" data-layer="${S.id}"><div class="map-far" aria-hidden="true">${farSvg(S)}</div>${S.pieces.map((P, pi) =>
+    `<div class="map-piece ${P.kind}" style="aspect-ratio:${MAP_W}/${P.h}">${mapPieceSvg(S, P, art)}${P.hits.map((h, i) => `<button type="button" class="map-tap ${h.kind}" data-p="${pi}" data-i="${i}" style="left:${pct(h.x, MAP_W)};top:${pct(h.y, P.h)};width:${pct(h.w, MAP_W)};height:${pct(h.h, P.h)}" aria-label="${esc(h.label)}"></button>`).join("")}</div>`).join("")}</section>`).join("");
+  box.innerHTML = mapSprite({ captain: hasCaptain() ? heroArt(team.captain) : null }) + `<div class="map-top">${surface}</div>`
+    + `<div class="map-strata" id="mapStrata">${near}</div>`
+    + `<div class="map-bubble" id="mapBubble" role="status" hidden></div>`;
+  // Parallax: as the page scrolls past a stratum, its far layer is pushed down by (1 − PARALLAX)
+  // of the scroll, so it moves at PARALLAX of the speed (it's PARALLAX as tall, and a screen more:
+  // map.js FAR_EXTRA). Only the strata on screen move; one transform each a frame
+  // (requestAnimationFrame), from a passive listener. None with reduced motion: the layers move
+  // together.
+  const ov = $("ov"), strataEl = $("mapStrata"), secs = [...strataEl.querySelectorAll(".map-stratum")].map((el) => ({ el, far: el.querySelector(".map-far") }));
+  let frame = 0;
+  const parallax = () => {
+    frame = 0;
+    if (!strataEl.isConnected) { ov.removeEventListener("scroll", onScroll); return; }
+    if (reduced() || !strataEl.offsetParent) return;
+    const top = ov.getBoundingClientRect().top, vh = ov.clientHeight;
+    for (const x of secs) {
+      const r = x.el.getBoundingClientRect(), s = top - r.top;
+      if (s < -vh || s > r.height) continue; // off screen
+      x.far.style.transform = `translate3d(0,${Math.round(s * (1 - PARALLAX))}px,0)`;
+    }
+  };
+  const onScroll = () => { if (!frame) frame = requestAnimationFrame(parallax); };
+  ov.addEventListener("scroll", onScroll, { passive: true });
   const bubble = $("mapBubble");
   let from = null;
   const close = () => { bubble.hidden = true; from = null; };
   box.querySelectorAll(".map-tap").forEach((b) => b.onclick = (e) => {
     e.stopPropagation();
     if (from === b) { close(); return; }
-    const L = layers.find((l) => l.id === b.closest(".map-layer").dataset.layer), h = L.hits[Number(b.dataset.i)];
+    const S = strata.find((l) => l.id === b.closest(".map-stratum").dataset.layer), h = S.pieces[Number(b.dataset.p)].hits[Number(b.dataset.i)];
     bubble.textContent = h.text; bubble.hidden = false; from = b;
     // Under the room, kept inside the map.
     const bx = box.getBoundingClientRect(), r = b.getBoundingClientRect(), bw = bubble.offsetWidth;
@@ -3568,8 +3594,9 @@ function mapTab() {
   box.onclick = close;
   box.onkeydown = (e) => { if (e.key === "Escape" && !bubble.hidden) { e.stopPropagation(); close(); } };
   // Start at the stratum you play (the Cellar's is just under the surface, so the top shows).
-  const here = box.querySelector(".map-layer.here");
+  const here = box.querySelector(".map-stratum.here");
   if (here && current !== WINGS[0].id) here.scrollIntoView({ block: "start" });
+  parallax();
 }
 // A monster's looks, big, one at a time (a tap on its card in the book): a strip that swipes with
 // scroll-snap (iOS Safari's own paging), dots under it, and ← and → for a mouse or keyboard (and
