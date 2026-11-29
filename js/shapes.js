@@ -388,6 +388,13 @@ const labelOf = (i, n, worked) => (i < partsCounted(n, worked) ? i + 1 : i === n
 // of it.
 export function countSvg(p, opt = {}) {
   const hint = opt.hint, worked = opt.worked;
+  // A circle (K: "Circle: 0 sides, 0 corners"): round all the way. The hint traces its edge in
+  // gold, a curve with nothing straight or pointy to count.
+  if ((p.kind === "sides" || p.kind === "corners") && p.shape === "circle") {
+    let s = house(`<circle cx="100" cy="100" r="80"/>`, "#5cc8ff");
+    if (hint) s += `<circle cx="100" cy="100" r="80" fill="none" stroke="${GOLD}" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" opacity=".9"/>`;
+    return svgBox(200, 200, s, "a circle", 30);
+  }
   if (p.kind === "sides" || p.kind === "corners") {
     let s = house(poly(p.pts), COLORS[p.n]);
     if (hint) {
@@ -505,6 +512,10 @@ export function countHint(p, worked) {
   const upto = partsCounted(p.n, worked), nums = Array.from({ length: upto }, (_, i) => i + 1).join(", ");
   const count = (what) => (worked ? `${what}: ${nums}.` : upto ? `${what}: ${nums}, … How many?` : `${what}. How many?`);
   const whose = p.shape ? `${cap(article(p.shape))}${p.shape} has` : "It has";
+  // A circle: round all the way, with no straight sides and no corners (the K guide's "0 sides,
+  // 0 corners"; a side means a straight side, so the words say so).
+  if (p.shape === "circle" && p.kind === "sides") return { say: worked ? "A circle is round all the way. It has 0 straight sides." : "A circle is round all the way. Look for a straight side. How many?" };
+  if (p.shape === "circle" && p.kind === "corners") return { say: worked ? "A circle is round all the way. It has 0 corners." : "A corner is where two sides meet in a point. Look round the circle. How many?" };
   if (p.kind === "sides") return { say: `${count("Count each side, going round")}${worked ? ` ${whose} ${p.n} sides.` : ""}` };
   if (p.kind === "corners") return { say: `${count("Count each corner, going round")}${worked ? ` ${whose} ${p.n} corners.` : ""}` };
   if (p.kind === "faces") return p.solid === "cube"
@@ -555,6 +566,7 @@ export function shapeFactOf(key, rnd = Math.random) {
   if (kind === "draw") { const shape = SHAPE_CODE[arg]; return Object.assign(base, { draw: true, shape, ans: SIDES[shape], q: `Draw ${article(shape)}${shape}` }); }
   if (kind === "sides" || kind === "corners") {
     const shape = SHAPE_CODE[arg] || null, n = shape ? SIDES[shape] : Number(arg);
+    if (shape === "circle") return Object.assign(base, { shape, n: 0, pts: null, ans: 0, q: kind === "sides" ? "Straight sides = □" : "Corners = □" });
     return Object.assign(base, { shape, n, pts: shape ? namedPts(shape, rnd) : irregular(n, rnd), ans: n, q: `${cap(kind)} = □` });
   }
   if (kind === "faces") return Object.assign(base, { solid: arg, ans: arg === "cube" ? 6 : 5, q: "Faces = □" });
@@ -568,9 +580,10 @@ export function shapeFactOf(key, rnd = Math.random) {
 const K = (kind, list) => list.map((a) => `◇${kind}:${a}`);
 export const SHAPE_STRANDS = {
   // K (K.GM.A): name and draw circles, squares, triangles and rectangles, then hexagons; their
-  // sides and corners.
+  // sides and corners (a circle's too: the K guide's "Circle: 0 sides, 0 corners", asked as
+  // straight sides).
   shapesK: [
-    { name: "Circles, squares, triangles, rectangles", keys: [...K("draw", ["circle", "sq", "tri", "rect"]), ...K("sides", ["tri", "sq", "rect"]), ...K("corners", ["tri", "sq", "rect"])] },
+    { name: "Circles, squares, triangles, rectangles", keys: [...K("draw", ["circle", "sq", "tri", "rect"]), ...K("sides", ["tri", "sq", "rect", "circle"]), ...K("corners", ["tri", "sq", "rect", "circle"])] },
     { name: "Hexagons, sides and corners", keys: [...K("draw", ["hex"]), ...K("sides", ["hex", 3, 4, 5, 6]), ...K("corners", ["hex", 3, 4, 5, 6])] }
   ],
   // 1st (1.GM.A.1, A.3): defining attributes (sides and corners, whatever the shape's size or
@@ -615,6 +628,7 @@ export function spokenShapeAnswer(p) { return sayShapes(spokenShapeAnswerText(p)
 export function squawkLine(p) { return sayShapes(squawkLineText(p)); }
 function spokenShapeText(p) {
   if (p.kind === "draw") return spokenDraw(p.shape);
+  if (p.shape === "circle" && p.kind === "sides") return "How many straight sides does this circle have?";
   if (p.kind === "sides" || p.kind === "corners") return p.shape ? `How many ${p.kind} does this ${p.shape} have?` : `How many ${p.kind}?`;
   if (p.kind === "faces") return `How many faces does this ${p.solid === "cube" ? "cube" : "pyramid"} have?`;
   if (p.kind === "parts") return "How many equal parts?";
@@ -629,6 +643,7 @@ const DRAWN = { circle: "A circle is round, with no corners.", triangle: "A tria
   hexagon: "A hexagon has six sides and six corners.", quadrilateral: "A quadrilateral has four sides and four corners." };
 function spokenShapeAnswerText(p) {
   if (p.kind === "draw") return DRAWN[p.shape];
+  if (p.shape === "circle") return p.kind === "sides" ? "A circle has no straight sides. It's round all the way." : "A circle has no corners. It's round all the way.";
   if (p.kind === "sides" || p.kind === "corners") return `${p.shape ? cap(article(p.shape)) + p.shape : "It"} has ${spoken(p.n)} ${p.kind}.`;
   if (p.kind === "faces") return p.solid === "cube" ? "A cube has six faces." : "A square pyramid has five faces.";
   if (p.kind === "parts") return `${cap(spoken(p.n))} equal parts: ${unitName(p.n)}.`;

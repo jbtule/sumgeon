@@ -157,8 +157,8 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
     ["Sides and corners", "Halves and fourths"],
     ["Sides, corners and faces", "Equal shares", "Rows and columns of squares"],
     ["Quadrilaterals", "Unit fractions"]]);
-  assert.deepEqual(STRANDS.map(sizes), [[10, 11], [17, 8], [17, 11, 12], [12, 11]]);
-  assert.equal(shapeFacts().length, 64, "each fact once, though strands share some");
+  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 8], [17, 11, 12], [12, 11]]);
+  assert.equal(shapeFacts().length, 66, "each fact once, though strands share some");
   assert.equal(new Set(shapeFacts().map((f) => f.key)).size, shapeFacts().length);
   for (const b of STRANDS) {
     assert.ok(BANDS[b].strand, `${b} is a strand`);
@@ -174,7 +174,7 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
       assert.equal(g.key, f.key, `${f.key} round-trips`);
       assert.ok(g.op === "◇" && /^◇(draw|sides|corners|faces|parts|squares|unit):/.test(f.key), f.key);
       assert.ok(Number.isInteger(g.ans) && g.ans >= 0, `${f.key}: a whole number`);
-      if (!g.draw) assert.ok(g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`);
+      if (!g.draw) assert.ok(g.shape === "circle" ? g.ans === 0 : g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`); // a circle: 0 straight sides, 0 corners
       // Asked and answered in words, recorded (lines.test checks the plan has them).
       assert.ok(spokenProblem(g) === spokenShape(g) && spokenFact(g) === spokenShapeAnswer(g) && !/\d|undefined/.test(spokenProblem(g) + spokenFact(g)), `${f.key}: ${spokenProblem(g)} / ${spokenFact(g)}`);
       assert.ok(/^Squawk! /.test(squawkLine(g)) && squawkLine(g).split(" ").length <= 6, squawkLine(g));
@@ -183,7 +183,7 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
         const before = hintFor(g, false), after = hintFor(g, true);
         assert.ok(!new RegExp(`\\b${g.ans}\\b`).test(before.say.replace(/1\/\?/, "")), `${f.key}: ${before.say}`);
         assert.ok(![...before.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans)), `${f.key}: the drawing doesn't count to ${g.ans}`);
-        assert.ok([...after.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans) || m[1] === `1/${g.ans}`) || g.kind === "faces", `${f.key}: worked, it counts to ${g.ans}`);
+        assert.ok([...after.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans) || m[1] === `1/${g.ans}`) || g.kind === "faces" || g.shape === "circle", `${f.key}: worked, it counts to ${g.ans}`);
       }
     }
   }
@@ -227,3 +227,18 @@ assert.ok(!/hexagon|pentagon/i.test(shapeFacts().map((f) => { const g = shapeFac
   for (let i = 0; i < 40; i++) for (const k of ["◇sides:tri", "◇sides:sq", "◇sides:rect", "◇sides:rhom", "◇sides:pent", "◇sides:hex"]) { const g = shapeFactOf(k); assert.equal(g.pts.length, g.ans, k); }
 }
 console.log("✓ shapes in the game: keys, strands, levels, hints, Polly-Gon");
+
+// A circle (K: "Circle: 0 sides, 0 corners"): asked as straight sides, 0 of each, round all the
+// way; never "How many sides?" without "straight".
+{
+  const sides = shapeFactOf("◇sides:circle"), corners = shapeFactOf("◇corners:circle");
+  assert.ok(sides.ans === 0 && corners.ans === 0 && sides.q === "Straight sides = □");
+  assert.equal(spokenShape(sides), "How many straight sides does this circle have?");
+  assert.equal(spokenShapeAnswer(sides), "A circle has no straight sides. It's round all the way.");
+  assert.equal(spokenShapeAnswer(corners), "A circle has no corners. It's round all the way.");
+  assert.ok(/straight side/.test(countHint(sides, false).say) && countHint(sides, false).say.endsWith("?"));
+  assert.ok(/0 straight sides/.test(countHint(sides, true).say) && /0 corners/.test(countHint(corners, true).say));
+  for (const f of [sides, corners]) for (const o of [{}, { hint: true }, { hint: true, worked: true }]) assert.ok(/<circle/.test(countSvg(f, o)) && !/NaN|undefined/.test(countSvg(f, o)));
+  assert.ok(SHAPE_STRANDS.shapesK[0].keys.includes("◇sides:circle") && SHAPE_STRANDS.shapesK[0].keys.includes("◇corners:circle"));
+}
+console.log("✓ a circle's straight sides and corners");
