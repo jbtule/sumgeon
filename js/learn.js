@@ -1,7 +1,8 @@
 // The learning engine (DESIGN.md §5): bands and their levels, per-fact mastery records, and
 // choosing each problem on purpose. No DOM: runs in Node for the tests.
 //
-// A fact record: { b: box 0–4, n: times seen, c: right, ms: average answer time, t: last seen }.
+// A fact record: { b: box 0–4, n: times seen, c: right, ms: average answer time, t: last seen,
+//   top: 1 once it has been mastered (box 4) and dropped out of it since; see topBox }.
 //   Right and unhinted moves a fact up a box (two when fast, from box 1 on); a miss sends it to
 //   box 0; a hinted answer changes nothing, so mastery needs solves without help.
 import { facts } from "./problems.js";
@@ -459,10 +460,15 @@ export function placeReviews(path, recs, now, fluentMs) {
    Each stratum's last test: once its priority steps are mastered (wings.js legendReady), its boss
    comes back golden, and the fight is a final exam (examKey): every kind of problem the path asks,
    mixed, weighted to the facts that took the longest to learn, and no fact twice. */
-// Mastered, for the Legend: the top box (4). Box 4 already takes right, unhinted answers spread
-// over days (a box-3 fact is due again after 10 minutes, box 4 after a day), so a slow but sure
-// player still gets there; mastered() above adds fluency, for the stars and achievements.
-export const topBox = (rec) => !!rec && rec.b >= BOX_MAX;
+// Mastered, for the Legend, Progress and the mastery achievements: the top box (4), now or ever.
+// Box 4 already takes right, unhinted answers spread over visits (a box-3 fact is due again after
+// 10 minutes, box 4 after a day), so a slow but sure player still gets there. Once there, it
+// stays mastered (rec.top, set by record as it drops out of box 4): a miss still sends the fact
+// back to box 0 to be practised again, but it doesn't take away its mastery. Until 2026-11-29 it
+// did, and with a few hundred facts some had always just slipped: a fluent player with a mis-tap
+// now and then sat at 94–98% of the Cellar's Legend facts and never reached the Legend
+// (DESIGN.md §14.2). The Legend's exam is what tests them all again.
+export const topBox = (rec) => !!rec && (rec.b >= BOX_MAX || !!rec.top);
 // The exam's facts: every fact of the path's own steps (not the review steps, an earlier grade's),
 // each key once, with its band and step (an index into the path). Drawn shapes are left out: a
 // drawing needs a touch screen, and the exam's shapes are the counting ones.
@@ -616,7 +622,7 @@ export function record(rec, { ok, ms, hinted, now, fluentMs, untimed: slow }) {
   const first = !rec || !rec.n;
   const r = Object.assign({ b: 0, n: 0, c: 0, ms: 0, t: 0 }, rec);
   r.n++; r.t = now;
-  if (!ok) { r.b = 0; return r; }
+  if (!ok) { if (r.b >= BOX_MAX) r.top = 1; r.b = 0; return r; }
   r.c++;
   if (hinted) return r;
   r.ms = r.ms ? Math.round(r.ms * 0.7 + ms * 0.3) : Math.round(ms);

@@ -17,7 +17,8 @@
 //   settings     each setting on its own, the latest edit wins (an edit counter, never the clock)
 //   facts        n and c (seen, right) are per-device tallies; b (box), ms (average time), t
 //                (last seen) and the rest come from the copy with the latest t, so the most
-//                recent practice wins
+//                recent practice wins; but a fact mastered (box 4) in either copy stays mastered
+//                (top: 1 in the rest when the winner's box is lower)
 //   wings        per stratum: boss wins are a tally; best, depth, megas, steps and each floor's
 //                and depth's stars only grow; the runs each step waited (waits) only grow;
 //                legend (when beaten) keeps the earliest; unlocked stays; legendOpen stays until
@@ -84,7 +85,10 @@ import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
 // 7 (2026-11-28): the run left with Exit the dungeon (run: { t, by, s } or a tombstone { t, by }),
 //    so another device can keep going. An older app would drop it, and with it a tombstone, so a
 //    run continued on one device could be offered again on another.
-export const RECORD_VERSION = 7;
+// 8 (2026-11-29): a fact mastered once stays mastered (its rest's top: 1, learn.js topBox), kept
+//    from either copy when they merge. An older app keeps only the latest copy's, so it could
+//    lose one a device practised since.
+export const RECORD_VERSION = 8;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
 export const SYNCED_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "shared"];
@@ -261,7 +265,11 @@ function mergeFact(a, b) {
   const pa = [a[0], a[1], a[2], a[4] || null], pb = [b[0], b[1], b[2], b[4] || null];
   const win = a[2] !== b[2] ? (a[2] > b[2] ? pa : pb) : canon(pa) >= canon(pb) ? pa : pb;
   const out = [win[0], win[1], win[2], t];
-  if (win[3]) out.push(win[3]);
+  // Mastered once, mastered (learn.js topBox): either copy at box 4 or marked so marks the result
+  // when its own box is lower. A fact at box 4 needs no mark, which keeps the record small.
+  const top = [a, b].some((x) => num(x[0]) >= 4 || obj(x[4]).top) && num(win[0]) < 4;
+  const rest = top ? { ...obj(win[3]), top: 1 } : win[3];
+  if (rest) out.push(top ? Object.fromEntries(Object.keys(rest).sort().map((k) => [k, rest[k]])) : rest);
   return out;
 }
 const mergeFacts = (a, b) => Object.fromEntries(keys(a, b).map((k) => [k, mergeFact(obj(a)[k], obj(b)[k])]));
@@ -463,7 +471,9 @@ export function merge(a, b) {
 // devices that have practiced any fact). A busy player's facts are nearly all of a record
 // (scripts/sync-size.mjs). unpack(pack(r)) is r.
 //   pf: { devs, f: [[key, box, ms / 100, minutes since the last, [n, c per device], rest?], ...] }
-// A fact never timed (t 0) comes first, with -1.
+// A fact never timed (t 0) comes first, with -1. A fact mastered once and below box 4 now (top: 1
+// in its rest) is sent as box + TOP (5 to 8) without the mark, which costs nothing.
+const TOP = 5;
 export function pack(rec) {
   if (!rec) return rec;
   const fs = obj(rec.facts), devs = keys(...Object.values(fs).map((f) => obj(f[3])));
@@ -474,9 +484,11 @@ export function pack(rec) {
     const x = fs[k], ts = obj(x[3]), flat = [], t = num(x[2]);
     devs.forEach((d) => { const y = arr(ts[d]); flat.push(num(y[0]), num(y[1])); });
     while (flat.length && !flat[flat.length - 1]) flat.pop();
-    const e = [k, x[0], num(x[1]) / 100, t ? t - prev : -1, flat];
+    const { top, ...more } = obj(x[4]), fold = top && num(x[0]) < 4;
+    const rest = fold ? (Object.keys(more).length ? more : null) : x[4];
+    const e = [k, fold ? num(x[0]) + TOP : x[0], num(x[1]) / 100, t ? t - prev : -1, flat];
     if (t) prev = t;
-    if (x[4]) e.push(x[4]);
+    if (rest) e.push(rest);
     f.push(e);
   }
   return { ...rec, facts: undefined, pf: { devs, f } };
@@ -490,8 +502,9 @@ export function unpack(rec) {
     devs.forEach((d, i) => { const n = num(e[4][2 * i]), c = num(e[4][2 * i + 1]); if (n || c) ts[d] = [n, c]; });
     const t = e[3] < 0 ? 0 : prev + e[3];
     if (t) prev = t;
-    const out = [e[1], Math.round(e[2] * 100), t, ts];
-    if (e[5]) out.push(e[5]);
+    const top = num(e[1]) >= TOP, out = [top ? num(e[1]) - TOP : e[1], Math.round(e[2] * 100), t, ts];
+    if (top) { const r = { ...obj(e[5]), top: 1 }; out.push(Object.fromEntries(Object.keys(r).sort().map((k) => [k, r[k]]))); }
+    else if (e[5]) out.push(e[5]);
     facts[e[0]] = out;
   }
   const { pf, ...rest } = rec;
