@@ -2835,7 +2835,7 @@ function shareFamilies() {
   G.onMenu = false; // an update waits until the start screen
   const canShare = typeof navigator.share === "function";
   show(`<div class="cardhead"><h2>Share Sumgeon</h2></div>
-  <p class="pnote share-fam-note">A math game we made for our kids. If yours might like it too, scan to play on your phone or tablet.</p>
+  <p class="pnote share-fam-note">A math adventure for kids. Know a family who'd enjoy it? Scan to play on a phone or tablet.</p>
   <div class="link-qr share-qr" id="shareFamQr" role="img" aria-label="QR code for ${SHARE_URL}"></div>
   <p class="share-url">${SHARE_URL.replace(/^https:\/\//, "")}</p>
   <div class="row-btns share-fam-btns">${canShare ? `<button class="small" type="button" id="shareFamShare">${SHARE_ICON}Share…</button>` : `<button class="small" type="button" id="shareFamCopy">Copy link</button>`}</div>
@@ -2843,7 +2843,7 @@ function shareFamilies() {
   import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = plainQR(Q, SHARE_URL); })
     .catch(() => { if ($("shareFamQr")) $("shareFamQr").hidden = true; });
   // Straight from the tap (iOS opens the share sheet only from one).
-  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math game we made for our kids. Yours might like it too!", url: SHARE_URL }).catch(() => {});
+  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math adventure for kids. Thought your family might enjoy it!", url: SHARE_URL }).catch(() => {});
   else $("shareFamCopy").onclick = () => copyButton($("shareFamCopy"), SHARE_URL); // with a "Copied!"
   $("shareFamDone").onclick = () => menu();
 }
