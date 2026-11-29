@@ -2843,7 +2843,7 @@ function shareFamilies() {
   import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = plainQR(Q, SHARE_URL); })
     .catch(() => { if ($("shareFamQr")) $("shareFamQr").hidden = true; });
   // Straight from the tap (iOS opens the share sheet only from one).
-  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math adventure for kids, free for noncommercial use. If your family enjoys learning with it, feel free to share it!", url: SHARE_URL }).catch(() => {});
+  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math adventure for kids.", url: SHARE_URL }).catch(() => {});
   else $("shareFamCopy").onclick = () => copyButton($("shareFamCopy"), SHARE_URL); // with a "Copied!"
   $("shareFamDone").onclick = () => menu();
 }
