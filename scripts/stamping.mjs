@@ -4,6 +4,11 @@
 // plain relative paths, and the map points each one at its stamped address).
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
+// The badge as the pages have it before stamping: js/build.js's DEV_SHA, the stand-in. Read from
+// the file rather than imported, so loading this script doesn't load a game module (the preload
+// test watches which game modules Node loads).
+export const DEV_SHA = readFileSync(new URL("../js/build.js", import.meta.url), "utf8").match(/DEV_SHA = "([^"]+)"/)[1];
+export const BADGE = `<span id="buildSha">${DEV_SHA}</span>`;
 
 // Attributes in index.html that load a local file, e.g. 'src="js/app.js"'. The icons too:
 // browsers, Safari most of all, keep an icon long after it changes, but fetch a new address.
@@ -63,7 +68,7 @@ export function stampGame(html, root, v, badge) {
   for (const f of modules(root)) map.imports[`./js/${f}`] = `./js/${f}${q}`;
   html = withMap(html, map, "index.html");
   html = swapOnce(html, PRELOAD_MARK, preloads(root, q), "index.html");
-  return swapOnce(html, '<span id="buildSha">dev</span>', `<span id="buildSha">${badge}</span>`, "index.html");
+  return swapOnce(html, BADGE, `<span id="buildSha">${badge}</span>`, "index.html");
 }
 
 // A grown-up page's index.html (dir: "review/listen", "review/spell", "review/moments" or "review/gallery"), stamped the same way.
@@ -73,7 +78,7 @@ export function stampPage(page, root, dir, v, badge) {
   for (const f of modules(root)) map.imports[`../../js/${f}`] = `../../js/${f}${q}`;
   page = withMap(page, map, where);
   const extra = (PAGE_EXTRA[dir] || []).map((a) => [a, a.replace(/"$/, q + '"')]);
-  for (const [from, to] of [['<span id="buildSha">dev</span>', `<span id="buildSha">${badge}</span>`], [`src="${script}"`, `src="${script}${q}"`], ...extra]) {
+  for (const [from, to] of [[BADGE, `<span id="buildSha">${badge}</span>`], [`src="${script}"`, `src="${script}${q}"`], ...extra]) {
     page = swapOnce(page, from, to, where);
   }
   return page;

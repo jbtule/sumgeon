@@ -1,3 +1,4 @@
+import { DEV_SHA } from "./build.js";
 // Everything on screen: the game loop, the menu and players, and the attack animations.
 // Problems, monsters, saving, sound and speech live in their own modules.
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
@@ -2801,11 +2802,11 @@ function menu() {
   const kept = !G.running && hasCaptain() ? keptRun() : null;
   G.askKeep = !!kept;
   const keepNote = kept ? `${esc(WINGS.find((x) => x.id === kept.s.wing).name)} · ${kept.s.depth > 1 ? `Depth ${kept.s.depth} · ` : ""}${kept.floors[kept.s.floor + (kept.s.stage === "floor" ? 1 : 0)].boss ? "Boss floor" : `Floor ${kept.s.floor + (kept.s.stage === "floor" ? 2 : 1)} / ${kept.floors.length}`}${kept.shared ? " · from another device" : ""}` : "";
-  show(`${head.replace('<div class="scene-gap" aria-hidden="true"></div>', '<div class="scene-gap"><button type="button" class="stall-tap" id="stallTap" tabindex="-1" aria-label="Trollar\'s shop" hidden></button></div>')}
+  show(`${head.replace('<div class="scene-gap" aria-hidden="true"></div>', '<div class="scene-gap"><button type="button" class="stall-tap" id="stallTap" tabindex="-1" aria-label="Trollar\'s shop" hidden></button><button type="button" class="stall-tap door-tap" id="doorTap" tabindex="-1" aria-label="Version" hidden></button></div>')}
   ${captainHTML()}
   ${lootRowHTML()}
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
-  <div class="menu-foot"><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p></div>
+  <div class="menu-foot"><p class="pause-ver menu-ver">v ${esc(BUILD)} · <button type="button" class="link menu-copy" id="menuCopy">© 2026 James Tuley</button></p></div>
   <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
   if (kept) $("keepGoing").onclick = () => { if (!docked()) keepGoing(kept); };
   drawScene();
@@ -2829,6 +2830,10 @@ function menu() {
   if ($("openPurse")) $("openPurse").onclick = () => purseCard(false);
   $("openItems").onclick = () => itemsCard(false);
   $("stallTap").onclick = () => { G.shopping = null; shopCard(); };
+  // The Sumgeon's door: its version, glowing like a totem (versionTotem).
+  if ($("doorTap")) $("doorTap").onclick = versionTotem;
+  // The copyright under the version opens Settings → About (its credits and license).
+  if ($("menuCopy")) $("menuCopy").onclick = () => settings(false, "about");
   if ($("openShop")) $("openShop").onclick = $("stallTap").onclick;
   $("go").onclick = () => {
     if (docked()) return; // a second tap on Back (Monsters & Heroes, Settings) landed here
@@ -2955,6 +2960,7 @@ function drawScene() {
   // card's window (the scene-gap) sits over it. Only on the start screen proper (#stallTap is
   // there), never mid-run.
   overScene($("stallTap"), gap, sc.querySelector(".d-stall"));
+  overScene($("doorTap"), gap, sc.querySelector(".d-door"));
   // Each plushie squeaks when tapped (squeezePlush): a tap target over each, the same way. Only on
   // the start screen proper (the stall's target is there too).
   if (gap) gap.querySelectorAll(".plush-tap").forEach((b) => b.remove());
@@ -2968,6 +2974,28 @@ function drawScene() {
     overScene(b, gap, toy, 6);
   });
 }
+// Tapping the Sumgeon's door: the deployed version (BUILD, the short sha) fades in over the scene
+// as a glowing totem, one letter above another, then fades away a few seconds later. A little
+// secret for grown-ups; nothing is said or saved.
+function versionTotem() {
+  const gap = document.querySelector(".scene-gap"), door = document.querySelector("#scene .d-door");
+  if (!gap || !door) return;
+  gap.querySelector(".ver-totem")?.remove();
+  clearTimeout(totemT);
+  const t = document.createElement("div");
+  t.className = "ver-totem"; t.setAttribute("role", "status");
+  const shown = String(BUILD), chars = [...shown];
+  // In the doorway: centered in the door's dark opening, the letters sized to fill most of its
+  // height. It lives in the card's window onto the scene, so it scrolls, clips and goes with it.
+  const g = gap.getBoundingClientRect(), r = door.getBoundingClientRect();
+  const inner = r.height * 0.56, size = Math.max(6, Math.min(r.width * 0.5, inner / (chars.length * 1.02)));
+  Object.assign(t.style, { left: Math.round(r.left + r.width / 2 - g.left) + "px", top: Math.round(r.top + r.height * 0.58 - g.top) + "px", fontSize: size.toFixed(1) + "px" });
+  gap.appendChild(t);
+  // Filled after it's in the page, so a screen reader announces it.
+  requestAnimationFrame(() => { t.setAttribute("aria-label", "Version " + shown); t.innerHTML = chars.map((ch, i) => `<span style="--i:${i}" aria-hidden="true">${esc(ch)}</span>`).join(""); });
+  totemT = setTimeout(() => { t.classList.add("out"); totemT = setTimeout(() => t.remove(), 1000); }, 3200);
+}
+let totemT = 0;
 // A see-through button in the card's window, put over a part of the scene (hidden when too
 // little of it shows through the window to tap). pad: extra px around it, for a small one.
 function overScene(tap, gap, box, pad = 0) {
@@ -4365,11 +4393,11 @@ function start(depth, enter, voiced, pause) {
    When the game wakes up (back to the tab or the Home Screen app) and every 15 minutes, it asks
    for version.json (written by scripts/stamp.mjs). If a newer version is deployed, it reloads at
    the next safe moment: on the start screen, never during a run. Progress is saved as it goes.
-   Locally the badge reads "dev" and there's nothing to check. */
-const BUILD = $("buildSha") ? $("buildSha").textContent.trim() : "dev";
+   Locally the badge reads the stand-in (DEV_SHA, js/build.js) and there's nothing to check. */
+const BUILD = $("buildSha") ? $("buildSha").textContent.trim() : DEV_SHA;
 let updateReady = false, lastCheck = 0;
 async function checkUpdate() {
-  if (BUILD === "dev" || updateReady || Date.now() - lastCheck < 5e3) return; // not twice in a moment (focus and wake arrive together)
+  if (BUILD === DEV_SHA || updateReady || Date.now() - lastCheck < 5e3) return; // not twice in a moment (focus and wake arrive together)
   lastCheck = Date.now();
   try {
     const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4409,7 +4437,7 @@ setInterval(checkUpdate, 15 * 60e3);
    over, so even the first visit works offline. */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* no offline play: the game still works */ });
-  if (BUILD === "dev") navigator.serviceWorker.ready.then((reg) => {
+  if (BUILD === DEV_SHA) navigator.serviceWorker.ready.then((reg) => {
     const here = location.origin, urls = [location.href].concat(performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(here)));
     if (reg.active) reg.active.postMessage({ warm: urls });
   }).catch(() => {});

@@ -3,14 +3,14 @@
 // - Every page is stamped on the fly like the deploy (scripts/stamping.mjs): its script, styles
 //   and every js/*.js module get ?v=<version>, where the version changes whenever any file the
 //   pages load changes. So a reload always gets new code, even in Safari, which otherwise keeps
-//   reusing cached modules. The badge reads "dev".
+//   reusing cached modules. The badge reads the stand-in, "devsha2" (js/build.js).
 // - Every response also says not to cache it.
 // - Byte ranges work, which the voice needs: a line fetched on its own out of its sprite (_audio/s/, audio.json).
 import { createServer } from "node:http";
 import { createReadStream, readFileSync, statSync, readdirSync, existsSync } from "node:fs";
 import { join, extname, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stampGame, stampPage, PAGES } from "./stamping.mjs";
+import { stampGame, stampPage, PAGES, DEV_SHA } from "./stamping.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.argv[2]) || 8791;
@@ -48,7 +48,7 @@ function serve(req, res) {
   if (rel === "index.html" || page) {
     try {
       const html = readFileSync(file, "utf8"), v = version();
-      return send(res, 200, type, page ? stampPage(html, root, page[0], v, "dev") : stampGame(html, root, v, "dev"));
+      return send(res, 200, type, page ? stampPage(html, root, page[0], v, DEV_SHA) : stampGame(html, root, v, DEV_SHA));
     } catch (e) { return send(res, 500, "text/plain", String(e.message)); }
   }
   // Everything else, with byte ranges.

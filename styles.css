@@ -1751,3 +1751,14 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 .btns:has(.a2hs-dock:not(:empty)){flex-wrap:wrap !important}
 .btns .a2hs-dock{flex:1 0 100%;margin:-4px 0 -6px;flex-wrap:nowrap;column-gap:10px}
 .btns .a2hs-dock .link{min-height:28px;font-size:12px;white-space:nowrap}
+
+/* The copyright by the version at the foot of the start screen, a quiet link to Settings → About. */
+.menu-copy{display:inline;min-height:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+/* The version totem (app.js versionTotem): the sha's characters stacked, glowing gold, fading in
+   one after another and away a few seconds later. */
+.ver-totem{position:absolute;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center;pointer-events:none;
+  font:400 clamp(28px,8vw,44px)/1.02 Bungee,sans-serif;color:var(--gold);text-shadow:0 0 4px #ffc93cee,0 0 10px #ffc93caa,0 0 20px #ff5a4e66}
+.ver-totem span{opacity:0;animation:totemin .5s ease-out forwards;animation-delay:calc(var(--i) * 90ms)}
+.ver-totem.out{transition:opacity 1s ease-in;opacity:0}
+@keyframes totemin{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ver-totem span{animation:none;opacity:1}}
