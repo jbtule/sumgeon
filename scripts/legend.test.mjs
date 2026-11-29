@@ -28,12 +28,15 @@ for (const w of WINGS) {
   const recs = mastered(w);
   assert.equal(legendShare(w, recs), 1);
   assert.ok(legendReady(w, recs) && legendDue(w, {}, recs));
-  // LEGEND_AT of them mastered and the rest learned (box 3): ready; a fact short of that: not yet.
+  // LEGEND_AT of them mastered (memorized facts one by one, skills by class, masteredSet) and the
+  // rest learned: ready, exactly when the share reaches it, and not a fact before.
   assert.equal(LEGEND_AT, 0.8);
-  const need = Math.ceil(LEGEND_AT * fs.length - 1e-9), part = (n) => Object.fromEntries(fs.map((f, i) => [f.key, { b: i < n ? 4 : 3, n: 3, c: 3, ms: 2000, t: 1 }]));
-  assert.ok(legendReady(w, part(need)) && legendDue(w, {}, part(need)), `${w.id}: ${need} of ${fs.length} mastered is enough`);
-  const short = part(need - 1);
-  assert.ok(!legendReady(w, short) && !legendDue(w, {}, short), `${w.id}: one short isn't`);
+  const part = (n) => Object.fromEntries(fs.map((f, i) => [f.key, { b: i < n ? 4 : 3, n: 3, c: 3, ms: 2000, t: 1 }]));
+  let first = fs.length;
+  for (let n = 0; n <= fs.length; n++) if (legendShare(w, part(n)) >= LEGEND_AT) { first = n; break; }
+  assert.ok(first > 0 && legendReady(w, part(first)) && legendDue(w, {}, part(first)), `${w.id}: ready at ${first} of ${fs.length} mastered`);
+  assert.ok(!legendReady(w, part(first - 1)) && !legendDue(w, {}, part(first - 1)), `${w.id}: one short isn't`);
+  assert.ok(first <= Math.ceil(LEGEND_AT * fs.length), `${w.id}: never more than 80% of the facts one by one`);
   assert.ok(!legendDue(w, {}, {}), "nothing learned: no Legend");
   assert.ok(legendDue(w, {}, {}, true), "?legend treats the stratum as mastered");
   // The other steps' facts don't hold it up.
@@ -290,3 +293,30 @@ console.log("✓ legend: the exam's size, the score, the trial depths");
   for (const t of [PHRASE.rift, PHRASE.riftBest]) assert.ok(spokenLines().some((l) => l.kind === "p" && l.text === t && l.file), t);
 }
 console.log("✓ legend: the Legendary Rift");
+
+// Mastery by class (learn.js skillClasses, masteredSet): a step's skill facts (untimed: money,
+// rulers, clocks, place value, worked sums…) count as a whole once SKILL_MASTERED of them, or
+// SKILL_SHARE when that's fewer, are mastered; memorized facts stay one by one.
+{
+  const { skillClasses, masteredSet, SKILL_MASTERED, SKILL_SHARE } = await import("../js/learn.js");
+  assert.deepEqual([SKILL_MASTERED, SKILL_SHARE], [8, 1 / 3]);
+  const mines = WINGS.find((w) => w.id === "mines"), path = PATHS.mines, classes = skillClasses(path);
+  const money = classes.find((c) => path[c.step].name === "Money");
+  assert.ok(money && money.keys.length > 100 && money.need === 8, "the Mines' money is one class, mastered at 8");
+  assert.ok(money.keys.every((k) => k[0] === "¢" || k[0] === "$"));
+  for (const c of classes) assert.equal(c.need, Math.min(8, Math.ceil(c.keys.length / 3)), path[c.step].name);
+  // Memorized facts are never in a class: the Tower's tables, the Cellar's sums.
+  for (const id of ["tower", "cellar"]) for (const c of skillClasses(PATHS[id])) assert.ok(!c.keys.some((k) => /^[+\-×÷]\d/.test(k)), `${id}: ${PATHS[id][c.step].name} holds no math fact`);
+  // 7 of the money facts mastered: just those 7; the 8th: all of them.
+  const at = (keys) => Object.fromEntries(keys.map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
+  assert.equal([...masteredSet(path, at(money.keys.slice(0, 7)))].filter((k) => money.keys.includes(k)).length, 7);
+  assert.equal([...masteredSet(path, at(money.keys.slice(0, 8)))].filter((k) => money.keys.includes(k)).length, money.keys.length);
+  // A slip back after mastering still counts (topBox), so the class stays whole.
+  const slipped = at(money.keys.slice(0, 8)); slipped[money.keys[0]] = { b: 0, top: 1, n: 4, c: 3, ms: 2000, t: 2 };
+  assert.ok(masteredSet(path, slipped).has(money.keys[50]));
+  // The Legend's share counts it: the Mines' money, mastered at 8, is all of the money's share.
+  const s7 = legendShare(mines, at(money.keys.slice(0, 7))), s8 = legendShare(mines, at(money.keys.slice(0, 8)));
+  const lf = legendFacts(mines).length;
+  assert.equal(Math.round(s7 * lf), 7); assert.equal(Math.round(s8 * lf), money.keys.length);
+}
+console.log("✓ legend: mastery by class");

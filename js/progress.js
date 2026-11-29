@@ -3,7 +3,7 @@
 // { b: box 0–4, n: seen, c: right, ms: average answer time, t: last seen }) and the stratum's
 // progress (wings.js); app.js draws it. No DOM: runs in Node for scripts/progress.test.mjs.
 import { fourthLine } from "./fourth.js";
-import { BANDS, pool, keyOf, factOf, learned, topBox, stepFacts, fluentFor, TIER_KNOWN, chaptersOf } from "./learn.js";
+import { BANDS, pool, keyOf, factOf, learned, topBox, stepFacts, fluentFor, TIER_KNOWN, chaptersOf, masteredSet } from "./learn.js";
 import { WINGS, PATHS, stepsOpen, chapterOf, megasOf, MEGA_EVERY, OPEN_AT, learnedShare, legendShare, legendDue, legendBeaten, legendAt, legendTrial, riftOf, deepest } from "./wings.js";
 import { spokenFact } from "./problems.js";
 import { coinOf } from "./coins.js";
@@ -110,12 +110,14 @@ export const DONE_AT = TIER_KNOWN;
 // "now" (open: in the window, or an ongoing or review step) or "later" (not open yet).
 export function stepRows(wing, progress, recs, chapter) {
   const path = PATHS[wing.id], { open } = stepsOpen(wing, progress, recs, chapter);
+  // Mastered: memorized facts one by one, a skill step as a whole once enough of it is (masteredSet).
+  const ms = masteredSet(path, recs);
   return path.map((s, i) => {
     const fs = stepFacts(s), count = (t) => fs.filter((f) => t(recs[f.key])).length;
     const total = fs.length, nLearned = count(learned), share = total ? nLearned / total : 0;
     return {
       i, name: s.name, chapter: s.chapter, priority: s.priority, ongoing: s.ongoing, review: s.review,
-      total, seen: count((r) => r && r.n), learned: nLearned, mastered: count(topBox), share,
+      total, seen: count((r) => r && r.n), learned: nLearned, mastered: s.review ? count(topBox) : fs.filter((f) => ms.has(f.key)).length, share,
       state: share >= DONE_AT ? "learned" : open.includes(i) ? "now" : "later",
       keys: fs.map((f) => f.key)
     };

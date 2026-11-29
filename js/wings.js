@@ -4,7 +4,7 @@
 // for the tests.
 import { MON, LOOKS, lookOf, bossForm } from "./monsters.js";
 import { HEROES } from "./heroes.js";
-import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox } from "./learn.js";
+import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox, masteredSet } from "./learn.js";
 import { isDrawKey } from "./shapes.js";
 
 const mon = (n) => MON.find((m) => m.n === n);
@@ -325,8 +325,9 @@ export function bossAt(wing, depth, legend) {
 export const LEGEND_HP = BOSS_HP[3];
 export const LEGEND_AT = 0.8, LEGEND_PASS = 0.8, LEGEND_NEAR = 0.7, TRIAL = 5, TRIAL_NEAR = 3;
 export function legendFacts(wing) { return priorityFacts(wing).filter((f) => !isDrawKey(f.key)); }
-// The share of them mastered (0–1).
-export function legendShare(wing, recs) { const fs = legendFacts(wing); return fs.filter((f) => topBox(recs[f.key])).length / fs.length; }
+// The share of them mastered (0–1): memorized facts one by one, skills by class (learn.js
+// masteredSet: a step's skill facts count as a whole once enough of them are mastered).
+export function legendShare(wing, recs) { const fs = legendFacts(wing), m = masteredSet(PATHS[wing.id], recs || {}); return fs.filter((f) => m.has(f.key)).length / fs.length; }
 export const legendReady = (wing, recs) => legendShare(wing, recs) >= LEGEND_AT;
 // How far along the way to the Legend (0–1), for the depth map: each of its facts counts by its
 // box (a learned one, box 3, half; a mastered one, box 4 now or ever (topBox), whole), against
@@ -337,7 +338,8 @@ export function legendProgress(wing, recs) {
   const fs = legendFacts(wing);
   if (!fs.length) return 0;
   if (legendReady(wing, recs)) return 1;
-  const sum = fs.reduce((t, f) => { const r = recs[f.key]; return t + (topBox(r) ? 1 : r ? LEGEND_WEIGHT[Math.min(4, Math.max(0, r.b | 0))] : 0); }, 0);
+  const m = masteredSet(PATHS[wing.id], recs);
+  const sum = fs.reduce((t, f) => { const r = recs[f.key]; return t + (m.has(f.key) ? 1 : r ? LEGEND_WEIGHT[Math.min(4, Math.max(0, r.b | 0))] : 0); }, 0);
   return Math.min(0.99, sum / fs.length / LEGEND_AT);
 }
 export const legendBeaten = (wing, progress) => !!((progress || {})[wing.id] || {}).legend;
