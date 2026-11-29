@@ -737,7 +737,7 @@ function shapeHTML(p) {
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
   const pic = countSvg(p, { hint: G.hinted });
   if (p.kind === "unit") return pic + `<span class="find">Each part = <span class="frac"><span>1</span><span>${BLANK}</span></span></span>`;
-  return pic + `<span class="find">${SHAPE_LINE[p.kind]} = ${BLANK}</span>`;
+  return pic + `<span class="find">${p.shape === "circle" && p.kind === "sides" ? "Straight sides" : SHAPE_LINE[p.kind]} = ${BLANK}</span>`;
 }
 // How often a two- or three-digit + or − is stacked (always on Margot-Rythm's floor: her art is a
 // stacked sum with a carried 1). ?stacked stacks every one, for testing.
@@ -843,7 +843,7 @@ function shownFact(p, ans) {
   if (p.op === "◇") {
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
-    if (p.shape) return `${esc(article(p.shape).trim().replace(/^a/, "A"))} ${esc(p.shape)} has ${b(p.ans)} ${p.kind}`;
+    if (p.shape) return `${esc(article(p.shape).trim().replace(/^a/, "A"))} ${esc(p.shape)} has ${b(p.ans)} ${p.shape === "circle" && p.kind === "sides" ? "straight sides" : p.kind}`;
     return `${SHAPE_LINE[p.kind]} = ${b(p.ans)}`;
   }
   // 4th grade's: "29 ÷ 4 = 7 R 1", "2 1/8 + 3/8 = 2 4/8", "Angle = 40°".
