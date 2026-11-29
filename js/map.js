@@ -41,7 +41,6 @@ export const FAR_EXTRA = 1400;
 export const LEGEND_AHEAD = 5, LEGEND_CAP = 60;
 // A run of cleared depths longer than this folds its middle into one piece.
 export const FOLD_LONG = 24;
-const MEGA_DEPTH = 5; // a depth where the mega boss is (wings.js MEGA_EVERY), for its drawing
 
 /* ---------- the minimap ----------
    The whole map shrunk, for the strip down its side (app.js mapTab): each stratum a band, and its
@@ -99,7 +98,7 @@ export function shaftDepths(deepest, last) {
 }
 
 // The boss at a depth, in words: "The Centipede", or "The Megapede, the mega boss 👑" every 5th.
-// (The map only draws the mega boss, so it only names that form.)
+// (The map marks the mega boss's depths with a crown, so it only names that form.)
 function bossWords(wing, n) {
   return isMega(n) ? `${bossAt(wing, n).n}, the mega boss 👑` : bossAt(wing, 1).n;
 }
@@ -271,7 +270,6 @@ const halo = `stroke="${DK}" stroke-width="3" paint-order="stroke"`;
 // middle at x and its feet at y.
 const use = (id, x, y, s, sil) => `<use href="#${id}" x="${r1(x - s / 2)}" y="${r1(y - s)}" width="${s}" height="${s}"${sil ? ' filter="url(#msil)"' : ""}/>`;
 export const monId = (n) => "map-mon-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-export const bossId = (wingId, stage) => `map-boss-${wingId}-${stage}`;
 
 // Props, each standing at (x, y).
 const barrel = (x, y) => ink(`<rect x="${x - 12}" y="${y - 30}" width="24" height="30" rx="8"/>`, "#8b5a33")
@@ -457,7 +455,7 @@ const STAIRS = {
 };
 // The floors' markers: a dot (gold when cleared, coral on the floor you're on, plain, or dark), the
 // rescue floor's cage, and the boss floor's crossed swords ("a boss fight here": not a door, since the
-// depth's own door is the big one; the mega boss itself on a mega depth; dim in the dark).
+// depth's own door is the big one; dim in the dark), or on a mega depth the crown plaque.
 const bossSwords = (x, y, s, dark) => {
   const blade = dark ? "#5a6064" : "#e3e8ec", hilt = dark ? "#4a3d1e" : "#c8901c", t = y - 13 * s, b = y - 1;
   const blades = `M${r1(x - 6 * s)} ${r1(t)} L${r1(x + 5 * s)} ${r1(b - 2 * s)} M${r1(x + 6 * s)} ${r1(t)} L${r1(x - 5 * s)} ${r1(b - 2 * s)}`;
@@ -465,18 +463,37 @@ const bossSwords = (x, y, s, dark) => {
   return `<g class="map-swords" fill="none" stroke-linecap="round"><path d="${blades}" stroke="${DK}" stroke-width="${r1(4.4 * s)}"/><path d="${blades}" stroke="${blade}" stroke-width="${r1(2 * s)}"/>`
     + `<path d="${guards}" stroke="${DK}" stroke-width="${r1(4 * s)}"/><path d="${guards}" stroke="${hilt}" stroke-width="${r1(1.8 * s)}"/></g>`;
 };
+// A mega boss's depth: a gold crown on a small round plaque, a symbol rather than the boss (its
+// drawing at this size read as a muddle). Lit when the depth is cleared (a warm glow), plain gold
+// on the depth you're on, dim in the dark (the darkness overlay dims it further going down).
+const CROWN = "M-7 3.5 L-8.4 -5 L-4 -1.2 L0 -7.2 L4 -1.2 L8.4 -5 L7 3.5Z";
+export function megaCrown(cx, cy, r, state) {
+  const dark = state === "dark", lit = state === "done", k = r / 11;
+  const rim = dark ? "#4a3d1e" : "#c8901c", face = dark ? "#151b1e" : "#1f3138", gold = dark ? "#5c4f2c" : "#ffc93c", tip = dark ? "#4a4238" : "#fff2b8";
+  const crown = CROWN.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${r1(cx + x * k)} ${r1(cy + y * k)}`);
+  const band = `<rect x="${r1(cx - 7 * k)}" y="${r1(cy + 2.5 * k)}" width="${r1(14 * k)}" height="${r1(3.4 * k)}" rx="${r1(0.8 * k)}"/>`;
+  const tips = [[-8.4, -5], [0, -7.2], [8.4, -5]].map(([x, y]) => `<circle cx="${r1(cx + x * k)}" cy="${r1(cy + y * k)}" r="${r1(1.5 * k)}"/>`).join("");
+  return `<g class="map-mega ${lit ? "lit" : dark ? "dim" : "plain"}">`
+    + (lit ? `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r * 1.9)}" fill="url(#mgold)"/>` : "")
+    + ink(`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}"/>`, rim, Math.max(1, r1(1.4 * k)), !dark)
+    + `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r - 2.4 * k)}" fill="${face}"/>`
+    + ink(`<path d="${crown}"/>` + band, gold, Math.max(0.8, r1(0.9 * k)), !dark) + `<g fill="${tip}">${tips}</g></g>`;
+}
+// The crown plaque standing by the door on a short stone post.
+const megaStand = (x, y, r, state) => ink(`<path d="M${r1(x - 4)} ${r1(y)} V${r1(y - 12)} H${r1(x + 4)} V${r1(y)}Z"/><rect x="${r1(x - 9)}" y="${r1(y - 3)}" width="18" height="5" rx="1"/>`, state === "dark" ? "#3a4144" : "#8c999b", 1.2)
+  + megaCrown(x, y - 12 - r + 2, r, state);
 function floorMarks(S, lv) {
   let s = "";
   for (const f of lv.floors) {
     const p = stepAt(S.id, lv, f.i - 1), y = p.cy + (S.id === "tower" ? 0 : 6);
-    if (f.kind === "boss") { s += lv.stage === 3 ? use(bossId(S.id, 3), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark") : bossSwords(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
+    if (f.kind === "boss") { s += lv.stage === 3 ? megaCrown(p.cx, y - 7, S.id === "tower" ? 6.5 : 8, f.state) : bossSwords(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
     if (f.kind === "rescue") { s += cage(p.cx, y); continue; }
     const c = f.state === "done" ? "#ffc93c" : f.state === "now" ? "#ff5a4e" : f.state === "dark" ? "#20282c" : "#8a9599";
     s += `<circle cx="${r1(p.cx)}" cy="${r1(y - 4)}" r="${S.id === "tower" ? 3.5 : 4.5}" fill="${c}" stroke="${DK}" stroke-width="2"/>`;
   }
   return s;
 }
-// Who's on a level: the crowned mega boss by the door every 5th depth; the captain on the level
+// Who's on a level: the mega boss's crown plaque by the door every 5th depth; the captain on the level
 // you're on (in the stratum you play), and a monster here and there (scatter), met ones drawn in
 // a look and the rest a "?".
 function figures(S, lv, art) {
@@ -485,11 +502,11 @@ function figures(S, lv, art) {
   if (lv.stage === 3) {
     let x = mx(lv, 176), y = FLOOR_Y + 2;
     if (tower) {
-      // The Tower's mega boss rides a turret hanging off its side.
+      // The Tower's crown plaque stands on a turret hanging off its side.
       x = mx(lv, 180 + hw + 34); y = 62;
       s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
     }
-    s += use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
+    s += megaStand(x, y, tower ? 13 : 16, lv.state);
   }
   if (lv.state === "here" && S.current && art.captain !== false) {
     const x = tower ? mx(lv, 180 - hw - 22) : mx(lv, 132), y = tower ? 100 : FLOOR_Y + 1;
@@ -788,8 +805,8 @@ export function farSvg(S) {
 
 /* ---------- the sprite ----------
    Everything the pieces share, in one hidden SVG: the gradients and patterns, and each drawing
-   (<use>d by the pieces): every stratum's boss forms (stages 0–3 and the Legend), the monsters, the
-   captain. art: { captain: svg string }. */
+   (<use>d by the pieces): every stratum's golden Legend boss (by its door once beaten), the
+   monsters scattered, the captain. Mega depths are a drawn crown, not a sprite. art: { captain: svg string }. */
 const inner = (svgStr) => { const m = /^<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svgStr); return m ? { vb: m[1], body: m[2] } : null; };
 const symbol = (id, svgStr) => { const m = inner(svgStr); return m ? `<symbol id="${id}" viewBox="${m.vb}">${m.body}</symbol>` : ""; };
 export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -812,7 +829,7 @@ export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"
 // up).
 export function mapSprite(art = {}, strata = []) {
   let s = "";
-  for (const w of WINGS) s += symbol(bossId(w.id, 3), svg(bossAt(w, MEGA_DEPTH))) + symbol(`map-legend-${w.id}`, svg(bossAt(w, 1, true)));
+  for (const w of WINGS) s += symbol(`map-legend-${w.id}`, svg(bossAt(w, 1, true)));
   const looks = new Set();
   for (const S of strata) for (const P of S.pieces || []) if (P.figure && P.figure.met) looks.add(P.figure.n + "|" + P.figure.look);
   for (const k of looks) {
