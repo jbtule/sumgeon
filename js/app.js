@@ -1868,7 +1868,7 @@ function end(win) {
   if (pending.length) achievementCards(pending, 0, { mode: "end", done: () => { card(); endLines(); } }); else { endLines(); card(); }
   syncSoon(); // a linked player syncs at the end of a run
 }
-// Back (Monsters & Heroes) and Done (Settings) sit docked at the bottom, exactly where the start
+// Back (the Numbernomicon) and Done (Settings) sit docked at the bottom, exactly where the start
 // screen's Enter the dungeon and the pause screen's Keep fighting come back: a quick second tap (a
 // slow redraw on a phone, from a long map) pressed them and started a run. For a moment after
 // going back, those ignore taps.
@@ -2365,7 +2365,7 @@ function itemsCard(fromPause, quiet, fromSlot) {
 }
 
 /* ---------- pausing ----------
-   ⏸ by the hearts (or Escape) pauses mid-problem: Keep fighting, Monsters & Heroes,
+   ⏸ by the hearts (or Escape) pauses mid-problem: Keep fighting, the Numbernomicon,
    Achievements (the 🏆 sheet: looking only, its Back returns here), Items, Wardrobe, Settings,
    the purse, or Exit to the start screen (a second tap confirms, since it ends the run). */
 // auto: the app was left mid-fight (autoPause): the same pause, without its line said to nobody.
@@ -2383,7 +2383,7 @@ function pause(auto) {
   if (justPaused && !(auto === true && document.hidden) && once("pause", 3)) say("p", PHRASE.paused);
   show(`<h2>Paused</h2>
   <p>Floor ${G.floor + 1} of ${G.floors.length}: <strong>${esc(G.floors[G.floor].n)}</strong></p>
-  <div class="pause-btns"><button class="small" type="button" id="pBook">📖 Monsters &amp; Heroes</button><button class="small" type="button" id="pTrophies">🏆 Achievements</button><button class="small" type="button" id="pItems">🎒 Items</button><button class="small" type="button" id="pWardrobe">👕 Wardrobe</button><button class="small${moneyOK() ? "" : " pwide"}" type="button" id="pSettings">⚙ Settings</button>${moneyOK() ? `<button class="small purse-btn" type="button" id="pPurse" aria-label="Your purse">${purseSvg()}<span class="wmini">${walletMini(wallet)}</span></button>` : ""}<button class="small danger" type="button" id="pExit">Exit the dungeon</button></div>
+  <div class="pause-btns"><button class="small" type="button" id="pBook">📖 Number&shy;nomicon</button><button class="small" type="button" id="pTrophies">🏆 Achievements</button><button class="small" type="button" id="pItems">🎒 Items</button><button class="small" type="button" id="pWardrobe">👕 Wardrobe</button><button class="small${moneyOK() ? "" : " pwide"}" type="button" id="pSettings">⚙ Settings</button>${moneyOK() ? `<button class="small purse-btn" type="button" id="pPurse" aria-label="Your purse">${purseSvg()}<span class="wmini">${walletMini(wallet)}</span></button>` : ""}<button class="small danger" type="button" id="pExit">Exit the dungeon</button></div>
   <p class="pause-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p>
   <div class="btns"><button class="big" id="resume">Keep fighting</button></div>`, "float");
   $("resume").onclick = () => { if (!docked()) resume(); };
@@ -2868,7 +2868,7 @@ function wingsHTML() {
   }).join("");
 }
 // The start screen, top to bottom: the title (with ⚙ Settings), your hero, the Wings, and
-// "Enter the dungeon" docked at the bottom. Monsters & Heroes is on the pause screen. Players, chalk color and sounds are in
+// "Enter the dungeon" docked at the bottom. The Numbernomicon is on the pause screen. Players, chalk color and sounds are in
 // Settings, as in Sound Box. Names are optional.
 function menu() {
   G.onMenu = true;
@@ -2880,7 +2880,7 @@ function menu() {
   const list = store.profiles();
   // The scene-gap is the window onto the start scene (drawScene): the door and your team show
   // there, between the title and the rest of the card.
-  const head = `<div class="cardhead logo-head"><h2 class="logo">Sum<b>geon</b></h2><button class="icon-btn qr-btn" id="openShareFam" type="button" aria-label="Share Sumgeon with other families">${QR_ICON}</button>${trophyButton()}<button class="icon-btn book-btn" id="openBook" type="button" aria-label="Monsters and Heroes">📖</button><button class="icon-btn" id="openSettings" type="button" aria-label="Settings">${GEAR}</button></div>
+  const head = `<div class="cardhead logo-head"><h2 class="logo">Sum<b>geon</b></h2><button class="icon-btn qr-btn" id="openShareFam" type="button" aria-label="Share Sumgeon with other families">${QR_ICON}</button>${trophyButton()}<button class="icon-btn book-btn" id="openBook" type="button" aria-label="Numbernomicon: monsters, heroes and the map">📖</button><button class="icon-btn" id="openSettings" type="button" aria-label="Settings">${GEAR}</button></div>
   <div class="scene-gap" aria-hidden="true"></div>
   ${st.grade == null ? "" : `<p class="tag"><strong>Your answer is your attack.</strong> Get it right and your digits fly at the monster.</p>`}
   ${list.length > 1 ? `<p class="playing">Playing as <b>${esc(displayName(list, PID))}</b> <button class="link" type="button" id="switchPlayer">Switch</button></p>` : ""}`;
@@ -2892,7 +2892,7 @@ function menu() {
     wireInstall();
     wireGrades(() => { if (!hasCaptain()) { G.askHero = false; G.askedFor = PID; say("p", PHRASE.pickHero, true); } menu(); });
     $("openSettings").onclick = () => settings();
-    $("openBook").onclick = bookPage; // 📖 Monsters & Heroes, also on the pause screen
+    $("openBook").onclick = bookPage; // 📖 the Numbernomicon, also on the pause screen
     $("openTrophies").onclick = () => trophyPage();
     $("openShareFam").onclick = shareFamilies;
     if ($("switchPlayer")) $("switchPlayer").onclick = () => settings();
@@ -2924,7 +2924,7 @@ function menu() {
   wireCaptain();
   wireInstall();
   $("openSettings").onclick = () => settings();
-  $("openBook").onclick = bookPage; // 📖 Monsters & Heroes, also on the pause screen
+  $("openBook").onclick = bookPage; // 📖 the Numbernomicon, also on the pause screen
   $("openTrophies").onclick = () => trophyPage(); // 🏆 achievements
   $("openShareFam").onclick = shareFamilies; // the quiet QR by the title, for grown-ups
   if ($("switchPlayer")) $("switchPlayer").onclick = () => settings();
@@ -2937,7 +2937,7 @@ function menu() {
   if ($("menuCopy")) $("menuCopy").onclick = () => settings(false, "about");
   if ($("openShop")) $("openShop").onclick = $("stallTap").onclick;
   $("go").onclick = () => {
-    if (docked()) return; // a second tap on Back (Monsters & Heroes, Settings) landed here
+    if (docked()) return; // a second tap on Back (the Numbernomicon, Settings) landed here
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
     if (!stratumChosen()) { $("warn").textContent = "Pick a stratum first."; toStrata(); say("p", PHRASE.stratumFirst, true); return; }
     descend(null, "enter");
@@ -3263,7 +3263,7 @@ function settings(paused, tab) {
   $("done").onclick = () => { stopPreview(); if (linkView) showLink(null); (paused ? pause : menu)(); dockGuard(); };
 }
 // Tabs (the WAI-ARIA tabs pattern): a tap, or ←/→/Home/End on the tab row, picks a tab and shows
-// its panel. onPick(tab), if given, runs after (Monsters & Heroes draws its map then).
+// its panel. onPick(tab), if given, runs after (the Numbernomicon draws its map then).
 function wireTabs(onPick) {
   const tabs = [...$("card").querySelectorAll("[role=tab]")];
   const pick = (t) => { if (t.id !== "tab-players" && linkView === "recv") showLink(null); pickTab(t); if (onPick) onPick(t); };
@@ -3427,7 +3427,7 @@ function badgesCopy() {
   c.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
   return c.outerHTML;
 }
-// Monsters & Heroes (DESIGN.md §6.2, §6.6): every Wing's monsters, met or not, with their trait
+// The Numbernomicon (DESIGN.md §6.2, §6.6): every Wing's monsters, met or not, with their trait
 // and a mastery ring for their kind of math (gold once it's full); and the ten heroes, rescued or
 // still cursed.
 /* ---------- achievements (achievements.js, DESIGN.md §14) ----------
@@ -3606,7 +3606,7 @@ function trophyPage() {
   $("achBack").onclick = () => G.paused ? pause() : menu(); // mid-run, back to the pause card
 }
 // A stratum or hero secret on the 🏆 sheet (DESIGN.md §14.5): one card that swipes sideways
-// through its pages, as a monster's looks do in Monsters & Heroes (scroll-snap, dots under it, ←
+// through its pages, as a monster's looks do in the Numbernomicon (scroll-snap, dots under it, ←
 // and →, and the arrow keys). A stratum's page is in its own colors over its wall; a hero's (Quip
 // Fan) is drawn with the hero, in the hero's own colors. Earned, the achievement (a tap plays its
 // card); not yet, a "?" and the stratum's or hero's name. The card opens on the page earned last,
@@ -3687,8 +3687,8 @@ function bookPage(tab) {
   const tabs = [{ id: "monsters", icon: "👾", label: "Monsters" }, { id: "heroes", icon: "🦸", label: "Heroes" }, { id: "map", icon: "🗺️", label: "Map" }];
   const on = tabs.some((t) => t.id === tab) ? tab : "monsters";
   const panel = (id, html) => `<div class="tabpanel" role="tabpanel" id="tp-${id}" aria-labelledby="tab-${id}" tabindex="0"${id === on ? "" : " hidden"}>${html}</div>`;
-  show(`<div class="cardhead"><h2>Monsters &amp; Heroes</h2></div>
-  <div class="tabs" role="tablist" aria-label="Monsters and Heroes">${tabs.map((t) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="tp-${t.id}" aria-selected="${t.id === on}" tabindex="${t.id === on ? 0 : -1}"><span aria-hidden="true">${t.icon}</span>${t.label}</button>`).join("")}</div>
+  show(`<div class="cardhead"><h2>Numbernomicon</h2></div>
+  <div class="tabs" role="tablist" aria-label="Numbernomicon: monsters, heroes and the map">${tabs.map((t) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="tp-${t.id}" aria-selected="${t.id === on}" tabindex="${t.id === on ? 0 : -1}"><span aria-hidden="true">${t.icon}</span>${t.label}</button>`).join("")}</div>
   ${panel("monsters", `<h3 class="book-title">Monsters <small>${met} of ${roster().length} met</small></h3>
   <p>The ring shows how much of each monster's math you've learned. Fill it to give the monster a gold outline.</p>
   ${beasts}`)}
@@ -3710,7 +3710,7 @@ function bookPage(tab) {
     c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
   }
 }
-// Monsters & Heroes → 🗺 Map (js/map.js): a cutaway of the earth, just for fun. The surface (the
+// The Numbernomicon → 🗺 Map (js/map.js): a cutaway of the earth, just for fun. The surface (the
 // start scene's door, your team and Trollar's stall), then each stratum as a place you go down
 // through, level by level (js/map.js), over a far layer of blurred rock moving slower. A tap on a
 // level, a floor, the Legend's door or a stratum's name shows a small bubble. A minimap down the
@@ -3948,7 +3948,7 @@ function wornHTML(d) {
   const o = outfit(dressOf(d)), on = SPOTS.map((s) => o[s]).filter(Boolean);
   return on.length ? `<div class="hero-worn">${on.map((p) => `<button type="button" data-big="piece" data-d="${d}" data-id="${p.id}" aria-label="${esc(p.name)}: see big">${pieceSvg(p.id)}</button>`).join("")}</div>` : "";
 }
-// A hero, or their stuff, big (Monsters & Heroes → Heroes): over the book, like a monster's looks
+// A hero, or their stuff, big (the Numbernomicon → Heroes): over the book, like a monster's looks
 // (lookView). what: { kind: "hero" | "cursed" | "piece" | "plush", d, id }. The hero in their
 // outfit and chalk color with their name said, and their stuff under them (each opens big in its
 // place); a cursed hero cursed, with how to free them; a piece with its name said; the favorite

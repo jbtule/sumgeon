@@ -1,7 +1,7 @@
 // The plushies: soft toys of the game's monsters, collected like clothing (DESIGN.md §6.3). Ten in
 // all (PLUSHIES), each one hero's favorite (FAVORITE): a hero standing on the start scene whose
 // favorite the player owns has it at their feet (app.js drawScene, descent.js surfaceHTML), and
-// Monsters & Heroes shows it on the hero's card. They come from chests, rarely, and Trollar's shop
+// The Numbernomicon shows it on the hero's card. They come from chests, rarely, and Trollar's shop
 // (loot.js contents, shop.js restock); everyone owns Pluffy, the first, from the start.
 //
 // Pluffy, the plus plushie, came first: a soft stuffed + (not Plusquito, the + monster), so every
