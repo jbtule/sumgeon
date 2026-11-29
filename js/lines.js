@@ -99,6 +99,14 @@ export var PHRASE = {
   chargedMiss: "Lightning! You lost two hearts.",
   // Quarterjack's fourth down (every 4th problem on its floor): a right answer is a touchdown.
   fourthDown: "Fourth down!",
+  // Timesaur's armored problem (every 3rd on its floor): a right answer hits for half.
+  armored: "Armored problem!",
+  // A countdown at half HP (traits.js atHalf, COUNTDOWN): the Megapede curls up, a second wind
+  // armors up, for the next three right hits; and as it ends.
+  curled: "It curled up! The next three hits do half damage.",
+  armorUp: "Second wind! Armor up for three hits!",
+  uncurled: "It uncurled!",
+  armorOff: "The armor is off!",
   // The Super Charge (charge.js): a problem whose answers run far bigger than the floor's finds
   // the monster braced; the first Super Charge ever, why (chargeLine says each one).
   braced: "The monster braces!",
@@ -203,7 +211,7 @@ export function heroHelps(h) { return sayAs("Answers with " + aDigit(h.d) + " br
 // meet it. Cursed digits (Lucky Number) say their digit: "Answers with a four hit double!"
 export var TRAIT_LINE = {
   "Charge": "Watch out for lightning! A miss costs two hearts.",
-  "Armor": "Armor! Answers under ten do half damage.",
+  "Armor": "Armor! Every third problem, hits do half damage.",
   "Split": "Halfway down, this monster splits in two!",
   "Mystery": "Find the missing number!",
   "Toll": "Count the coins to pay the toll!",
@@ -213,8 +221,8 @@ export var TRAIT_LINE = {
   "Flip": "Watch out! Judo Judy flips your problem. Same answer!",
   "Stripes": "Lots of fives and tens!",
   "Ten Smash": "A ten or more in the problem smashes for double!",
-  "Second wind": "Halfway down, this boss puts on armor!",
-  "Hundred Legs": "A hundred legs! Big hits do double damage!",
+  "Second wind": "Halfway down, it armors up for three hits!",
+  "Hundred Legs": "A hundred legs! A hundred or more in the problem hits double!",
   "Flash": "Count the dots on the dice!",
   "Doubles": "Doubles! Look for two of the same.",
   "Three horns": "Three numbers! Find two that make ten.",
@@ -228,13 +236,13 @@ export var TRAIT_LINE = {
   "Fourth Down": "Every fourth problem, a right answer scores a touchdown!",
   "On the Dot": "Answers that end in zero hit double!",
   "Leftovers": "Leftovers! The remainder hits too.",
-  "Heavy Metal": "Heavy metal! Big hits do double damage!"
+  "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!"
 };
 // A mega boss's second trait (traits.js mega), said after its name the first times you meet it.
 export var TRAIT2_LINE = {
-  "Make-Ten Golem": "Halfway down, this boss puts on armor!",
+  "Make-Ten Golem": "Halfway down, it armors up for three hits!",
   "Judo Judy": "Big throws! Every fourth problem, a miss costs two hearts.",
-  "The Centipede": "Halfway down, it curls up! Small hits do half damage.",
+  "The Centipede": "Halfway down, it curls up for three hits!",
   "Sigma Rex": "Watch out! It flips your times facts. Same answer!",
   "The Denominator": "Overload! Every fourth problem, a miss costs two hearts."
 };
@@ -260,8 +268,7 @@ export var BARK = {
   touchdown: "Touchdown!",
   half: "Half damage!",
   split: "Split in two!",
-  second: "Second wind!",
-  curl: "Curled up!"
+  second: "Second wind!"
 };
 export function wingCleared(w) { return "You cleared " + w.name + "!"; }
 // A monster arriving as its step of the path opens (DESIGN.md §4.3), said on the floor-cleared or

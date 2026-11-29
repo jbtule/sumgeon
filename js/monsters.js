@@ -661,7 +661,7 @@ const golemArt = bossArt('Make-Ten Golem'), rexArt = bossArt('Sigma Rex'), centi
 export const BOSS_FORMS = {
   'Make-Ten Golem': {
     mega: { n: 'Mega-Ten Golem', c: '#a9b6ba',
-      trait2: { icon: '👑', name: 'Second wind', text: 'Armors up at half HP' },
+      trait2: { icon: '👑', name: 'Second wind', text: 'At half HP, armor for 3 hits' },
       quip: 'crumbles into a hundred tidy pebbles.',
       d: (c) => megaGolem(c, 3), power: (c, k) => megaGolem(c, k) },
     legend: { n: 'Golden Golem', quip: 'shines, bows, and crumbles into gold dust.',
@@ -679,7 +679,7 @@ export const BOSS_FORMS = {
   },
   'The Centipede': {
     mega: { n: 'The Megapede', c: '#ff5a3a',
-      trait2: { icon: '🐛', name: 'Curl Up', text: 'Curls into a ring at half HP: hits under 20 do half damage' },
+      trait2: { icon: '🐛', name: 'Curl Up', text: 'Curls up at half HP: the next 3 hits do half damage' },
       quip: 'drops its crystals and scuttles off.',
       d: (c) => megapede(c, 3), power: (c, k) => megapede(c, k) },
     legend: { n: 'Golden Centipede', quip: 'waves a hundred golden legs goodbye.',

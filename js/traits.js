@@ -7,7 +7,7 @@ const kind = (m) => m.base || m.n;
 
 export const TRAITS = {
   "Minustaur": { icon: "⚡", name: "Charge", text: "Every 4th problem is charged: a miss costs 2 hearts" },
-  "Timesaur": { icon: "🛡️", name: "Armor", text: "Hits under 10 do half damage" },
+  "Timesaur": { icon: "🛡️", name: "Armor", text: "Every 3rd problem is armored: half damage" },
   "Divvy": { icon: "✂️", name: "Split", text: "Splits in two at half HP" },
   "Quizard": { icon: "❓", name: "Mystery", text: "Hides a number: find the one that's missing" },
   "Trollar": { icon: "🪙", name: "Toll", text: "Pays in coins and bills: count up" },
@@ -17,9 +17,9 @@ export const TRAITS = {
   "Judo Judy": { icon: "🥋", name: "Flip", text: "Flips your sums: same answer" },
   "Starbot": { icon: "⭐", name: "Stripes", text: "Loves the ×5 and ×10 tables" },
   "Make-Ten Golem": { icon: "🔟", name: "Ten Smash", text: "A 10 or more in the problem: double" },
-  "Sigma Rex": { icon: "👑", name: "Second wind", text: "Armors up at half HP" },
+  "Sigma Rex": { icon: "👑", name: "Second wind", text: "At half HP, armor for 3 hits" },
   // A stand-in until the Crystal Mines' boss is drawn (DESIGN.md §4.1, build step 3).
-  "The Centipede": { icon: "💯", name: "Hundred Legs", text: "Big hits do double damage" },
+  "The Centipede": { icon: "💯", name: "Hundred Legs", text: "100 or more in the problem: double" },
   // The grade strata's new monsters (DESIGN.md §4.1, M5 step 3).
   // Each fits on one line with its icon and name under the monster on an iPhone (about 36 letters).
   "Pipsqueak": { icon: "🎲", name: "Flash", text: "Dots that flash, dice that add" },
@@ -41,7 +41,7 @@ export const TRAITS = {
   "Quarterjack": { icon: "🏈", name: "Fourth Down", text: "4th down: a touchdown hits double" },
   "Dotty": { icon: "🔍", name: "On the Dot", text: "Answers ending in 0 hit double" },
   "Boomainder": { icon: "👻", name: "Leftovers", text: "The remainder hits too" },
-  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "Big hits do double damage" }
+  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "1,000 or more in the problem: double" }
   // Polly-Gon (shapes) has none: it only squawks the shape it wants (app.js pollySquawk).
 };
 
@@ -112,12 +112,12 @@ export function traitOf(m) {
   return TRAITS[kind(m)] || null;
 }
 // A mega boss (DESIGN.md §4.3, §14.2), whose second trait (m.trait2) is on: each one's rule below.
-//   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does, against the Cellar's
-//     smallest hits (under GOLEM_ARMOR, 5: under 10, every Cellar answer but one in six was halved).
+//   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does: the next COUNTDOWN
+//     right hits do half damage (atHalf, its countdown).
 //   Mega Judy, ⚡ Black Belt: every 4th problem is a big throw, a miss costs 2 hearts (as
 //     Minustaur's charge).
-//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits under 20 do half damage
-//   (big hits still do Hundred Legs' double).
+//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring: the next COUNTDOWN right hits do half
+//   damage, then it uncurls.
 //   Mega Sigma Rex, 🥋 Flip: flips times facts (3 × 8 is thrown to show 8 × 3), as Judo Judy flips
 //     sums.
 // The Legend (DESIGN.md §14.2) fights with the same second trait.
@@ -155,6 +155,10 @@ export function dieSvg(n) {
 // the floor, a miss costing 2 hearts. n counts from 0.
 // The Megaminator's ⚡ Overload is the same rule.
 export function charged(m, n) { return (kind(m) === "Minustaur" || ((kind(m) === "Judo Judy" || kind(m) === "The Denominator") && mega(m))) && n % 4 === 3; }
+// Whether this problem is armored (Timesaur, 🛡️ Armor): every 3rd on the floor, shown 🛡️ by the
+// problem before it's answered; a right answer on it hits for half (hitBy, p.armored). n counts
+// from 0. Until 2026-11-29 every hit under 10 was halved, which a kid can't see coming or choose.
+export function armoredAt(m, n) { return kind(m) === "Timesaur" && n % 3 === 2; }
 // Whether this problem is a fourth down (Quarterjack, 🏈 Fourth Down): every 4th on the floor,
 // counted as a charge is. A right answer on it is a touchdown and hits double (hitBy, p.down).
 export function fourthDown(m, n) { return kind(m) === "Quarterjack" && n % 4 === 3; }
@@ -180,54 +184,60 @@ export function regroupCount(p) {
 // The numbers a problem shows (thousands commas, fractions and decimals left out): "7 + □ = 10"
 // shows 7 and 10.
 const shown = (p) => (String((p && p.q) || "").replace(/(\d),(?=\d{3})/g, "$1").replace(/\d+\/\d+|\d*\.\d+/g, " ").match(/\d+/g) || []).map(Number);
-// Ten Smash (the Make-Ten Golem): a hit of 10 or more, or a 10 or more in the problem (7 + □ = 10,
-// 10 − 3, 14 − 4). Answers of 10 or more alone almost never came in the Cellar's first chapter
-// (within 5, within 10): it fired on 0–2% of hits until depth 5.
-export const tenIn = (p, size) => size >= 10 || shown(p).some((n) => n >= 10);
-// The Mega-Ten Golem's armor (Second wind): hits under this, at half HP.
-export const GOLEM_ARMOR = 5;
-// Big hits, for Hundred Legs and Heavy Metal: at least the floor's typical hit (scale: app.js
-// G.typical, learn.js floorTypical) and at least 1 (no scale: the old fixed 100 and 1000, for a
-// caller that has none). Fixed numbers never fired on the Centipede's depth-1 floors (two-digit
-// sums) and always from depth 3 (three-digit ones); the Forge's 1000 the same, the other way.
-const big = (size, scale, fixed) => (scale > 0 ? size >= scale : size >= fixed);
+// The bonuses for big numbers go by the numbers the problem shows, which a kid sees before
+// answering, never by the answer's size, which they can't choose (2026-11-29):
+// Ten Smash (the Make-Ten Golem): a 10 or more in the problem (7 + □ = 10, 10 − 3, 14 − 4).
+// Hundred Legs (the Centipede): 100 or more in it. Heavy Metal (the Denominator): 1,000 or more.
+export const tenIn = (p) => shown(p).some((n) => n >= 10);
+export const hundredIn = (p) => shown(p).some((n) => n >= 100);
+export const thousandIn = (p) => shown(p).some((n) => n >= 1000);
+// A countdown (the Megapede's 🐛 Curl Up, a 👑 Second wind's 🛡️ armor), shown by the problem as
+// "🐛 ×3": from half HP the next COUNTDOWN right hits do half damage, whatever their size, then it
+// ends. Until 2026-11-29 they halved hits under a size (10, 20), which a kid can't see or choose.
+export const COUNTDOWN = 3;
+// The countdown after a right hit: one fewer, or null when it's done (the monster uncurls, its
+// armor drops). A miss doesn't count it down.
+export function countDown(cd) { return cd && cd.left > 1 ? Object.assign({}, cd, { left: cd.left - 1 }) : null; }
+// A saved countdown (app.js runSnap, keepGoing), if it's one this monster's half-HP change (half:
+// atHalf) starts; anything else, or none (a run saved before countdowns), is null.
+export function countdownFrom(cd, half) {
+  if (!cd || typeof cd !== "object" || !half || !half.countdown || cd.kind !== half.countdown.kind) return null;
+  return Number.isInteger(cd.left) && cd.left >= 1 && cd.left <= COUNTDOWN ? { kind: cd.kind, left: cd.left } : null;
+}
+// Its badge by the problem: "🐛 ×3", "🛡️ ×2".
+export function countdownBadge(cd) { return cd ? (cd.kind === "curl" ? "🐛" : "🛡️") + " ×" + cd.left : ""; }
 
-// How a hit lands. ans: the answer; typed: what was typed; low: the monster is at half HP or less;
-// p: the problem (Margot-Rythm looks at its numbers).
+// How a hit lands. ans: the answer; typed: what was typed; shielded: a countdown is on (the
+// Megapede curled up, a second wind's armor: COUNTDOWN); p: the problem (Margot-Rythm looks at its
+// numbers, Ten Smash, Hundred Legs and Heavy Metal at the numbers it shows, Timesaur at p.armored).
 // Returns { mult, note } where note says why, for the message under the monster.
 // A boss in any of its forms (powering up, mega) keeps its trait; a mega boss adds its second.
-// size: the hit before the trait (the answer after its Super Charge or brace, charge.js), which the
-// rules about how big a hit is judge (Ten Smash, Hundred Legs, Heavy Metal, Armor, Curl Up), so a
-// charged small answer isn't halved as small; the rules about its digits (On the Dot, Leftovers,
-// Lucky Number) judge the answer itself. Without it, the answer.
-export function hitBy(m, ans, typed, low, p, size = ans, scale) {
+// The rules about its digits (On the Dot, Leftovers, Lucky Number) judge the answer itself.
+export function hitBy(m, ans, typed, shielded, p) {
   const k = kind(m);
-  // The rules against small hits (Armor, Curl Up) judge the bigger of the answer and its hit, so
-  // a braced big answer (÷N, charge.js) isn't made smaller twice, and a charged small one isn't
-  // halved as small.
-  const least = Math.max(ans, size);
   if (m.cursed != null && String(typed).includes(String(m.cursed))) return { mult: 2, note: `Lucky ${m.cursed}! Double damage` };
-  if (k === "Make-Ten Golem" && tenIn(p, size)) return { mult: 2, note: "Ten Smash! Double damage" };
-  // The Megapede curled up (Curl Up, at half HP): its ring of plates blocks small hits, under 20.
-  if (k === "The Centipede" && mega(m) && low && least < 20) return { mult: 0.5, note: "Curled up! Half damage" };
-  if (k === "The Centipede" && big(size, scale, 100)) return { mult: 2, note: "Hundred Legs! Double damage" };
+  // A countdown on: half damage, whatever the hit (the Megapede curled up, a second wind's armor).
+  if (shielded && k === "The Centipede" && mega(m)) return { mult: 0.5, note: "Curled up! Half damage" };
+  if (shielded && (k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m)))) return { mult: 0.5, note: "Armor! Half damage" };
+  if (k === "Make-Ten Golem" && tenIn(p)) return { mult: 2, note: "Ten Smash! Double damage" };
+  if (k === "The Centipede" && hundredIn(p)) return { mult: 2, note: "Hundred Legs! Double damage" };
   // Carry the One: a sum or difference that regroups in exactly one place. Any regrouping fired on
   // 85–96% of the Forge's five-digit sums; once is about a third in the Mines, the Tower and the Forge.
   if (k === "Margot-Rythm" && regroupCount(p) === 1) return { mult: 2, note: "Regrouped! Double damage" };
-  if (k === "The Denominator" && big(size, scale, 1000)) return { mult: 2, note: "Heavy Metal! Double damage" };
+  if (k === "The Denominator" && thousandIn(p)) return { mult: 2, note: "Heavy Metal! Double damage" };
   if (k === "Quarterjack" && p && p.down) return { mult: 2, note: "Touchdown! Double damage", bark: "touchdown" };
   if (k === "Dotty" && ans > 0 && ans % 10 === 0) return { mult: 2, note: "On the Dot! Double damage" };
   // Boomainder: 29 ÷ 4 = 7 R 1 hits for 7 + 1.
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
-  if (k === "Timesaur" && least < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if (low && ((k === "Sigma Rex" && least < 10) || (k === "Make-Ten Golem" && mega(m) && least < GOLEM_ARMOR))) return { mult: 0.5, note: "Armor! Half damage" };
+  if (k === "Timesaur" && p && p.armored) return { mult: 0.5, note: "Armor! Half damage" };
   return { mult: 1, note: "" };
 }
 
-// What happens the first time a monster drops to half HP: a note, and whether its art splits.
+// What happens the first time a monster drops to half HP: a note, whether its art splits or
+// curls, and a countdown to start ({ kind, left }: COUNTDOWN right hits at half damage).
 export function atHalf(m) {
   if (kind(m) === "Divvy") return { note: m.n + " splits in two!", split: true };
-  if (kind(m) === "Sigma Rex" || (kind(m) === "Make-Ten Golem" && mega(m))) return { note: m.n + " gets a second wind! Armor up.", split: false };
-  if (kind(m) === "The Centipede" && mega(m)) return { note: m.n + " curls up! Hits under 20 do half damage.", split: false, curl: true };
+  if (kind(m) === "Sigma Rex" || (kind(m) === "Make-Ten Golem" && mega(m))) return { note: m.n + " gets a second wind! Armor up for three hits.", split: false, countdown: { kind: "armor", left: COUNTDOWN } };
+  if (kind(m) === "The Centipede" && mega(m)) return { note: m.n + " curls up! The next three hits do half damage.", split: false, curl: true, countdown: { kind: "curl", left: COUNTDOWN } };
   return null;
 }

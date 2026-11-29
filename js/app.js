@@ -29,7 +29,7 @@ import { coinsSvg, pileOf, coinOf } from "./coins.js";
 import { stackOf, markable, toggleCarry, regroup, regroupMove, regroupView } from "./twodigit.js";
 import { read as readSigil, judge as judgeSigil, offEdge } from "./sigil.js";
 import { HANDWRITING } from "./handwriting.js";
-import { traitOf, charged, fourthDown, prefers, hitBy, atHalf, asks, flipOf, flashOf, dieSvg, mega } from "./traits.js";
+import { traitOf, charged, fourthDown, armoredAt, prefers, hitBy, atHalf, countDown, countdownBadge, countdownFrom, asks, flipOf, flashOf, dieSvg, mega } from "./traits.js";
 import { roster, mastery, meet, beat, renamed, RENAMED } from "./bestiary.js";
 import { HEROES, CHALK, heroSvg, freePick, pickHero, curseCaptain, crackCurse, CURSE_HITS, resetTeam } from "./heroes.js";
 import * as sfx from "./sfx.js";
@@ -1020,7 +1020,7 @@ function loadMonster(i, quiet) {
   // there's room (styles.css hides it on phones); a tap on the badge says both (traitTap).
   if (t) { badge.innerHTML = t2 ? `<span class="ti">${t.icon}${t2.icon}</span><span class="tn"> ${esc(t2.name)}</span>` : `${t.icon} ${esc(t.name)}`; badge.title = t2 ? `${t.text}. ${t2.text}` : t.text; }
   badge.classList.toggle("two", !!t2);
-  G.onFloor = 0; G.halved = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {};
+  G.onFloor = 0; G.halved = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {}; G.cd = null; cdUI();
   if (!quiet) setMsg(m.form === "legend" ? `🌟 A legend awaits! Every kind of problem: ${t.icon} ${t.name} and ${t2.icon} ${t2.name}.` : t2 ? `👑 Mega boss! ${t2.icon} ${t2.name}: ${t2.text}` : m.form === "power" ? `${m.n} is getting stronger!` : t ? `${t.icon} ${t.name}: ${t.text}` : "Your answer is your attack.");
   $("mon").classList.toggle("mega", !!t2 && m.form !== "legend");
   $("mon").classList.toggle("legend", m.form === "legend");
@@ -1127,6 +1127,9 @@ function newProblem() {
   // Fourth down (Quarterjack): every 4th problem on the floor, counted as a charge is; a right
   // answer on it is a touchdown (traits.js hitBy, from the problem's down).
   const down = fourthDown(m, G.onFloor);
+  // Armor (Timesaur): every 3rd problem on the floor, shown 🛡️ before it's answered; a right
+  // answer on it hits for half (traits.js armoredAt, hitBy).
+  const armor = armoredAt(m, G.onFloor);
   // Charge (Minustaur): every 4th problem on the floor, a miss costs 2 hearts.
   G.charged = charged(m, G.onFloor++);
   $("charge").hidden = !G.charged;
@@ -1162,6 +1165,8 @@ function newProblem() {
   // stackShare), always on Margot-Rythm's floor. The same fact and record, only laid out differently.
   G.cur = stackOf(G.cur, STACK_ALWAYS || (m.base || m.n) === "Margot-Rythm");
   if (down) { G.cur.down = true; say("p", PHRASE.fourthDown, false, () => G.cur && G.cur.down && !G.busy); }
+  if (armor) { G.cur.armored = true; say("p", PHRASE.armored, false, () => G.cur && G.cur.armored && !G.busy); }
+  $("armor").hidden = !armor;
   $("down").hidden = !down;
   // The Super Charge: a problem whose level answers far below the floor's typical hit is charged
   // (×N), one whose level, or the biggest number it shows, is 3 times above it finds the monster
@@ -1375,6 +1380,13 @@ function examDone() {
     setTimeout(cleared, 1100);
   } else end(false);
 }
+// The countdown's badge by the problem (traits.js countdownBadge): "🐛 ×3", "🛡️ ×2".
+function cdUI() {
+  const el = $("cd");
+  if (!el) return;
+  el.hidden = !G.cd; el.textContent = countdownBadge(G.cd);
+  el.title = !G.cd ? "" : G.cd.kind === "curl" ? `Curled up: ${G.cd.left} more hits do half damage` : `Armor: ${G.cd.left} more hits do half damage`;
+}
 function momentBoost(mo) {
   if (!mo) return 0;
   return [mo.hero, mo.partner].filter((d) => d != null).length;
@@ -1562,9 +1574,11 @@ function submit() {
     // A comparison hits with the bigger number (Chompers eats it), so its digits are what fly; a
     // drawn shape, with what it hits for.
     const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
-    // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js). Big hits
-    // (Hundred Legs, Heavy Metal) are judged against the floor's typical hit.
-    const trait = hitBy(m, G.cur.ans, typed, G.halved, G.cur, chargedHit(G.cur.ans, G.cur.charge), G.typical);
+    // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js). A countdown
+    // on (the Megapede curled up, a second wind's armor: G.cd) halves this hit and counts down.
+    const shielded = !!G.cd, trait = hitBy(m, G.cur.ans, typed, shielded, G.cur);
+    const cdWas = G.cd;
+    if (shielded) { G.cd = countDown(G.cd); }
     // A spell drawn backwards fizzles at half damage.
     // The Times Two Totem (an item, loot.js): the next right answer hits double, once.
     const totem = totemMult(G.fx);
@@ -1645,20 +1659,30 @@ function submit() {
       const hitWord = bonus.power ? `${HEROES[team.captain].n} power hit` : crit ? "Critical hit" : G.cur.charge && G.cur.charge.up ? "Super charge! Hit" : "Hit";
       setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : held ? `${hitWord} for ${dmg}! ${m.n} hangs on!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `Critical hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
       hpUI(); streakUI();
-      // Half HP: Divvy splits in two, Sigma Rex armors up (traits.js).
+      // A countdown that just ended: the Megapede uncurls, the armor drops.
+      cdUI();
+      if (cdWas && !G.cd && G.hp > 0) {
+        const curl = cdWas.kind === "curl";
+        if (curl) $("mon").classList.remove("curled");
+        setMsg(`${curl ? PHRASE.uncurled : PHRASE.armorOff} Hit for ${dmg}!`, "good");
+        if (curl) say("p", PHRASE.uncurled); else say("p", PHRASE.armorOff);
+      }
+      // Half HP: Divvy splits in two, Sigma Rex armors up, the Megapede curls up (traits.js): a
+      // countdown of COUNTDOWN right hits at half damage, shown by the problem.
       const half = !G.halved && G.hp > 0 && G.hp <= G.max / 2 ? atHalf(m) : null;
       if (!G.halved && G.hp <= G.max / 2) G.halved = true;
       if (half) {
         setMsg(half.note, "good");
         if (half.split) { $("mon").innerHTML = `<div class="split">${monsterArt(m)}${monsterArt(m)}</div>`; }
         if (half.curl) $("mon").classList.add("curled"); // the Megapede curls into a ring (🐛 Curl Up)
+        if (half.countdown) { G.cd = half.countdown; cdUI(); if (half.curl) say("p", PHRASE.curled); else say("p", PHRASE.armorUp); }
       }
       // One short bark for what this hit did, at most: the half-HP change, the trait, or a power
       // hit, each once a floor. None when something else was just said (a new level, skipping
       // ahead, a backwards spell, or "Critical hits!", unless it's the half-HP change, which only
       // happens once).
       // A touchdown (Quarterjack's fourth down) is cheered every time: its fourth down was called.
-      const bark = half ? (half.split ? "split" : half.curl ? "curl" : "second") : trait.bark || (trait.mult > 1 ? "double" : trait.mult < 1 ? "half" : bonus.power ? "power" : null);
+      const bark = half ? (half.split ? "split" : null) : trait.bark || (trait.mult > 1 ? "double" : trait.mult < 1 ? "half" : bonus.power ? "power" : null);
       if (bark && !level && (half || !critsNow) && !G.cur.reversed && !G.cur.howTo && (!G.barked[bark] || bark === "touchdown")) { G.barked[bark] = true; say("p", BARK[bark]); }
       if (G.hp <= 0) { setTimeout(() => { $("mon").className = "mon dead" + ($("mon").classList.contains("face-l") ? " face-l" : ""); }, 300); setTimeout(cleared, 1100); }
       else setTimeout(newProblem, level ? 1200 : 450);
@@ -2707,7 +2731,7 @@ function runSnap(stage, o = {}) {
     floors: G.floors.map(floorRef), floor: G.floor, hp: o.hp != null ? o.hp : G.hp, max: G.max, hearts: G.hearts,
     streak: G.streak, solved: G.solved, tries: G.tries, runStars: G.runStars || 0, retry: G.retry, recent: G.recent, recentAns: G.recentAns || [],
     fx: G.fx || {}, exam: G.exam || null, examBand: G.examBand || null, onFloor: G.onFloor || 0, halved: !!G.halved, floorLost: G.floorLost || 0,
-    floorStreak: G.floorStreak || 0, floorSlow: !!G.floorSlow, barked: G.barked || {}, charged: !!G.charged, mr: MR, waitFrom: G.waitFrom || null,
+    floorStreak: G.floorStreak || 0, floorSlow: !!G.floorSlow, barked: G.barked || {}, charged: !!G.charged, cd: G.cd || null, mr: MR, waitFrom: G.waitFrom || null,
     cur: working ? G.cur : null, hinted: working ? !!G.hinted : false,
     elapsed: working ? Math.max(0, Math.round((G.paused ? G.paused.at : performance.now()) - G.t0)) : 0 };
   return JSON.parse(JSON.stringify(s));
@@ -2810,13 +2834,15 @@ function keepGoing(R) {
     barked: s.barked && typeof s.barked === "object" ? s.barked : {}, exam: s.exam || null, examBand: s.examBand || null });
   const m = G.floors[G.floor], half = G.halved && G.hp > 0 ? atHalf(m) : null;
   if (half && half.split) $("mon").innerHTML = `<div class="split">${monsterArt(m)}${monsterArt(m)}</div>`;
-  if (half && half.curl) $("mon").classList.add("curled");
+  // A countdown that was on (saved before 2026-11-29: none, so nothing to restore).
+  G.cd = countdownFrom(s.cd, half); cdUI();
+  if (G.cd && G.cd.kind === "curl") $("mon").classList.add("curled");
   hpUI(); heartsUI(); streakUI(); slotsUI();
   say("m", monsterName(m));
   if (s.stage === "beaten" || s.stage === "chested") { const chested = s.stage === "chested"; G.busy = true; $("mon").className = "mon dead"; setTimeout(() => { if (G.running) cleared(chested); }, 600); return; }
   setMsg("Welcome back! Keep fighting.", "good");
   if (s.stage === "next") { newProblem(); return; }
-  G.cur = s.cur; G.charged = s.charged; $("charge").hidden = !G.charged; $("down").hidden = !s.cur.down;
+  G.cur = s.cur; G.charged = s.charged; $("charge").hidden = !G.charged; $("down").hidden = !s.cur.down; $("armor").hidden = !s.cur.armored;
   const sc = s.cur.charge; if (sc && !(sc.up > 0 || sc.down > 0)) delete s.cur.charge; superCharge(false);
   G.spellFails = 0; G.drawFails = 0; G.drawn = null;
   presentProblem(s.cur.key, false, true, s.elapsed);
