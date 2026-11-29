@@ -283,7 +283,10 @@ function dressed(m, wing, depth, floor) {
 
 // Depth: beating a Wing's boss opens its next depth, and "Go deeper" goes there. Each depth is
 // tougher (HP), mixes its floors, and asks more of the newest problems.
-export const depthHP = (d) => 1 + 0.15 * ((d || 1) - 1);
+// +15% a depth to depth 10, then +5% (DEPTH_SLOW): at +15% all the way, a mega boss at depth 20
+// took 13–21 answers.
+export const DEPTH_SLOW = 10;
+export const depthHP = (d) => { const n = (d || 1) - 1; return 1 + 0.15 * Math.min(n, DEPTH_SLOW - 1) + 0.05 * Math.max(0, n - (DEPTH_SLOW - 1)); };
 
 // The boss at each depth builds up to a mega boss every MEGA_EVERY depths (DESIGN.md §4.3, §14.2):
 // the normal boss at depths 1–2 of each five, powering up at 3 and 4 (some of its mega form's

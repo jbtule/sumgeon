@@ -38,11 +38,15 @@ export function friendly(r) {
 export const NO_BRACE = ["cellar", "hall"];
 export const chargeIn = (wingId, c) => (c && c.down && NO_BRACE.includes(wingId) ? null : c);
 // How far apart a problem's scale and the floor's must be for a Super Charge: CHARGE_AT (10) in the
-// Cellar and the Hall, where a ×2 or ×5 would read like a crit, and CHARGE_AT_DEEP (3, as braces)
+// Cellar and the Hall (but an earlier grade's review there, below), where a ×2 or ×5 would read like a crit, and CHARGE_AT_DEEP (3, as braces)
 // below them, so two-digit sums on the Centipede's floor of three-digit work (about 4× smaller)
 // are charged (2026-11-28: they took about 90 hits to win at depth 12).
 export const CHARGE_AT_DEEP = 3;
-export const chargeAtIn = (wingId) => (NO_BRACE.includes(wingId) ? CHARGE_AT : CHARGE_AT_DEEP);
+// review: the problem is an earlier grade's fact (a review step's, learn.js inBand), charged at
+// CHARGE_AT_DEEP in the Hall too: a fluent player deep in the Hall, with its own facts learned, was
+// asked mostly the Cellar's reviews coming due (answers 2 to 10, about a fifth of the floor's
+// typical hit), uncharged at 10×: Minustaur took 13 answers at depth 10, Mega Judy 29 (2026-11-29).
+export const chargeAtIn = (wingId, review) => (NO_BRACE.includes(wingId) && !review ? CHARGE_AT : CHARGE_AT_DEEP);
 export function chargeFor(scale, floorTypical, at = CHARGE_AT, braceAt = BRACE_AT) {
   if (!(scale > 0 && floorTypical > 0)) return null;
   const r = floorTypical / scale;
@@ -86,9 +90,14 @@ export function chargedHit(ans, c) {
   return ans;
 }
 // One hit's damage on a regular monster (not a boss: Boss Guard), at hp of its full max: from full
-// HP it leaves at least 1, unless a Hero Moment or an item is in the hit (helped). A one-shot
-// takes help (the principle, 2026-11-28); a crit, a trait or a charge alone can't.
-export function oneHit(dmg, hp, max, helped) { return !helped && hp >= max && dmg >= hp ? Math.max(0, hp - 1) : dmg; }
+// HP it takes at most ONE_HIT_MAX of it, unless a Hero Moment or an item is in the hit (helped).
+// A one-shot takes help (the principle, 2026-11-28); a crit, a trait or a charge alone can't.
+// Until 2026-11-29 it left exactly 1 HP, which read as "Nine-ja power hit for 36575!" with 1 left.
+export const ONE_HIT_MAX = 0.75;
+export function oneHit(dmg, hp, max, helped) {
+  if (helped || hp < max) return dmg;
+  return Math.min(dmg, Math.max(1, Math.floor(max * ONE_HIT_MAX)));
+}
 // The badge by the problem, and the pop's prefix.
 export function chargeBadge(c) { return !c ? "" : c.up ? "⚡ Super charge ×" + c.up.toLocaleString("en-US") : "🛡️ Braced ÷" + c.down.toLocaleString("en-US"); }
 export function chargePop(c) { return !c ? "" : c.up ? "×" + c.up.toLocaleString("en-US") + "! " : "÷" + c.down.toLocaleString("en-US") + "! "; }

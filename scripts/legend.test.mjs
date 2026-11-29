@@ -63,10 +63,10 @@ for (const w of WINGS) {
 assert.equal(LEGEND_HP, BOSS_HP[3], "as much HP as a mega boss");
 {
   const at = (id) => bossAt(WINGS.find((w) => w.id === id), 1, true);
-  assert.equal(hitBy(at("cellar"), 7, "7", true).mult, 0.5, "Golden Golem armors up at half HP (Second wind)");
+  assert.equal(hitBy(at("cellar"), 4, "4", true).mult, 0.5, "Golden Golem armors up at half HP (Second wind)");
   assert.equal(hitBy(at("cellar"), 12, "12", false).mult, 2, "and smashes tens");
   assert.ok(charged(at("hall"), 3), "Golden Judy's big throws");
-  assert.equal(hitBy(at("mines"), 150, "150", true).mult, 0.5, "Golden Centipede curls up against big hits");
+  assert.equal(hitBy(at("mines"), 15, "15", true).mult, 0.5, "Golden Centipede curls up against small hits");
   assert.equal(flipOf(at("tower"), { op: "×", x: 3, y: 8, ans: 24, q: "3 × 8" }).q, "8 × 3", "Golden Sigma Rex flips times facts");
 }
 
@@ -216,6 +216,7 @@ for (const w of WINGS) {
   assert.ok(/showHelp\(G\.exam \? "none" : helpFor\(recs\[key\]\)\);/.test(app), "no 💡 in the exam");
   assert.ok(/if \(G\.exam && !\(G\.flash && G\.flash\.peeked\)\) G\.exam\.right/.test(app), "a peek at the dots doesn't count");
   assert.ok(/failLegend\(progress, w\.id, G\.depth/.test(app), "lost, it moves down");
+  assert.ok(/scale = G\.rift \? depthScale\(1, 2\) : depthScale\(i, G\.floors\.length\);/.test(app), "its HP doesn't grow with depth (depthHP): the exam's size sets its length");
   assert.ok(/megaHP = hpOf\(m, .*?\) \* LEGEND_HP;\s+G\.max = G\.hp = Math\.round\(Math\.max\(megaHP, Math\.min\(2 \* megaHP, examRound\(path, recs\)\)\)/.test(app), "a mega boss's HP, up to twice that for a round of the exam");
   assert.ok(/if \(!G\.exam\) G\.retry/.test(app), "no fact twice: nothing comes back on the Legend's floor");
   assert.ok(/beatLegend\(progress, w\.id/.test(app) && /new CustomEvent\("legendBeaten"/.test(app), "saved, with the hook for the achievement");

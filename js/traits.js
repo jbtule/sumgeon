@@ -16,16 +16,16 @@ export const TRAITS = {
   "Equal Twins": { icon: "⚖️", name: "Balance", text: "Both sides must match" },
   "Judo Judy": { icon: "🥋", name: "Flip", text: "Flips your sums: same answer" },
   "Starbot": { icon: "⭐", name: "Stripes", text: "Loves the ×5 and ×10 tables" },
-  "Make-Ten Golem": { icon: "🔟", name: "Ten Smash", text: "Answers of 10 or more smash it for double" },
+  "Make-Ten Golem": { icon: "🔟", name: "Ten Smash", text: "A 10 or more in the problem: double" },
   "Sigma Rex": { icon: "👑", name: "Second wind", text: "Armors up at half HP" },
   // A stand-in until the Crystal Mines' boss is drawn (DESIGN.md §4.1, build step 3).
-  "The Centipede": { icon: "💯", name: "Hundred Legs", text: "Answers of 100 or more hit double" },
+  "The Centipede": { icon: "💯", name: "Hundred Legs", text: "Big hits do double damage" },
   // The grade strata's new monsters (DESIGN.md §4.1, M5 step 3).
   // Each fits on one line with its icon and name under the monster on an iPhone (about 36 letters).
   "Pipsqueak": { icon: "🎲", name: "Flash", text: "Dots that flash, dice that add" },
   "Doublet": { icon: "👯", name: "Doubles", text: "Only doubles: 8 + 8, 16 − 8" },
   "Triceraplus": { icon: "🦕", name: "Three horns", text: "Add three: find a ten" },
-  "Margot-Rythm": { icon: "🔁", name: "Carry the One", text: "Regroup: double hit" },
+  "Margot-Rythm": { icon: "🔁", name: "Carry the One", text: "Regroup in one place: double hit" },
   "Squaresquatch": { icon: "🟩", name: "Arrays", text: "Add up the equal rows" },
   "Halfling": { icon: "½", name: "Halves", text: "Fractions on a line, equal, compared" },
   // Batch 1 of the strands (time and patterns): each asks only its own strand.
@@ -41,7 +41,7 @@ export const TRAITS = {
   "Quarterjack": { icon: "🏈", name: "Fourth Down", text: "4th down: a touchdown hits double" },
   "Dotty": { icon: "🔍", name: "On the Dot", text: "Answers ending in 0 hit double" },
   "Boomainder": { icon: "👻", name: "Leftovers", text: "The remainder hits too" },
-  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "Answers of 1000 or more hit double" }
+  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "Big hits do double damage" }
   // Polly-Gon (shapes) has none: it only squawks the shape it wants (app.js pollySquawk).
 };
 
@@ -112,11 +112,12 @@ export function traitOf(m) {
   return TRAITS[kind(m)] || null;
 }
 // A mega boss (DESIGN.md §4.3, §14.2), whose second trait (m.trait2) is on: each one's rule below.
-//   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does (hits under 10 do half).
+//   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does, against the Cellar's
+//     smallest hits (under GOLEM_ARMOR, 5: under 10, every Cellar answer but one in six was halved).
 //   Mega Judy, ⚡ Black Belt: every 4th problem is a big throw, a miss costs 2 hearts (as
 //     Minustaur's charge).
-//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits of 100 or more do half damage
-//   (instead of Hundred Legs' double: big answers stop working so well).
+//   The Megapede, 🐛 Curl Up: at half HP it curls into a ring, and hits under 20 do half damage
+//   (big hits still do Hundred Legs' double).
 //   Mega Sigma Rex, 🥋 Flip: flips times facts (3 × 8 is thrown to show 8 × 3), as Judo Judy flips
 //     sums.
 // The Legend (DESIGN.md §14.2) fights with the same second trait.
@@ -167,12 +168,29 @@ export function prefers(m) {
 // Whether a sum or difference needs regrouping in any place (27 + 15 carries a ten; 52 − 28
 // breaks one; 395 + 10 carries into the hundreds): the digits don't simply add or take away.
 const digitSum = (n) => String(n).split("").reduce((t, d) => t + Number(d), 0);
-export function regroups(p) {
-  if (!p || !Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x < 0 || p.y < 0) return false;
-  if (p.op === "+") return digitSum(p.x) + digitSum(p.y) !== digitSum(p.x + p.y);
-  if (p.op === "-") return p.x >= p.y && digitSum(p.x - p.y) + digitSum(p.y) !== digitSum(p.x);
-  return false;
+export function regroups(p) { return regroupCount(p) > 0; }
+// How many places a sum or difference regroups in (each carry or break takes 9 off the digit sum):
+// 27 + 15 one, 287 + 359 two. 0 when it doesn't, or isn't a sum or difference.
+export function regroupCount(p) {
+  if (!p || !Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x < 0 || p.y < 0) return 0;
+  if (p.op === "+") return (digitSum(p.x) + digitSum(p.y) - digitSum(p.x + p.y)) / 9;
+  if (p.op === "-" && p.x >= p.y) return (digitSum(p.x - p.y) + digitSum(p.y) - digitSum(p.x)) / 9;
+  return 0;
 }
+// The numbers a problem shows (thousands commas, fractions and decimals left out): "7 + □ = 10"
+// shows 7 and 10.
+const shown = (p) => (String((p && p.q) || "").replace(/(\d),(?=\d{3})/g, "$1").replace(/\d+\/\d+|\d*\.\d+/g, " ").match(/\d+/g) || []).map(Number);
+// Ten Smash (the Make-Ten Golem): a hit of 10 or more, or a 10 or more in the problem (7 + □ = 10,
+// 10 − 3, 14 − 4). Answers of 10 or more alone almost never came in the Cellar's first chapter
+// (within 5, within 10): it fired on 0–2% of hits until depth 5.
+export const tenIn = (p, size) => size >= 10 || shown(p).some((n) => n >= 10);
+// The Mega-Ten Golem's armor (Second wind): hits under this, at half HP.
+export const GOLEM_ARMOR = 5;
+// Big hits, for Hundred Legs and Heavy Metal: at least the floor's typical hit (scale: app.js
+// G.typical, learn.js floorTypical) and at least 1 (no scale: the old fixed 100 and 1000, for a
+// caller that has none). Fixed numbers never fired on the Centipede's depth-1 floors (two-digit
+// sums) and always from depth 3 (three-digit ones); the Forge's 1000 the same, the other way.
+const big = (size, scale, fixed) => (scale > 0 ? size >= scale : size >= fixed);
 
 // How a hit lands. ans: the answer; typed: what was typed; low: the monster is at half HP or less;
 // p: the problem (Margot-Rythm looks at its numbers).
@@ -182,22 +200,27 @@ export function regroups(p) {
 // rules about how big a hit is judge (Ten Smash, Hundred Legs, Heavy Metal, Armor, Curl Up), so a
 // charged small answer isn't halved as small; the rules about its digits (On the Dot, Leftovers,
 // Lucky Number) judge the answer itself. Without it, the answer.
-export function hitBy(m, ans, typed, low, p, size = ans) {
+export function hitBy(m, ans, typed, low, p, size = ans, scale) {
   const k = kind(m);
+  // The rules against small hits (Armor, Curl Up) judge the bigger of the answer and its hit, so
+  // a braced big answer (÷N, charge.js) isn't made smaller twice, and a charged small one isn't
+  // halved as small.
+  const least = Math.max(ans, size);
   if (m.cursed != null && String(typed).includes(String(m.cursed))) return { mult: 2, note: `Lucky ${m.cursed}! Double damage` };
-  if (k === "Make-Ten Golem" && size >= 10) return { mult: 2, note: "Ten Smash! Double damage" };
-  // The Megapede curled up (Curl Up, at half HP): its ring of plates blocks big hits, so a hit of 100
-  // or more does half damage instead of Hundred Legs' double (small hits are unchanged).
-  if (k === "The Centipede" && mega(m) && low && size >= 100) return { mult: 0.5, note: "Curled up! Half damage" };
-  if (k === "The Centipede" && size >= 100) return { mult: 2, note: "Hundred Legs! Double damage" };
-  if (k === "Margot-Rythm" && regroups(p)) return { mult: 2, note: "Regrouped! Double damage" };
-  if (k === "The Denominator" && size >= 1000) return { mult: 2, note: "Heavy Metal! Double damage" };
+  if (k === "Make-Ten Golem" && tenIn(p, size)) return { mult: 2, note: "Ten Smash! Double damage" };
+  // The Megapede curled up (Curl Up, at half HP): its ring of plates blocks small hits, under 20.
+  if (k === "The Centipede" && mega(m) && low && least < 20) return { mult: 0.5, note: "Curled up! Half damage" };
+  if (k === "The Centipede" && big(size, scale, 100)) return { mult: 2, note: "Hundred Legs! Double damage" };
+  // Carry the One: a sum or difference that regroups in exactly one place. Any regrouping fired on
+  // 85–96% of the Forge's five-digit sums; once is about a third in the Mines, the Tower and the Forge.
+  if (k === "Margot-Rythm" && regroupCount(p) === 1) return { mult: 2, note: "Regrouped! Double damage" };
+  if (k === "The Denominator" && big(size, scale, 1000)) return { mult: 2, note: "Heavy Metal! Double damage" };
   if (k === "Quarterjack" && p && p.down) return { mult: 2, note: "Touchdown! Double damage", bark: "touchdown" };
   if (k === "Dotty" && ans > 0 && ans % 10 === 0) return { mult: 2, note: "On the Dot! Double damage" };
   // Boomainder: 29 ÷ 4 = 7 R 1 hits for 7 + 1.
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
-  if (k === "Timesaur" && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
-  if ((k === "Sigma Rex" || (k === "Make-Ten Golem" && mega(m))) && low && size < 10) return { mult: 0.5, note: "Armor! Half damage" };
+  if (k === "Timesaur" && least < 10) return { mult: 0.5, note: "Armor! Half damage" };
+  if (low && ((k === "Sigma Rex" && least < 10) || (k === "Make-Ten Golem" && mega(m) && least < GOLEM_ARMOR))) return { mult: 0.5, note: "Armor! Half damage" };
   return { mult: 1, note: "" };
 }
 

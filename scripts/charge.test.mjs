@@ -1,7 +1,7 @@
 // The Super Charge (js/charge.js, learn.js levelTypical and floorTypical): a problem's hit put on
 // the floor's scale, from its level's typical answer, never its own.
 import assert from "node:assert/strict";
-import { FRIENDLY, CHARGE_AT, BRACE_AT, friendly, chargeFor, chargedHit, chargeBadge, chargePop, shownMax, problemScale, oneHit, chargeIn } from "../js/charge.js";
+import { FRIENDLY, CHARGE_AT, BRACE_AT, friendly, chargeFor, chargedHit, chargeBadge, chargePop, shownMax, problemScale, oneHit, ONE_HIT_MAX, chargeIn } from "../js/charge.js";
 import { pool, levelTypical, floorTypical, typicalHit, hpOf, monsterHP, openLevels, factOf, BANDS } from "../js/learn.js";
 import { missingOf } from "../js/missing.js";
 import { stackOf } from "../js/twodigit.js";
@@ -94,13 +94,19 @@ assert.equal(hpOf(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth"), Math.max(1
   for (const key of ["+27118,39351", "-79215,28333"]) assert.ok(chargeFor(problemScale(levelTypical("fourth", key, mg), factOf(key)), t).down >= 5, key + " is braced");
   assert.equal(chargeFor(levelTypical("fourth", "+27118,39351", mg), t), null, "its level alone wasn't");
 }
-// No one-shot without help (oneHit): from full HP a regular monster keeps 1 HP, unless a Hero
-// Moment or an item is in the hit; below full HP, or helped, the hit is what it is.
-assert.equal(oneHit(500, 100, 100, false), 99);
-assert.equal(oneHit(100, 100, 100, false), 99);
-assert.equal(oneHit(99, 100, 100, false), 99);
-assert.equal(oneHit(500, 100, 100, true), 500);
-assert.equal(oneHit(500, 60, 100, false), 500);
+// No one-shot without help (oneHit): from full HP a regular monster loses at most ONE_HIT_MAX (¾)
+// of it, unless a Hero Moment or an item is in the hit; below full HP, or helped, the hit is what
+// it is.
+assert.equal(ONE_HIT_MAX, 0.75);
+assert.equal(oneHit(500, 100, 100, false), 75, "capped at three quarters, not left on 1 HP");
+assert.equal(oneHit(100, 100, 100, false), 75);
+assert.equal(oneHit(80, 100, 100, false), 75);
+assert.equal(oneHit(60, 100, 100, false), 60, "under the cap: unchanged");
+assert.equal(oneHit(36576 * 1.5, 36576, 36576, false), 27432, "Nine-ja's power hit takes ¾");
+assert.equal(oneHit(500, 100, 100, true), 500, "a Hero Moment or an item still one-shots");
+assert.equal(oneHit(500, 60, 100, false), 500, "below full HP the hit is what it is");
+assert.equal(oneHit(9, 8, 8, false), 6);
+assert.equal(oneHit(9, 1, 1, false), 1);
 // Kindergarten: never a Super Charge, and no brace (chargeIn: none in the Cellar or the Hall), with
 // every monster of the Cellar and any one step or all of them open.
 {
@@ -142,4 +148,41 @@ assert.equal(chargeIn("tower", null), null);
   assert.equal(chargeAtIn("mines"), CHARGE_AT_DEEP); assert.equal(chargeAtIn("forge"), CHARGE_AT_DEEP);
   assert.deepEqual(chargeFor(55, 242, chargeAtIn("mines")), { up: 5 }, "a two-digit sum on the Centipede's floor is charged");
   assert.equal(chargeFor(55, 242, chargeAtIn("hall")), null);
+}
+
+// HP from what a fight asks (learn.js fightFacts): an earlier grade's reviews, once seen, count in
+// the Hall's HP as choose mixes them in; and in the Hall they're charged at CHARGE_AT_DEEP
+// (chargeAtIn's review), so the Cellar's 2–10 don't take a dozen answers on a floor of 1st grade's.
+{
+  const { fightFacts, reviewFacts, inBand, monsterHP: hpFor } = await import("../js/learn.js");
+  const { chargeAtIn, CHARGE_AT_DEEP } = await import("../js/charge.js");
+  const minus = MON.find((m) => m.n === "Minustaur"), all = PATHS.hall.map((_, i) => i), lv = openLevels(PATHS.hall, all, "first");
+  const revs = reviewFacts(PATHS.hall, "first"), recs = {};
+  assert.ok(revs.length > 0 && revs.every((f) => !inBand("first", f.key)), "the Hall's reviews are the Cellar's facts");
+  assert.ok(inBand("first", pool("first")[0].key));
+  const opts = { review: lv.review, reviews: revs };
+  assert.equal(fightFacts(minus, "first", recs, lv.levels, opts).length, fightFacts(minus, "first", recs, lv.levels).length, "unseen reviews don't count");
+  for (const f of revs) recs[f.key] = { b: 3, n: 1, c: 1, ms: 2000, t: 0 };
+  assert.ok(fightFacts(minus, "first", recs, lv.levels, opts).length > fightFacts(minus, "first", recs, lv.levels).length, "seen ones do");
+  assert.ok(hpFor(minus, "first", recs, lv.levels, opts) < hpFor(minus, "first", recs, lv.levels), "and their small answers lower the HP");
+  assert.equal(chargeAtIn("hall", true), CHARGE_AT_DEEP, "a review in the Hall is charged at 3×");
+  assert.equal(chargeAtIn("hall", false), CHARGE_AT);
+  assert.equal(chargeAtIn("cellar", false), CHARGE_AT);
+  assert.deepEqual(chargeFor(4, 20, chargeAtIn("hall", true)), { up: 5 });
+}
+// Depth: +15% a depth to depth 10, then +5% (wings.js depthHP).
+{
+  const { depthHP } = await import("../js/wings.js");
+  assert.equal(depthHP(1), 1);
+  assert.ok(Math.abs(depthHP(10) - 2.35) < 1e-9);
+  assert.ok(Math.abs(depthHP(11) - 2.4) < 1e-9);
+  assert.ok(Math.abs(depthHP(20) - 2.85) < 1e-9);
+}
+console.log("charge: reviews in HP, the Hall's review charge, depth");
+// The message after a capped hit says what it did, and that the monster hangs on (app.js submit).
+{
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/held \? `\$\{hitWord\} for \$\{dmg\}! \$\{m\.n\} hangs on!`/.test(app), "a held hit's message");
+  assert.ok(/if \(!m\.boss\) dmg = oneHit\(dmg, G\.hp, G\.max, !!mo \|\| totem > 1\);/.test(app), "a Hero Moment or an item still one-shots");
 }

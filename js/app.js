@@ -4,7 +4,7 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
@@ -987,17 +987,21 @@ function loadMonster(i, quiet) {
   // Deeper floors are tougher: about 80% of the usual HP on floor 1, up to 130% for the boss.
   // A boss powering up has a little more HP, a mega boss more (wings.js BOSS_HP).
   const stage = m.boss ? bossStage(G.depth) : 0;
-  G.max = G.hp = Math.round(monsterHP(m, strandOf(m), recs, levelsFor(strandOf(m)).levels) * depthScale(i, G.floors.length) * depthHP(G.depth) * BOSS_HP[stage]);
+  // HP and the floor's typical hit come from what the fight asks, as choose takes it (newProblem):
+  // the open levels, the review levels, and an earlier grade's reviews once seen (learn.js fightFacts).
+  const bk = strandOf(m), lv = levelsFor(bk), asking = { review: lv.review, reviews: bk === wing().band ? reviewFacts(PATHS[wing().id], bk) : null };
+  G.max = G.hp = Math.round(monsterHP(m, bk, recs, lv.levels, asking) * depthScale(i, G.floors.length) * depthHP(G.depth) * BOSS_HP[stage]);
   // The floor's typical hit, what its HP is built on: each problem's Super Charge puts its hit on
   // this scale (charge.js, superCharge).
-  G.typical = floorTypical(m, strandOf(m), recs, levelsFor(strandOf(m)).levels);
+  G.typical = floorTypical(m, bk, recs, lv.levels, asking);
   // The Legend's exam (learn.js examKey, examSize): EXAM_ROUNDS questions of every kind, scored
   // (examDone). Its HP from every fact the exam can ask (those seen), as much as a mega boss's, or
   // up to twice that to last about one answer of every kind (examRound), with a second wind while
-  // questions are left (submit); no fact twice, so nothing missed comes back on its floor.
+  // questions are left (submit); no fact twice, so nothing missed comes back on its floor. Its HP
+  // doesn't grow with depth (depthHP): the exam's size sets how long it lasts.
   G.exam = null; G.examBand = null;
   if (m.form === "legend") {
-    const path = PATHS[wing().id], all = examFacts(path), seenF = all.filter((f) => recs[f.key] && recs[f.key].n), scale = (G.rift ? depthScale(1, 2) : depthScale(i, G.floors.length)) * depthHP(G.depth);
+    const path = PATHS[wing().id], all = examFacts(path), seenF = all.filter((f) => recs[f.key] && recs[f.key].n), scale = G.rift ? depthScale(1, 2) : depthScale(i, G.floors.length);
     const megaHP = hpOf(m, seenF.length ? seenF : all, wing().band) * LEGEND_HP;
     G.max = G.hp = Math.round(Math.max(megaHP, Math.min(2 * megaHP, examRound(path, recs))) * scale);
     G.typical = typicalHit(m, seenF.length ? seenF : all, wing().band);
@@ -1162,7 +1166,7 @@ function newProblem() {
   // The Super Charge: a problem whose level answers far below the floor's typical hit is charged
   // (×N), one whose level, or the biggest number it shows, is 3 times above it finds the monster
   // braced (÷N); never from its own answer (charge.js problemScale, shownMax).
-  const c = chargeIn(wing().id, chargeFor(problemScale(levelTypical(bk, G.cur.key || key, m), G.cur), G.typical, chargeAtIn(wing().id)));
+  const c = chargeIn(wing().id, chargeFor(problemScale(levelTypical(bk, G.cur.key || key, m), G.cur), G.typical, chargeAtIn(wing().id, !inBand(bk, G.cur.key || key))));
   if (c) G.cur.charge = c;
   superCharge(true);
   G.recent = [key].concat(G.recent).slice(0, RECENT);
@@ -1558,8 +1562,9 @@ function submit() {
     // A comparison hits with the bigger number (Chompers eats it), so its digits are what fly; a
     // drawn shape, with what it hits for.
     const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
-    // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js).
-    const trait = hitBy(m, G.cur.ans, typed, G.halved, G.cur, chargedHit(G.cur.ans, G.cur.charge));
+    // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js). Big hits
+    // (Hundred Legs, Heavy Metal) are judged against the floor's typical hit.
+    const trait = hitBy(m, G.cur.ans, typed, G.halved, G.cur, chargedHit(G.cur.ans, G.cur.charge), G.typical);
     // A spell drawn backwards fizzles at half damage.
     // The Times Two Totem (an item, loot.js): the next right answer hits double, once.
     const totem = totemMult(G.fx);
@@ -1591,8 +1596,8 @@ function submit() {
     const mo = momentFor(typed, critsNow, !!m.boss && (G.exam ? examEnd === "pass" : G.hp - dmg <= 0)), boost = momentBoost(mo);
     if (boost) dmg += Math.round(G.max * MOMENT_HP * boost);
     if (dmg > guardCap) { dmg = guardCap; guarded = true; }
-    // No one-shot without help: a regular monster at full HP keeps at least 1 HP after a hit that
-    // has neither a Hero Moment nor an item in it (charge.js oneHit). It hangs on.
+    // No one-shot without help: a regular monster at full HP loses at most ONE_HIT_MAX (¾) of it to
+    // a hit that has neither a Hero Moment nor an item in it (charge.js oneHit). It hangs on.
     const unhelped = dmg;
     if (!m.boss) dmg = oneHit(dmg, G.hp, G.max, !!mo || totem > 1);
     const held = dmg < unhelped;
@@ -1635,7 +1640,10 @@ function submit() {
       pop((banish ? "Insta-banish!\n" : wind ? "Second wind!\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
       restartAnim($("mon"), "hit");
       if (crit && !mo) restartAnim($("arena"), "shake");
-      setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `Critical hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
+      // A hit capped from full HP (held, charge.js oneHit) says what it actually did, and that the
+      // monster hangs on.
+      const hitWord = bonus.power ? `${HEROES[team.captain].n} power hit` : crit ? "Critical hit" : G.cur.charge && G.cur.charge.up ? "Super charge! Hit" : "Hit";
+      setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : held ? `${hitWord} for ${dmg}! ${m.n} hangs on!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `Critical hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
       hpUI(); streakUI();
       // Half HP: Divvy splits in two, Sigma Rex armors up (traits.js).
       const half = !G.halved && G.hp > 0 && G.hp <= G.max / 2 ? atHalf(m) : null;

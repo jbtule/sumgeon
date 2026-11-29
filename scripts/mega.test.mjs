@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { WINGS, bossStage, bossAt, isMega, BOSS_HP, MEGA_EVERY } from "../js/wings.js";
 import { MON, svg, bossForm, BOSS_FORMS } from "../js/monsters.js";
-import { traitOf, hitBy, atHalf, charged, flipOf, mega } from "../js/traits.js";
+import { traitOf, hitBy, atHalf, charged, flipOf, mega, GOLEM_ARMOR } from "../js/traits.js";
 import { contents, moneyFor, ITEMS, CELLAR_BIG, fewest } from "../js/loot.js";
 import { trait2Line, PHRASE } from "../js/lines.js";
 
@@ -32,13 +32,16 @@ assert.equal(bossForm(MON.find((m) => m.n === "Plusquito"), "power", 1), null, "
 
 const at = (id, d) => bossAt(WINGS.find((w) => w.id === id), d);
 const P = (op, x, y) => ({ op, x, y, ans: op === "+" ? x + y : op === "×" ? x * y : x - y });
-// Mega-Ten Golem: Ten Smash still, and 👑 Second wind: at half HP, hits under 10 do half damage.
+// Mega-Ten Golem: Ten Smash still, and 👑 Second wind: at half HP, hits under GOLEM_ARMOR (5) do
+// half damage (under 10 halved nearly every Cellar answer: 14 answers to win against 5).
 {
   const g = at("cellar", 5), plain = at("cellar", 1);
+  assert.equal(GOLEM_ARMOR, 5);
   assert.equal(hitBy(g, 12, "12", false).mult, 2, "Ten Smash");
   assert.equal(hitBy(g, 7, "7", false).mult, 1);
-  assert.equal(hitBy(g, 7, "7", true).mult, 0.5, "armored at half HP");
-  assert.equal(hitBy(plain, 7, "7", true).mult, 1, "the plain Golem never armors up");
+  assert.equal(hitBy(g, 4, "4", true).mult, 0.5, "armored at half HP");
+  assert.equal(hitBy(g, 7, "7", true).mult, 1, "a 7 gets through the armor");
+  assert.equal(hitBy(plain, 4, "4", true).mult, 1, "the plain Golem never armors up");
   assert.ok(atHalf(g) && !atHalf(plain));
 }
 // Mega Judy: Flip still, and ⚡ Black Belt: every 4th problem is a big throw (a miss costs 2 hearts).
@@ -48,18 +51,23 @@ const P = (op, x, y) => ({ op, x, y, ans: op === "+" ? x + y : op === "×" ? x *
   assert.ok(![0, 1, 2, 3].some((n) => charged(plain, n)), "the plain Judy throws no big ones");
   assert.equal(flipOf(j, P("+", 3, 8)).q, "8 + 3");
 }
-// The Megapede: Hundred Legs still, and 🐛 Curl Up: at half HP, hits of 100 or more do half damage
-// (instead of double); small hits are unchanged.
+// The Megapede: Hundred Legs still (big hits, at least the floor's typical hit, do double), and
+// 🐛 Curl Up: at half HP, hits under 20 do half damage, judged on the bigger of the answer and its
+// hit (a charged small answer isn't small), as its line says.
 {
   const c = at("mines", 5), plain = at("mines", 4);
-  assert.equal(hitBy(c, 120, "120", false).mult, 2, "Hundred Legs");
-  assert.equal(hitBy(c, 120, "120", true).mult, 0.5, "curled up: a big hit is halved");
-  assert.equal(hitBy(c, 15, "15", true).mult, 1, "curled up: a small hit is unchanged");
+  assert.equal(hitBy(c, 120, "120", false).mult, 2, "Hundred Legs (no scale: 100 or more)");
+  assert.equal(hitBy(c, 120, "120", true).mult, 2, "curled up: a big hit still hits double");
+  assert.equal(hitBy(c, 15, "15", true).mult, 0.5, "curled up: a small hit is halved");
   assert.equal(hitBy(c, 15, "15", false).mult, 1);
   // A charged answer is judged by its hit (charge.js): 30 charged ×5 is 150.
   assert.equal(hitBy(c, 30, "30", false, null, 150).mult, 2, "a charged answer over 100 hits double");
-  assert.equal(hitBy(c, 30, "30", true, null, 150).mult, 0.5, "and is halved once it's curled up");
-  assert.equal(hitBy(plain, 120, "120", true).mult, 2, "only the Megapede curls up");
+  assert.equal(hitBy(c, 4, "4", true, null, 40).mult, 1, "a charged small answer isn't halved as small");
+  assert.equal(hitBy(c, 150, "150", true, null, 15).mult, 1, "nor a braced big one");
+  // With the floor's typical hit (scale): big is at least that.
+  assert.equal(hitBy(plain, 89, "89", false, null, 89, 80).mult, 2, "a two-digit sum over the floor's typical hit");
+  assert.equal(hitBy(plain, 150, "150", false, null, 150, 300).mult, 1, "a 150 on a floor of 300s isn't big");
+  assert.equal(hitBy(plain, 15, "15", true).mult, 1, "only the Megapede curls up");
   assert.ok(atHalf(c).curl && !atHalf(plain));
 }
 // Mega Sigma Rex: Second wind still, and 🥋 Flip: times facts thrown to show the bigger first.

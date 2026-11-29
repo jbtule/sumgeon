@@ -877,8 +877,22 @@ export function spellKey(bandKey, recs, opts) {
 // (the open levels, with the monster's operation preferred) × its hits. app.js scales it by depth.
 // A few big answers (rounding to 100, 7 × 90) would make every fight long, so each answer counts
 // at most 3 times the middle one. levels: the band's open levels (openLevels; all when not given).
-export function monsterHP(m, bandKey, recs, levels) {
-  return hpOf(m, asked(bandKey, recs, levels, asksOf(m)), bandKey);
+// opts: { review: the band's levels open only as reviews, reviews: an earlier grade's review
+// facts (reviewFacts) }, as choose takes them (fightFacts).
+export function monsterHP(m, bandKey, recs, levels, opts) {
+  return hpOf(m, fightFacts(m, bandKey, recs, levels, opts), bandKey);
+}
+// The facts a fight on this monster asks from (choose's pool): the open levels' (asked, with the
+// review levels' only once seen), and an earlier grade's review facts already seen, which choose
+// mixes in. Until 2026-11-29 HP left those reviews out, though a fluent player deep in the Balance
+// Hall, with its own facts learned, was asked mostly the Cellar's reviews coming due (2 to 10):
+// Minustaur took 13 answers at depth 10, Mega Judy 29 (with charge.js chargeAtIn, now 5 and 14).
+// Weighting the facts by choose's shares (learning, due, new) was tried and swung more: a fluent
+// player's problems are mostly probes (probeKey), which choose doesn't pick.
+export function fightFacts(m, bandKey, recs, levels, opts = {}) {
+  const kinds = asksOf(m), seen = (f) => recs[f.key] && recs[f.key].n;
+  const extra = (opts.reviews || []).filter((f) => seen(f) && kinds(f.op, f.key));
+  return asked(bandKey, recs, levels, kinds, opts.review).concat(extra);
 }
 // The HP from the facts a monster asks (open: [{ key, op, ans }]).
 export function hpOf(m, open, bandKey) {
@@ -898,9 +912,14 @@ export function typicalHit(m, open, bandKey) {
 function hitValue(m, bandKey) {
   return (f) => { if (isDrawKey(f.key)) return drawHit(bandKey); if (!m.blank || !"+-×÷".includes(f.key[0])) return f.ans; const [a, b] = f.key.slice(1).split(",").map(Number); return (a + b) / 2; };
 }
+// Whether a key is one of a band's own facts (not an earlier grade's review, choose's opts.reviews).
+export function inBand(bandKey, key) {
+  if (!keyIndex[bandKey]) keyIndex[bandKey] = new Map(pool(bandKey).map((x) => [x.key, x]));
+  return keyIndex[bandKey].has(key);
+}
 // The floor's typical hit (typicalHit) from the open levels, as monsterHP counts it.
-export function floorTypical(m, bandKey, recs, levels) {
-  return typicalHit(m, asked(bandKey, recs, levels, asksOf(m)), bandKey);
+export function floorTypical(m, bandKey, recs, levels, opts) {
+  return typicalHit(m, fightFacts(m, bandKey, recs, levels, opts), bandKey);
 }
 // A problem's level's typical hit: the median of what its level's facts hit this monster for (a
 // strand's level: that kind's), in the band asking it (or, for a review from another band, the

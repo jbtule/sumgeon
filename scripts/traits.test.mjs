@@ -232,3 +232,37 @@ console.log("✓ new monsters' traits");
   assert.ok(asks(by("Polly-Gon"))("∠", "∠r40") && asks(by("Tick-Tockus"))("u", "u3ft:in") && !asks(by("Timesaur"))("∠", "∠r40"));
   console.log("✓ the Forge's traits");
 }
+
+// HP balance (2026-11-29, the HP review): the size rules read the bigger of the answer and its hit,
+// Ten Smash counts a 10 in the problem, Carry the One a single regroup, Hundred Legs and Heavy
+// Metal big hits for the floor.
+{
+  const { tenIn, regroupCount } = await import("../js/traits.js");
+  const P = (op, x, y, q) => ({ op, x, y, ans: op === "+" ? x + y : x - y, q: q || `${x} ${op === "+" ? "+" : "−"} ${y} =` });
+  // Armor: a braced big answer (36 ÷ 5 = 7.2) isn't halved again; a small one still is.
+  assert.equal(hitBy(mon("Timesaur"), 36, "36", false, null, 7.2).mult, 1, "a braced 36 isn't armored");
+  assert.equal(hitBy(mon("Timesaur"), 8, "8", false, null, 8).mult, 0.5);
+  assert.equal(hitBy(mon("Sigma Rex"), 40, "40", true, null, 8).mult, 1, "Second wind: a braced 40 isn't armored");
+  assert.equal(hitBy(mon("Sigma Rex"), 6, "6", true, null, 6).mult, 0.5);
+  // Ten Smash: a 10 or more in the problem (make 10, 10 and some more), or a hit of 10 or more.
+  const golem = mon("Make-Ten Golem");
+  assert.ok(tenIn({ q: "7 + □ = 10" }, 3) && tenIn({ q: "10 − 3 =" }, 7) && tenIn({ q: "14 − 4 =" }, 10) && tenIn({ q: "5 + 5 =" }, 10));
+  assert.ok(!tenIn({ q: "4 + 3 =" }, 7) && !tenIn(null, 9));
+  assert.equal(hitBy(golem, 3, "3", false, { op: "+", q: "7 + □ = 10", ans: 3 }).mult, 2, "make 10 smashes");
+  assert.equal(hitBy(golem, 7, "7", false, P("-", 10, 3)).mult, 2, "10 − 3 smashes");
+  assert.equal(hitBy(golem, 7, "7", false, P("+", 4, 3)).mult, 1);
+  // Carry the One: one regroup, not two (most of the Forge's five-digit sums regroup in two or more).
+  assert.deepEqual([P("+", 27, 15), P("+", 287, 359), P("-", 403, 158), P("+", 23, 15)].map(regroupCount), [1, 2, 2, 0]);
+  assert.equal(hitBy(mon("Margot-Rythm"), 646, "646", false, P("+", 287, 359)).mult, 1, "two regroups: no double");
+  assert.equal(hitBy(mon("Margot-Rythm"), 61, "61", false, P("+", 46, 15)).mult, 2);
+  // Big hits, judged against the floor's typical hit when there is one (app.js G.typical).
+  const cent = mon("The Centipede"), den = MON.find((m) => m.n === "The Denominator");
+  assert.equal(hitBy(cent, 89, "89", false, null, 89, 80).mult, 2, "a big two-digit hit on a floor of 80s");
+  assert.equal(hitBy(cent, 250, "250", false, null, 250, 400).mult, 1, "a small three-digit hit on a floor of 400s");
+  assert.equal(hitBy(den, 900, "900", false, null, 900, 600).mult, 2);
+  assert.equal(hitBy(den, 4000, "4000", false, null, 4000, 9000).mult, 1);
+}
+// Hits: Divvy 4 (its split adds no HP), Sigma Rex 6 like the other bosses, the Equal Twins 3 (their
+// hidden numbers are small).
+assert.deepEqual(["Divvy", "Sigma Rex", "Equal Twins"].map((n) => mon(n).hits), [4, 6, 3]);
+console.log("✓ traits: sizes, Ten Smash, Carry the One, big hits");

@@ -212,13 +212,13 @@ export var TRAIT_LINE = {
   "Balance": "Make both sides the same!",
   "Flip": "Watch out! Judo Judy flips your problem. Same answer!",
   "Stripes": "Lots of fives and tens!",
-  "Ten Smash": "Ten or more smashes for double!",
+  "Ten Smash": "A ten or more in the problem smashes for double!",
   "Second wind": "Halfway down, this boss puts on armor!",
-  "Hundred Legs": "A hundred or more hits double!",
+  "Hundred Legs": "A hundred legs! Big hits do double damage!",
   "Flash": "Count the dots on the dice!",
   "Doubles": "Doubles! Look for two of the same.",
   "Three horns": "Three numbers! Find two that make ten.",
-  "Carry the One": "If you have to regroup, you hit double!",
+  "Carry the One": "Regroup in just one place, and you hit double!",
   "Arrays": "Count the rows! Every row is the same.",
   "Halves": "Fractions! Find the one that's the same size.",
   "Tick Tock": "What time is it? Read the clock!",
@@ -228,13 +228,13 @@ export var TRAIT_LINE = {
   "Fourth Down": "Every fourth problem, a right answer scores a touchdown!",
   "On the Dot": "Answers that end in zero hit double!",
   "Leftovers": "Leftovers! The remainder hits too.",
-  "Heavy Metal": "A thousand or more hits double!"
+  "Heavy Metal": "Heavy metal! Big hits do double damage!"
 };
 // A mega boss's second trait (traits.js mega), said after its name the first times you meet it.
 export var TRAIT2_LINE = {
   "Make-Ten Golem": "Halfway down, this boss puts on armor!",
   "Judo Judy": "Big throws! Every fourth problem, a miss costs two hearts.",
-  "The Centipede": "Halfway down, it curls up! Big hits do half damage.",
+  "The Centipede": "Halfway down, it curls up! Small hits do half damage.",
   "Sigma Rex": "Watch out! It flips your times facts. Same answer!",
   "The Denominator": "Overload! Every fourth problem, a miss costs two hearts."
 };
