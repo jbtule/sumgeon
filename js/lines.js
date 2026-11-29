@@ -29,7 +29,7 @@ import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
 import { QUIPS, FINALS, CRIT, TEAM_LINES, TEAM_NUMBERS, CAPTAIN_LINES, captainNames } from "./moments.js";
 import { fewest, ITEMS } from "./loot.js";
-import { clothesById, findable } from "./clothes.js";
+import { clothesById, CLOTHES } from "./clothes.js";
 import { PLUSHIES, plushById, heroOfPlush } from "./plushie.js";
 import { allPrices, allTotals, MANY } from "./shop.js";
 import { coinWords } from "./coins.js";
@@ -342,7 +342,8 @@ export function purseLine(c) {
 
 // Clothing (clothes.js, DESIGN.md §6.3): a piece's name, said when it's found in a chest, bought,
 // or tapped in the wardrobe: "A party hat!", "An eye patch!", "Bunny ears!" (no "a" for a pair).
-// Only the findable pieces: the special ones come from achievements (their cards say "You got …"). In the "clothes"
+// Every piece, the special ones too (achievements' badges, crowns and the cape): they're said when
+// tapped in the wardrobe, as their own: "The Counting Cellar Champion badge!". In the "clothes"
 // sprite.
 var PAIRS = { glasses: true, sunglasses: true, starglasses: true, bunnyears: true };
 // How a piece's name is said, where Kokoro says it wrong: "bandana" is ban-DAH-na to it (espeak
@@ -350,6 +351,7 @@ var PAIRS = { glasses: true, sunglasses: true, starglasses: true, bunnyears: tru
 var PIECE_SAY = { bandana: "Bandanna" };
 function pieceWords(id) { var p = clothesById[id], n = PIECE_SAY[id] || p.name; return n[0] + n.slice(1).toLowerCase(); }
 export function clothingName(id) {
+  if (clothesById[id].tier === "special") return "The " + clothesById[id].name + "!";
   var w = pieceWords(id), low = w[0].toLowerCase() + w.slice(1);
   return PAIRS[id] ? w + "!" : (/^[aeiou]/i.test(w) ? "An " : "A ") + low + "!";
 }
@@ -551,7 +553,7 @@ export function spokenLines() {
   // can pay for.
   allTotals().forEach(function (t) { [false, true].forEach(function (d) { add("p", manyLine(t, t.n, t.c, d), "Shop", "shop"); }); });
   for (c = 1; c < MANY; c++) add("p", affordLine(c), "Shop", "shop");
-  findable().forEach(function (p) { add("p", clothingName(p.id), "Clothing", "clothes"); });
+  CLOTHES.forEach(function (p) { add("p", clothingName(p.id), "Clothing", "clothes"); });
   // Plushies: each one's name and whose favorite it is, in the "loot" sprite (found in a chest,
   // tapped in the shop or on the start scene's hero card).
   PLUSHIES.forEach(function (p) { add("p", plushName(p.id), "Plushies", "loot"); add("p", plushFavLine(p.id), "Plushies", "loot"); });
