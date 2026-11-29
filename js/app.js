@@ -2789,11 +2789,11 @@ function menu() {
   const kept = !G.running && hasCaptain() ? keptRun() : null;
   G.askKeep = !!kept;
   const keepNote = kept ? `${esc(WINGS.find((x) => x.id === kept.s.wing).name)} · ${kept.s.depth > 1 ? `Depth ${kept.s.depth} · ` : ""}${kept.floors[kept.s.floor + (kept.s.stage === "floor" ? 1 : 0)].boss ? "Boss floor" : `Floor ${kept.s.floor + (kept.s.stage === "floor" ? 2 : 1)} / ${kept.floors.length}`}${kept.shared ? " · from another device" : ""}` : "";
-  show(`${head.replace('<div class="scene-gap" aria-hidden="true"></div>', '<div class="scene-gap"><button type="button" class="stall-tap" id="stallTap" tabindex="-1" aria-label="Trollar\'s shop" hidden></button></div>')}
+  show(`${head.replace('<div class="scene-gap" aria-hidden="true"></div>', '<div class="scene-gap"><button type="button" class="stall-tap" id="stallTap" tabindex="-1" aria-label="Trollar\'s shop" hidden></button><button type="button" class="stall-tap door-tap" id="doorTap" tabindex="-1" aria-label="Version" hidden></button></div>')}
   ${captainHTML()}
   ${lootRowHTML()}
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
-  <div class="menu-foot"><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p></div>
+  <div class="menu-foot"><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)} · <button type="button" class="link menu-copy" id="menuCopy">© 2026 James Tuley</button></p></div>
   <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
   if (kept) $("keepGoing").onclick = () => keepGoing(kept);
   drawScene();
@@ -2817,6 +2817,10 @@ function menu() {
   if ($("openPurse")) $("openPurse").onclick = () => purseCard(false);
   $("openItems").onclick = () => itemsCard(false);
   $("stallTap").onclick = () => { G.shopping = null; shopCard(); };
+  // The Sumgeon's door: its version, glowing like a totem (versionTotem).
+  if ($("doorTap")) $("doorTap").onclick = versionTotem;
+  // The copyright under the version opens Settings → About (its credits and license).
+  if ($("menuCopy")) $("menuCopy").onclick = () => settings(false, "about");
   if ($("openShop")) $("openShop").onclick = $("stallTap").onclick;
   $("go").onclick = () => {
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
@@ -2942,6 +2946,7 @@ function drawScene() {
   // card's window (the scene-gap) sits over it. Only on the start screen proper (#stallTap is
   // there), never mid-run.
   overScene($("stallTap"), gap, sc.querySelector(".d-stall"));
+  overScene($("doorTap"), gap, sc.querySelector(".d-door"));
   // Each plushie squeaks when tapped (squeezePlush): a tap target over each, the same way. Only on
   // the start screen proper (the stall's target is there too).
   if (gap) gap.querySelectorAll(".plush-tap").forEach((b) => b.remove());
@@ -2954,6 +2959,20 @@ function drawScene() {
     gap.appendChild(b);
     overScene(b, gap, toy, 6);
   });
+}
+// Tapping the Sumgeon's door: the deployed version (BUILD, the short sha) fades in over the scene
+// as a glowing totem, one letter above another, then fades away a few seconds later. A little
+// secret for grown-ups; nothing is said or saved.
+function versionTotem() {
+  const old = document.getElementById("verTotem");
+  if (old) old.remove();
+  const t = document.createElement("div");
+  t.id = "verTotem"; t.className = "ver-totem"; t.setAttribute("role", "status");
+  t.setAttribute("aria-label", "Version " + BUILD);
+  t.innerHTML = [...String(BUILD)].map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
+  document.body.appendChild(t);
+  setTimeout(() => t.classList.add("out"), 3200);
+  setTimeout(() => t.remove(), 4200);
 }
 // A see-through button in the card's window, put over a part of the scene (hidden when too
 // little of it shows through the window to tap). pad: extra px around it, for a small one.
