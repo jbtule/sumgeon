@@ -41,7 +41,7 @@ import { playMoment } from "./slowmo.js";
 import { playDescent, descending, skipDescent, surfaceHTML } from "./descent.js";
 import { mapLayout, pieceSvg as mapPieceSvg, farSvg, mapSprite, minimapOf, earthSvg, earthFarSvg, EARTH_H, PARALLAX, W as MAP_W } from "./map.js";
 import { plushSvg, plushById, favoriteOf, heroOfPlush, PLUSH_HEART } from "./plushie.js";
-import { chestAfter, lockKey, lockOf, contents, moneyFor, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
+import { chestAfter, lockKey, lockOf, contents, moneyFor, legendLoot, fewest, setBills, ITEMS, itemOf, SLOTS, freshItems, countOf, gain, putInSlot, clearSlot, useSlot, eatPie, arm, blockMiss, totemMult, magnetSpent, freshWardrobe, addPiece, wearOf, putOn, ownedFor, unowned, billsOn, addPlush, hasPlush, plushLeft } from "./loot.js";
 import { kPrices, priceOf, MANY, manyOK, howMany, mostFor, sumText, moneyText as moneyAmt, timesOK, payMany, freshShop, restock, forSale, TOKENS, valueOf, empty as emptyCounter, total as counterTotal, left as purseLeft, purseFor, putDown, takeBack, enough, canAfford } from "./shop.js";
 import { CLOTHES, SPOTS, clothesById, pieceSvg, outfit } from "./clothes.js";
 import { LOOT, askLine, itemName, itemWhat, itemUse, moneyLine, purseLine, ALWAYS, runSprites, SHOP, clothingName, priceLine, changeLine, manyLine, affordLine, plushName, plushFavLine } from "./lines.js";
@@ -1364,8 +1364,15 @@ const MOMENT_HP = 0.15;
 // Boss Guard: the most of a boss's full HP one hit can take (submit).
 const BOSS_GUARD = 1 / 3;
 // The Legend's second wind: the share of its HP it gets back when a hit would empty it before
-// every question of its exam has been asked (submit).
+// every question of its exam has been asked (submit). Each says its own line, in turn, so a long
+// exam doesn't say "Second wind!" again and again (a 3rd grader play-testing tired of it).
 const SECOND_WIND = 0.3;
+const LEGEND_WINDS = ["second", "windNotYet", "windShake", "windFast", "windFeet", "windOver", "windRise"];
+function windBark() {
+  const n = G.exam.winds || 0;
+  G.exam.winds = n + 1;
+  return LEGEND_WINDS[n % LEGEND_WINDS.length];
+}
 // The Legend's exam (DESIGN.md §14.2): how many questions (learn.js examSize; worked out for a run
 // saved before it was kept), the share right so far of all of them, and the end, once every
 // question has been asked: a pass beats it, anything less sends you out (end).
@@ -1650,8 +1657,9 @@ function submit() {
       surprise(...hitSurprises({ ans: G.cur.sym || G.cur.draw || G.cur.slots || G.cur.spell ? null : G.cur.ans, typed, dmg, base: Math.round(G.cur.ans * (G.cur.reversed ? 0.5 : 1)) || 0, hpLeft: G.hp, team: [...new Set([team.captain, ...team.rescued])].filter((d) => d != null) }));
       // A charge goes on its own line over the hit ("×100!" over "−400").
       if (guarded) { sfx.clang(); if (once("guarded", 2)) say("p", PHRASE.guarded); }
-      if (wind) { sfx.powerUp(); say("p", BARK.second); }
-      pop((banish ? "Insta-banish!\n" : wind ? "Second wind!\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
+      const wk = wind ? windBark() : null;
+      if (wind) { sfx.powerUp(); say("p", BARK[wk]); }
+      pop((banish ? "Insta-banish!\n" : wind ? BARK[wk] + "\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
       restartAnim($("mon"), "hit");
       if (crit && !mo) restartAnim($("arena"), "shake");
       // A hit capped from full HP (held, charge.js oneHit) says what it actually did, and that the
@@ -2038,9 +2046,11 @@ function openChest(m, done) {
   // Saved before it opens: a run picked up again goes on to the floor's card, so closing the app
   // mid-chest loses that chest rather than opening it twice.
   saveRun("chested");
-  // A mega boss's chest is a big one (DESIGN.md §4.3): more coins, or two items.
-  const C = G.chest = { done, boss: !!m.boss, big: m.form === "mega" || m.form === "legend", tries: 0, key: null };
-  if (C.big) say("p", LOOT.bigChest, true);
+  // A mega boss's chest is a big one (DESIGN.md §4.3): more coins, or two items. The Legend's is a
+  // legendary one (loot.js legendLoot): dollars and one of every item.
+  const C = G.chest = { done, boss: !!m.boss, big: m.form === "mega" || m.form === "legend", legend: m.form === "legend" && !G.rift, tries: 0, key: null };
+  if (C.legend) say("p", LOOT.legendChest, true);
+  else if (C.big) say("p", LOOT.bigChest, true);
   else say("p", LOOT.chest, true);
   if (once("chest", 3)) say("p", LOOT.chestHow);
   nextLock(C);
@@ -2095,8 +2105,8 @@ function chestShow(C, state, msg) {
   // a board over the chest (its own copy of the problem at the top), never over the pad.
   const scr = state === "locked" && scratchable(C.p);
   show(`<div class="chest-card c-${state}">
-    <h2>${state === "locked" && C.big ? "A big treasure chest!" : CHEST_TITLE[state]}</h2>
-    <div class="chest-box${C.big ? " big" : ""}">${chestSvg(art)}${inside}${scr ? '<button class="icon-btn scratch-btn chest-scratch-btn" id="chestScratchBtn" type="button" aria-label="Scratch pad" aria-pressed="false">✏️</button>' : ""}</div>
+    <h2>${state === "locked" && C.legend ? "A legendary treasure chest!" : state === "locked" && C.big ? "A big treasure chest!" : CHEST_TITLE[state]}</h2>
+    <div class="chest-box${C.big ? " big" : ""}${C.legend ? " legend" : ""}">${chestSvg(art)}${inside}${scr ? '<button class="icon-btn scratch-btn chest-scratch-btn" id="chestScratchBtn" type="button" aria-label="Scratch pad" aria-pressed="false">✏️</button>' : ""}</div>
     <p class="chest-msg" id="chestMsg">${msg || (state === "locked" ? (C.tries ? "Try this lock." : "Answer the lock to open it.") : "")}</p>
     ${state === "locked" ? `<div class="pad chest-pad${cmp ? " cmp" : ""}" id="chestPad">${padKeysHTML(cmp ? "cmp" : "num", "Open!")}</div>`
       : `<div class="btns">${state === "open" && C.piece ? '<button class="big alt" id="chestWear">👕 Put it on</button>' : ""}<button class="big" id="chestNext">Next</button></div>`}
@@ -2159,6 +2169,18 @@ function chestSubmit(C) {
 }
 // What's inside (loot.js contents): money, counted aloud, or an item. Saved at once.
 function takeLoot(C) {
+  // The Legend's legendary chest: dollars for the grade and one of every item (two of each before
+  // money), all of it.
+  if (C.legend) {
+    const L = legendLoot(wing().id, moneyOK());
+    L.items.forEach((id) => gain(inv, id)); saveItems();
+    if (L.cents) { wallet += L.cents; saveWallet(); sfx.coins(12); say("p", purseLine(L.cents)); }
+    if (!L.cents) say("p", LOOT.legendItems2); // with money, just the amount is said
+    checkAchievements(); // a whole dollar in the purse (Piggy Bank)
+    const icons = [...new Set(L.items)].map((id) => `<span class="ico" aria-hidden="true">${itemIcon(id)}</span>`).join("");
+    C.lootMsg = L.cents ? `<b class="loot-amt">+${billsOK() ? "$" + (L.cents / 100).toFixed(2) : L.cents + "¢"}</b>And one of every item, in your 🎒 items!` : `<b class="loot-amt">Two of every item!</b>They're in your 🎒 items.`;
+    return `${L.cents ? `<div class="loot-coins legend"><div class="wallet">${walletSvg(L.cents)}</div></div>` : ""}<div class="loot-item two legend">${icons}</div>`;
+  }
   let what = contents(Math.random, wardrobe.owned, moneyOK(), C.big, wardrobe.plush);
   if (CHEST_ALWAYS === "money") what = { kind: "money" };
   if (CHEST_ALWAYS === "item" && what.kind !== "item") what = { kind: "item", item: ITEMS[Math.floor(Math.random() * ITEMS.length)].id };

@@ -12,7 +12,7 @@
 // inline SVG in the house style (a dark outline, a color fill, a white sheen). No DOM: all of it
 // runs in Node for scripts/map.test.mjs.
 import { MON, svg, LOOKS, lookOf } from "./monsters.js";
-import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, riftOf, chapterOf, wingOf, OPEN_AT } from "./wings.js";
+import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, riftOf, nextMega, chapterOf, wingOf, OPEN_AT } from "./wings.js";
 import { chaptersOf } from "./learn.js";
 import { roster } from "./bestiary.js";
 
@@ -36,9 +36,10 @@ export const PARALLAX = 0.4;
 // The far layer is also a screen taller (in units; enough for an iPad's), so it covers its stratum
 // from the moment it scrolls in at the bottom until it leaves at the top.
 export const FAR_EXTRA = 1400;
-// The Legend's door: at least this many depths below the deepest reached, and at most this deep
-// (unless the deepest is already further down).
-export const LEGEND_AHEAD = 5, LEGEND_CAP = 60;
+// The Legend's door, estimated: at most this deep (unless the deepest is already further down).
+export const LEGEND_CAP = 60;
+// In Endless (the Legend beaten), how many unexplored depths show below the deepest, fading to black.
+export const ENDLESS_AHEAD = 5;
 // A run of cleared depths longer than this folds its middle into one piece.
 export const FOLD_LONG = 24;
 const MEGA_DEPTH = 5; // a depth where the mega boss is (wings.js MEGA_EVERY), for its drawing
@@ -57,7 +58,9 @@ export function minimapOf(strata, earth = EARTH_H) {
       const mid = y + P.y + P.h / 2;
       if (P.kind === "level" && P.state === "here") marks.push({ kind: "here", id: S.id, y: mid, current: S.current });
       if ((P.kind === "level" && P.stage === 3) || (P.kind === "fold" && P.megas)) marks.push({ kind: "mega", id: S.id, y: mid });
-      if (P.kind === "legend") marks.push({ kind: "legend", id: S.id, y: y + P.y + 60, state: S.legend.state });
+      // A Legend's door (not one beaten: it's gone), or the Legendary Rift where it was beaten.
+      if (P.kind === "legend" && S.legend.state !== "beaten") marks.push({ kind: "legend", id: S.id, y: y + P.y + 60, state: S.legend.state });
+      if (P.kind === "level" && P.rift) marks.push({ kind: "legend", id: S.id, y: mid, state: "beaten" });
     }
     y += S.h;
   }
@@ -77,8 +80,12 @@ export const gradeOf = (w) => GRADE_OF[w.band] || "";
    (a 3rd grader who knows the tables, at depth 1 of the Tower, would see the door at 6), so until
    TRUST_DEPTH that's blended with a typical pace: the Legend at about LEGEND_TYPICAL, so (1 −
    share) × LEGEND_TYPICAL more depths; the player's own pace counts in fully from TRUST_DEPTH.
-   At least LEGEND_AHEAD below the deepest, at most LEGEND_CAP; a share near 0 (under 2%) counts as
-   2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
+   The Legend only comes at a mega depth (wings.js nextMega: the next one from the deepest once it's
+   ready), so the estimate is rounded up to one: the next mega depth from the deepest at the least,
+   LEGEND_CAP at the most, and it moves in steps of MEGA_EVERY. (Until 2026-11-29 it was at least 5
+   below the deepest, so while the Legend wasn't ready every depth cleared pushed the door one
+   deeper, a door running away; with the Legend a few facts off, it said 24 at depth 19, where the
+   Legend would come at 20.) A share near 0 (under 2%) counts as 2%. (The balance sim doesn't play to the Legend; a stratum's chapters open a mega boss every 5
    depths, 2 to 3 chapters a stratum, and mastering every priority fact takes well past that.) */
 export const LEGEND_TYPICAL = 30, TRUST_DEPTH = 8;
 export function legendEstimate({ deepest, share, state, at }) {
@@ -87,8 +94,9 @@ export function legendEstimate({ deepest, share, state, at }) {
   if (state === "beaten" || state === "open") return { at: d, estimate: false };
   const p = Math.min(1, Math.max(0.02, Number(share) || 0));
   const own = d + (1 - p) * d / p, typical = d + (1 - p) * LEGEND_TYPICAL, trust = Math.min(1, (d - 1) / (TRUST_DEPTH - 1));
-  const est = Math.ceil(trust * own + (1 - trust) * typical - 1e-9);
-  return { at: Math.max(d + LEGEND_AHEAD, Math.min(Math.max(LEGEND_CAP, d + LEGEND_AHEAD), est)), estimate: true };
+  // (Rounded to the nearest depth first: a sliver of a depth still to go is this one.)
+  const est = Math.round(trust * own + (1 - trust) * typical), first = nextMega(d);
+  return { at: Math.max(first, Math.min(Math.max(LEGEND_CAP, first), nextMega(est))), estimate: true };
 }
 
 // The depths a stratum's shaft shows, top to bottom: every depth to the last one, except that a run
@@ -150,7 +158,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
   const legend = Object.assign({ state, share: lshare, boss: bossAt(w, 1, true).n, trial: due ? legendTrial(w, progress, recs) : null }, est);
   // Levels down to the depth above the door (an estimate, or where it waits), or the deepest
   // (beaten, or waiting there).
-  const last = Math.max(deepest, est.at - 1);
+  // Endless (its Legend beaten): no door at the bottom any more, just ENDLESS_AHEAD unexplored
+  // depths below the deepest, fading to black; the Legend stands at its rift.
+  const last = beaten ? deepest + ENDLESS_AHEAD : Math.max(deepest, est.at - 1);
   const chap = `Chapter ${chapter} of ${chapters}`, learned = `${Math.round(share * 100)}% learned`;
   S.label = `${w.name} · ${grade} · ${chap} · ${learned}`;
   S.deepest = deepest; S.legend = legend;
@@ -191,7 +201,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
     : state === "open" ? (legend.trial ? `🌟 ${legend.boss} waits at depth ${legend.at}. Trial: ${legend.trial.done} of ${legend.trial.of} depths.` : `🌟 A legend awaits: ${legend.boss}, at depth ${legend.at}!`)
     : `🌟 The Legend waits far below. Master the ★ steps to reach it.`;
   const lh = LEGEND_H + (w.id === "tower" ? TOWER_TOP_H : 0);
-  pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
+  // Beaten: no door; the Tower still ends in its hanging top (drawn by the same piece, doorless).
+  if (!beaten) pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
+  else if (w.id === "tower") pieces.push({ kind: "legend", h: lh, endless: true, hits: [] });
   scatter(w.id, pieces.filter((x) => x.kind === "level"), monsters);
   pieces.push(...pass);
   S.monsters = monsters;
@@ -529,7 +541,7 @@ function figures(S, lv, art) {
       s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
     }
     // The Legendary Rift takes the mega boss's place: the Legend was beaten here.
-    s += lv.rift ? use("map-rift", x, y + 4, 64) : use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
+    s += lv.rift ? use("map-rift", x, y + 4, 64) + use(`map-legend-${S.id}`, x, y + 2, 50) : use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
   }
   if (lv.state === "here" && S.current && art.captain !== false) {
     const x = tower ? mx(lv, 180 - hw - 22) : mx(lv, 132), y = tower ? 100 : FLOOR_Y + 1;
@@ -777,6 +789,8 @@ function legendSvg(S, P, art) {
     s += `<path d="M${x} ${bot + 50} V${bot + 104}" stroke="${DK}" stroke-width="5"/><path d="M${x} ${bot + 50} V${bot + 104}" stroke="#c9b48a" stroke-width="2.5"/>`;
     s += ink(`<path d="M${x + 2} ${bot + 104} L${x + 44} ${bot + 92} L${x + 2} ${bot + 76}Z"/>`, "#ff5a4e", 1.5) + text(x + 17, bot + 95, "×", 13, "#fff", `transform="rotate(180 ${x + 17} ${bot + 91})"`);
   }
+  // Endless: only the Tower's top, in the dark, no door.
+  if (P.endless) return s + `<rect width="${W}" height="${P.h}" fill="#03060a" opacity="${DARK_MAX}"/>`;
   // The bottom of the stratum is dark: as dark as the last unexplored level (DARK_MAX) around a
   // locked door, or fading into it below a door that's due or beaten, so the pass under it rises
   // from the same dark (no jump in brightness).

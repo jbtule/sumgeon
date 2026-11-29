@@ -268,6 +268,14 @@ export var BARK = {
   touchdown: "Touchdown!",
   half: "Half damage!",
   split: "Split in two!",
+  // The Legend's second winds (app.js LEGEND_WINDS), in turn, so a long exam doesn't say the
+  // same one again and again ("Second wind!" is the first, and Sigma Rex's half-HP bark).
+  windNotYet: "Won't fall yet!",
+  windShake: "Shakes it off!",
+  windFast: "Not so fast!",
+  windFeet: "Back up again!",
+  windOver: "Not over yet!",
+  windRise: "Rises again!",
   second: "Second wind!"
 };
 export function wingCleared(w) { return "You cleared " + w.name + "!"; }
@@ -323,6 +331,10 @@ export var LOOT = {
   chestShut: "Still locked. Maybe next time!",
   // After a mega boss (DESIGN.md §4.3): a big chest, with more coins or two items.
   bigChest: "A big treasure chest!",
+  // After the Legend (loot.js legendLoot): dollars (said as the amount, purseLine) and one of every
+  // item, or two of every item before money.
+  legendChest: "A legendary treasure chest!",
+  legendItems2: "Two of every item!",
   purseEmpty: "Your purse is empty. Open chests to find coins!",
   itemsEmpty: "No items yet. Open chests to find some!",
   itemsHow: "Tap an item to put it in a slot.",

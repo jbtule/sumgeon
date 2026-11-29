@@ -248,3 +248,28 @@ console.log("✓ loot");
 // A lock is one line, so never a + or − with a number of 1000 or more (stacked in a fight).
 assert.ok(!lockable("+2459,3164") && !lockable("-4000,1368") && lockable("+27,15") && lockable("-403,158") && lockable("×20,70"), "big sums stay out of locks");
 for (let i = 0; i < 200; i++) { const k = lockKey("fourth", {}, { rnd: Math.random }); assert.ok(lockable(k), k); }
+
+// The Legend's legendary chest (legendLoot): dollars for the grade, the purse's recorded amounts
+// ($2 to $5), and one of every item; before money, two of every item and no coins.
+{
+  const { legendLoot, LEGEND_CHEST } = await import("../js/loot.js");
+  const { purseLine, BARK } = await import("../js/lines.js");
+  const { spokenLines } = await import("../js/lines.js");
+  const said = new Set(spokenLines().map((l) => l.text));
+  for (const w of ["cellar", "hall", "mines", "tower", "forge"]) {
+    const L = legendLoot(w, true);
+    assert.equal(L.cents, LEGEND_CHEST[w]);
+    assert.ok(L.cents >= 200 && L.cents <= 500, `${w}: a few dollars, within the purse's recorded $5`);
+    assert.ok(said.has(purseLine(L.cents)), `${w}: "${purseLine(L.cents)}" is recorded`);
+    assert.deepEqual([...L.items].sort(), ITEMS.map((i) => i.id).sort(), "one of every item");
+    const K = legendLoot(w, false);
+    assert.equal(K.cents, 0);
+    assert.deepEqual([...K.items].sort(), ITEMS.flatMap((i) => [i.id, i.id]).sort(), "two of every item before money");
+  }
+  assert.ok(LEGEND_CHEST.cellar > 75, "more than a mega boss's big chest (the Cellar's is at most 75¢)");
+  // The Legend's second winds: seven lines in turn, each recorded and short.
+  const winds = ["second", "windNotYet", "windShake", "windFast", "windFeet", "windOver", "windRise"];
+  assert.equal(new Set(winds.map((k) => BARK[k])).size, winds.length);
+  for (const k of winds) assert.ok(said.has(BARK[k]) && BARK[k].split(/\s+/).length <= 12, BARK[k]);
+}
+console.log("✓ loot: the legendary chest");
