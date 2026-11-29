@@ -2829,10 +2829,15 @@ function bossMark(n) {
 }
 // The depth map: the strata (wings.js WINGS) as rock layers under the surface, each in its own
 // texture, open or locked (and what opens it), with the deepest depth reached on the side.
+// Enter the dungeon waits for a stratum to be tapped, when more than one is open, so a run never
+// starts somewhere by accident (G.chose: the player who tapped one since the app opened). Until
+// then none shows as picked. With only one open, it's that one.
+const strataOpen = () => openWings(progress, recs, st.start);
+const stratumChosen = () => G.chose === PID || strataOpen().length <= 1;
 function wingsHTML() {
-  const open = openWings(progress, recs, st.start);
+  const open = strataOpen(), chosen = stratumChosen();
   return WINGS.map((w) => {
-    const b = BANDS[w.band], isOpen = open.includes(w.id), here = w.band === st.band, p = progress[w.id] || {};
+    const b = BANDS[w.band], isOpen = open.includes(w.id), here = chosen && w.band === st.band, p = progress[w.id] || {};
     let note;
     const ws = wingStars(w, progress);
     if (isOpen) note = (p.boss ? `Cleared ${p.boss}×` : p.best ? `Best: ${p.best} of ${w.floors.length + 1} floors` : "Not tried yet") + (ws.got ? ` · ★ ${ws.got} of ${ws.max}` : "");
@@ -2890,12 +2895,13 @@ function menu() {
   ${lootRowHTML()}
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
   <div class="menu-foot"><p class="pause-ver menu-ver">v ${esc(BUILD)} · <button type="button" class="link menu-copy" id="menuCopy">© 2026 James Tuley</button></p></div>
-  <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
+  <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}${stratumChosen() ? "" : " wait"}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
   if (kept) $("keepGoing").onclick = () => { if (!docked()) keepGoing(kept); };
   drawScene();
   const card = $("card");
   // A different Wing is a fresh dungeon: its own facts and hearts.
   card.querySelectorAll("input[name=wing]").forEach((i) => i.onchange = () => {
+    G.chose = PID;
     st.band = wingOf(i.value).band; saveSettings();
     G.running = false; newRun(); loadMonster(0, true);
     // Redrawing the start screen would scroll it back to the top: keep it where the tap was.
@@ -2921,6 +2927,7 @@ function menu() {
   $("go").onclick = () => {
     if (docked()) return; // a second tap on Back (Monsters & Heroes, Settings) landed here
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
+    if (!stratumChosen()) { $("warn").textContent = "Pick a stratum first."; document.querySelector(".strata").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.stratumFirst, true); return; }
     descend(null, "enter");
   };
 }
@@ -5179,7 +5186,7 @@ menu();
   if (g != null) setTimeout(() => {
     const tap = (sel) => { const b = document.querySelector(sel); if (b) b.click(); };
     tap(`.gpick[data-g="${Number(g) || 0}"]`);
-    setTimeout(() => { if (!hasCaptain()) tap(".hpick:not([disabled])"); setTimeout(() => tap("#go"), 300); setTimeout(() => { if (!G.running && !descending()) tap("#go"); }, 1200); }, 300);
+    setTimeout(() => { if (!hasCaptain()) tap(".hpick:not([disabled])"); G.chose = PID; setTimeout(() => tap("#go"), 300); setTimeout(() => { if (!G.running && !descending()) tap("#go"); }, 1200); }, 300);
   }, 500);
 }
 welcomeLink();
