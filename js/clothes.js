@@ -77,6 +77,22 @@ const EMBLEM = {
   forge: `<circle r="6.5" fill="${W}" stroke="${DK}" stroke-width="2"/><path d="M0 0 V-6.5 A6.5 6.5 0 0 1 6.5 0 Z" fill="${GOLD}"/><path d="M0 -6.5 V6.5 M-6.5 0 H6.5" stroke="${DK}" stroke-width="1.5"/>`
 };
 
+// The Flawless shades' lenses (each eye seen through a hole), rims and a sparkle on the right one.
+// The Flawless shades: diamond lenses tinted in the stratum's color (the eyes show through), thick
+// frames in its color with a gold edge, and a sparkle on the right lens.
+const flawlessShades = (st) => ({ e, r }) => {
+  // As big as the eyes' spacing allows, so the two diamonds meet tip to tip at the bridge.
+  const R = Math.max(r + 5, Math.min(r + 12, e * 0.96)), d = (x) => `M${n(x - R)} 0 L${n(x)} ${n(-R)} L${n(x + R)} 0 L${n(x)} ${n(R)}Z`;
+  const sp = (x, y, k) => `M${n(x)} ${n(y - k)} L${n(x + k * .3)} ${n(y - k * .3)} L${n(x + k)} ${n(y)} L${n(x + k * .3)} ${n(y + k * .3)} L${n(x)} ${n(y + k)} L${n(x - k * .3)} ${n(y + k * .3)} L${n(x - k)} ${n(y)} L${n(x - k * .3)} ${n(y - k * .3)}Z`;
+  const both = `${d(-e)} ${d(e)}`;
+  return `<path d="M${n(-e + R - 2)} -1 Q0 -7 ${n(e - R + 2)} -1" fill="none" stroke="${DK}" stroke-width="7" stroke-linecap="round"/>`
+    + `<path d="M${n(-e + R - 2)} -1 Q0 -7 ${n(e - R + 2)} -1" fill="none" stroke="${st.c}" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="${both}" fill="${st.c}" fill-opacity=".38" stroke="${DK}" stroke-width="9" stroke-linejoin="round"/>`
+    + `<path d="${both}" fill="none" stroke="${st.c}" stroke-width="5" stroke-linejoin="round"/>`
+    + `<path d="${both}" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-linejoin="round"/>`
+    + `<path d="M${n(-e - R * .45)} ${n(-R * .2)} L${n(-e - R * .1)} ${n(-R * .55)}" stroke="${W}" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`
+    + `<path d="${sp(e + R * .62, -R * .78, 7)}" fill="${W}" stroke="${DK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+};
 const crown = (gems, band) => {
   const body = `<path d="M-26 4 L-30 -20 L-14 -8 L0 -28 L14 -8 L30 -20 L26 4Z"/>`;
   return fill(body, GOLD) + (band ? `<path d="M-26.5 -3 H26.5 V4 H-26.5Z" fill="${band}" stroke="${DK}" stroke-width="2.5"/>` : "")
@@ -218,6 +234,9 @@ export const CLOTHES = [
   /* ----- special: only from achievements (DESIGN.md §14.2) ----- */
   ...STRATA.map((st) => P("badge-" + st.id, st.name + " Champion badge", "neck", "special", null, (a) => onNeck(a, badge(st)), { stratum: st.id, achievement: "champion" })),
   ...STRATA.map((st) => P("legend-" + st.id, st.name + " Legend crown", "head", "special", null, (a) => onHead(a, legendCrown(st)), { stratum: st.id, achievement: "legend" })),
+  // Flawless shades: a perfect Legend exam (achievements.js flawless:<stratum>). Diamond lenses in
+  // the stratum's color, gold rims, a sparkle: a face piece, so it goes with the badge and crown.
+  ...STRATA.map((st) => P("flawless-" + st.id, st.name + " Flawless shades", "face", "special", null, (a) => onFace(a, flawlessShades(st)), { stratum: st.id, achievement: "flawless" })),
   P("champcape", "Champion of Champions cape", "neck", "special", null,
     (a) => onNeck(a, fill(`<path d="M-30 -9 Q-16 2 0 -2 Q16 2 30 -9 Q36 4 26 11 Q13 18 0 13 Q-13 18 -26 11 Q-36 4 -30 -9Z"/>`, GOLD, 5)
       + `<path d="M-26 -2 Q-13 7 0 4 Q13 7 26 -2" stroke="${GOLD2}" stroke-width="2.5" fill="none"/>` + star(0, 6, 9, "#fff6c8")),

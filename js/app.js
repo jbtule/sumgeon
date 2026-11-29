@@ -1816,7 +1816,7 @@ function riftEnd(win) {
     if (best && before) say("p", PHRASE.riftBest);
   };
   const card = () => {
-    show(`<div class="legend-win${win ? "" : " lost"}" data-stratum="${w.id}"><h2 class="legend-title">${win ? "🌀 Rift cleared! 🌀" : "Not yet!"}</h2><p class="legend-wing">${esc(w.name)} · Legendary Rift</p>
+    show(`<div class="legend-win${win ? "" : " lost"}" data-stratum="${w.id}"><h2 class="legend-title">${win && exam.of && exam.right >= exam.of ? "💎 Flawless! 💎" : win ? "🌀 Rift cleared! 🌀" : "Not yet!"}</h2><p class="legend-wing">${esc(w.name)} · Legendary Rift</p>
     <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam.right} of ${exam.of} right${win ? `. ${esc(m.n)} bows to you.` : `: the Legend needs ${Math.ceil(LEGEND_PASS * exam.of - 1e-9)}.`}</p></div>
     <p>${best && before ? `<strong>A new best!</strong> Before: ${before.r} of ${before.n}.` : now && now.best ? `Rift best: <strong>${now.best.r} of ${now.best.n}</strong>.` : ""} The rift stays open: take the test again any time.</p>
     ${captainHTML("Next run")}
@@ -1866,6 +1866,9 @@ function end(win) {
   const legendLost = !win && G.floors[G.floor].form === "legend";
   const exam = G.exam ? { right: G.exam.right || 0, of: examTotal(), score: examScore() } : null;
   const trial = legendLost ? trialFor(exam ? exam.score : 0) : 0;
+  // The first win's exam score is the Legendary Rift's first best (riftBest; a perfect one is
+  // Flawless, achievements.js).
+  if (legendWin && exam && !LEGEND_TEST) riftScore(progress, w.id, exam.right, exam.of, Date.now());
   if (legendLost && !LEGEND_TEST) { failLegend(progress, w.id, G.depth, exam ? exam.score : 0); store.player(PID).set("wings", progress); }
   if (megaWin) { const p = progress[w.id]; p.megas = Math.max(megasOf(p), Math.floor(G.depth / MEGA_EVERY)); keepSteps(w); }
   const chOpened = chapterNow(w) > chBefore ? chapterNow(w) : 0;
@@ -3586,7 +3589,7 @@ function rewardArt(r) {
 }
 // The stratum ones and the grand ones get the big card; the rest (mastery, the tracks, the
 // surprises) the small one.
-const AHEAD = ["champion", "legend", "grand"];
+const AHEAD = ["champion", "legend", "flawless", "grand"];
 const isBig = (a) => AHEAD.includes(a.kind);
 // The wall behind a card, on screen and in the share picture: its stratum's; none for the grand
 // ones (purple to slate); otherwise the stratum being played.
@@ -3596,7 +3599,7 @@ const cardWall = (a) => a.wing || (a.kind === "grand" ? null : wing().id);
 // (Sevenstein, Trollar), or else the captain.
 function figuresOf(a) {
   if (isBig(a)) {
-    const form = a.kind === "legend" || a.id === "grand:legend" ? "legend" : "mega";
+    const form = a.kind === "legend" || a.kind === "flawless" || a.id === "grand:legend" ? "legend" : "mega";
     return (a.wing ? [STRATUM_BOSS(a.wing)] : WINGS.map((w) => STRATUM_BOSS(w.id))).map((m) => svg(bossForm(m, form) || m));
   }
   const f = a.figure;

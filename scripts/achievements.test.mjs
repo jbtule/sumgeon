@@ -51,7 +51,7 @@ for (const id of ACHIEVEMENT_IDS) {
   const r = rewardOf(id);
   assert.ok(r.cents >= 0 && r.cents < 100, id);
   for (const k of Object.keys(r.items)) assert.ok(ITEMS.some((i) => i.id === k), `${id}: ${k}`);
-  assert.ok(r.cents || Object.keys(r.items).length, `${id} gives coins or an item`);
+  assert.ok(r.cents || Object.keys(r.items).length || r.piece, `${id} gives coins, an item or a special piece`);
   if (r.piece) { assert.equal(clothesById[r.piece].tier, "special", id); pieces.push(r.piece); }
 }
 assert.deepEqual(pieces.sort(), CLOTHES.filter((p) => p.tier === "special").map((p) => p.id).sort());
@@ -61,7 +61,7 @@ assert.deepEqual(rewardsOf(["champion:cellar", "master:make10", "master:bonds", 
 const none = catalog({ facts: {}, wings: {} });
 assert.equal(none.length, ACHIEVEMENT_IDS.length);
 assert.ok(none.every((a) => !a.met));
-const AHEAD = ["champion", "legend", "grand"];
+const AHEAD = ["champion", "legend", "flawless", "grand"];
 assert.ok(none.filter((a) => AHEAD.includes(a.kind)).every((a) => !a.secret && a.progress));
 assert.ok(none.filter((a) => !AHEAD.includes(a.kind)).every((a) => a.secret));
 assert.ok(none.filter((a) => a.kind === "track").every((a) => !a.started && a.progress));
@@ -87,7 +87,20 @@ assert.deepEqual(award({ facts: {}, wings: all }, earned, 400).map((a) => a.id).
   ["champion:forge", "champion:hall", "champion:mines", "champion:tower", "grand:champion", "grand:legend", "legend:forge", "legend:hall", "legend:mines", "legend:tower"]);
 // The Legend's progress: the share of its facts mastered.
 const halfCellar = legendFacts(WINGS[0]).slice(0, Math.floor(legendFacts(WINGS[0]).length / 2)).map((f) => f.key);
-assert.match(catalog({ facts: top(halfCellar), wings: {} }).find((a) => a.id === "legend:cellar").progress, /^(49|50)% of its facts mastered$/);
+assert.match(catalog({ facts: top(halfCellar), wings: {} }).find((a) => a.id === "legend:cellar").progress, /^(49|50)% of its facts mastered \(it comes at 80%\)$/);
+
+// Flawless: a perfect Legend exam (riftBest, the first win's or the rift's best), only once the
+// Legend is beaten; its reward is the stratum's Flawless shades.
+{
+  const at = (p) => catalog({ facts: {}, wings: { cellar: p } }).find((a) => a.id === "flawless:cellar");
+  assert.ok(!at({}).met && /Beat the Legend first/.test(at({}).progress));
+  assert.ok(!at({ legend: 1, riftBest: { r: 17, n: 18, t: 1 } }).met && /17 of 18/.test(at({ legend: 1, riftBest: { r: 17, n: 18, t: 1 } }).progress));
+  assert.ok(at({ legend: 1, riftBest: { r: 18, n: 18, t: 1 } }).met);
+  assert.ok(!at({ riftBest: { r: 18, n: 18, t: 1 } }).met, "not without the Legend beaten");
+  assert.deepEqual(rewardOf("flawless:cellar"), { cents: 0, items: {}, piece: "flawless-cellar" });
+  const e = {};
+  assert.deepEqual(award({ facts: {}, wings: { cellar: { legend: 1, riftBest: { r: 14, n: 14, t: 1 } } } }, e, 9).map((a) => a.id), ["legend:cellar", "flawless:cellar"]);
+}
 
 // Mastery: every fact of the kind at box 4; box 3 isn't enough. Any one stratum's strand counts.
 const make10 = MASTERY.find((a) => a.id === "master:make10").sets[0];

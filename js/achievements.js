@@ -18,7 +18,7 @@
 // (§14.4) and the surprises (§14.5) are secret until earned (a track's next tier shows its count,
 // "12 of 25", once started). The share card is drawn by sharecard.js.
 import { BANDS, pool, topBox, chaptersOf, keyOf } from "./learn.js";
-import { WINGS, PATHS, megasOf, legendShare, legendFacts } from "./wings.js";
+import { WINGS, PATHS, megasOf, legendShare, legendFacts, LEGEND_AT } from "./wings.js";
 import { isDrawKey } from "./shapes.js";
 import { spoken } from "./problems.js";
 import { factState } from "./progress.js";
@@ -108,8 +108,13 @@ const STRATUM = WINGS.flatMap((w) => [
     detail: `Beat the mega boss that opens the ${SHORT[w.id]}'s last chapter`, sayDetail: "You beat its mightiest mega boss!",
     reward: { cents: 50, piece: "badge-" + w.id } },
   { id: "legend:" + w.id, wing: w.id, kind: "legend", icon: "🌟", title: SHORT[w.id] + " Legend", say: SHORT[w.id] + " Legend!",
-    detail: `Mastered every fact, then beat the ${SHORT[w.id]}'s Legend boss`, sayDetail: "Every fact mastered, and the Legend beaten!",
-    reward: { cents: 99, piece: "legend-" + w.id } }
+    detail: `Mastered the ★ steps, then beat the ${SHORT[w.id]}'s Legend boss`, sayDetail: "The facts mastered, and the Legend beaten!",
+    reward: { cents: 99, piece: "legend-" + w.id } },
+  // Flawless: every question of the Legend's exam right, the first time or in the Legendary Rift
+  // (wings.js riftBest: the best exam score, both kept there). Its Flawless shades (clothes.js).
+  { id: "flawless:" + w.id, wing: w.id, kind: "flawless", icon: "💎", title: SHORT[w.id] + " Flawless", say: SHORT[w.id] + " Flawless!",
+    detail: `Every question of the ${SHORT[w.id]}'s Legend exam right`, sayDetail: "A perfect Legend exam!",
+    reward: { piece: "flawless-" + w.id } }
 ]);
 const GRAND = [
   { id: "grand:champion", kind: "grand", icon: "👑", title: "Champion of Champions", say: "Champion of Champions!", detail: "Champion of every stratum", sayDetail: "Champion of every stratum!",
@@ -393,7 +398,7 @@ export function rewardsOf(ids) {
 // Every achievement: [{ id, icon, title, name, where, of, detail, goal, have, met, secret, kind,
 // wing?, hero?, track?, tier?, started?, pages?, unit?, figure?, progress, reward, spoken }] in the 🏆 sheet's order: the stratum ones
 // (each stratum's Champion, then Legend), the grand ones, the mastery ones, the tracks, then the
-// surprises. kind: "champion", "legend", "grand", "mastery", "track" or "surprise". progress: words
+// surprises. kind: "champion", "legend", "flawless", "grand", "mastery", "track" or "surprise". progress: words
 // for the sheet ("Mega bosses beaten: 0 of 1", "Comebacks: 12 of 25"), for the ones shown ahead and
 // a started track.
 export function catalog(state) {
@@ -404,9 +409,13 @@ export function catalog(state) {
     if (a.kind === "champion") {
       const goal = megasNeeded(a.wing), have = Math.min(goal, megasOf(p));
       out.push(entry(a, { goal, have, met: have >= goal, progress: `Mega bosses beaten: ${have} of ${goal}` }));
+    } else if (a.kind === "flawless") {
+      // The best exam score, the first win's or the rift's (riftBest: { r, n }).
+      const b = p.riftBest, met = !!(p.legend && b && b.n > 0 && b.r >= b.n);
+      out.push(entry(a, { goal: 1, have: met ? 1 : 0, met, share: met ? 1 : b && b.n ? b.r / b.n : 0, progress: met ? "A perfect exam" : b && b.n ? `Best exam: ${b.r} of ${b.n}` : p.legend ? "Go for a perfect score in the Legendary Rift" : "Beat the Legend first" }));
     } else {
       const met = !!p.legend, share = legendFacts(w).length ? legendShare(w, facts) : 0;
-      out.push(entry(a, { goal: 1, have: met ? 1 : 0, met, share: met ? 1 : share, progress: met ? "Legend beaten" : share >= 1 || p.legendOpen ? "The Legend awaits!" : `${Math.floor(share * 100)}% of its facts mastered` }));
+      out.push(entry(a, { goal: 1, have: met ? 1 : 0, met, share: met ? 1 : Math.min(1, share / LEGEND_AT), progress: met ? "Legend beaten" : share >= LEGEND_AT || p.legendOpen || p.legendAt ? "The Legend awaits!" : `${Math.floor(share * 100)}% of its facts mastered (it comes at ${Math.round(LEGEND_AT * 100)}%)` }));
     }
   }
   const champs = WINGS.filter((w) => megasOf(wings[w.id]) >= megasNeeded(w.id)).length, legends = WINGS.filter((w) => !!(wings[w.id] || {}).legend).length;
