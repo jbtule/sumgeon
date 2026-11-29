@@ -2968,14 +2968,16 @@ function versionTotem() {
   if (old) old.remove();
   const t = document.createElement("div");
   t.id = "verTotem"; t.className = "ver-totem"; t.setAttribute("role", "status");
-  t.setAttribute("aria-label", "Version " + BUILD);
-  const chars = [...String(BUILD)];
+  // Locally BUILD is "dev": show a stand-in as long as a real short sha (7), so the totem's size
+  // and placement can be judged before a deploy.
+  const shown = BUILD === "dev" ? "devsha2" : String(BUILD), chars = [...shown];
+  t.setAttribute("aria-label", "Version " + shown);
   t.innerHTML = chars.map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
   // In the doorway: centered in the door's dark opening, the letters sized to fill its height.
   const door = document.querySelector("#scene .d-door") || document.querySelector(".d-door");
   if (door) {
-    const r = door.getBoundingClientRect(), inner = r.height * 0.66, size = Math.max(9, Math.min(r.width * 0.5, inner / (chars.length * 1.02)));
-    Object.assign(t.style, { left: Math.round(r.left + r.width / 2) + "px", top: Math.round(r.top + r.height * 0.6) + "px", fontSize: size.toFixed(1) + "px" });
+    const r = door.getBoundingClientRect(), inner = r.height * 0.6, size = Math.max(9, Math.min(r.width * 0.5, inner / (chars.length * 1.02)));
+    Object.assign(t.style, { left: Math.round(r.left + r.width / 2) + "px", top: Math.round(r.top + r.height * 0.62) + "px", fontSize: size.toFixed(1) + "px" });
   }
   document.body.appendChild(t);
   setTimeout(() => t.classList.add("out"), 3200);
