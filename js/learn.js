@@ -880,7 +880,7 @@ export function spellKey(bandKey, recs, opts) {
 // opts: { review: the band's levels open only as reviews, reviews: an earlier grade's review
 // facts (reviewFacts) }, as choose takes them (fightFacts).
 export function monsterHP(m, bandKey, recs, levels, opts) {
-  return hpOf(m, fightFacts(m, bandKey, recs, levels, opts), bandKey);
+  return Math.max(10, Math.round(fightTypical(m, bandKey, recs, levels, opts) * m.hits));
 }
 // The facts a fight on this monster asks from (choose's pool): the open levels' (asked, with the
 // review levels' only once seen), and an earlier grade's review facts already seen, which choose
@@ -919,7 +919,28 @@ export function inBand(bandKey, key) {
 }
 // The floor's typical hit (typicalHit) from the open levels, as monsterHP counts it.
 export function floorTypical(m, bandKey, recs, levels, opts) {
-  return typicalHit(m, fightFacts(m, bandKey, recs, levels, opts), bandKey);
+  return fightTypical(m, bandKey, recs, levels, opts);
+}
+// The typical hit of what a fight will ask (typicalHit), in choose's shares at opts.now: learning
+// facts 60%, due reviews 25%, new ones 15% (more deeper), among the groups that have any. Due
+// reviews count only the ASK_NEXT longest waiting, since choose takes them oldest first. A fluent
+// player deep in a stratum, with nothing left to learn, is asked its oldest due facts: a fluent
+// 2nd grader at depths 9–10 of the Mines, 98% 1st grade's reviews (placed together when they
+// skipped ahead, placeReviews, so due together and oldest), while every open fact averaged made
+// the Centipede's HP four times its hits: 9 answers at depth 9, the Megapede 17 at depth 10
+// (2026-11-29). Asking the stratum's own due reviews first instead (an earlier grade's a quarter
+// of the time) slowed balance-sim's learners (the Forge's 22 runs to 33): the misses then fall on
+// the stratum's own facts. Without opts.now (or nothing to weigh), every fact alike.
+export const ASK_NEXT = 12;
+export function fightTypical(m, bandKey, recs, levels, opts = {}) {
+  const all = fightFacts(m, bandKey, recs, levels, opts);
+  if (opts.now == null || !all.length) return typicalHit(m, all, bandKey);
+  const rec = (f) => recs[f.key], seen = (f) => rec(f) && rec(f).n;
+  const learning = all.filter((f) => seen(f) && rec(f).b <= 2), fresh = all.filter((f) => !seen(f));
+  const due = all.filter((f) => seen(f) && rec(f).b >= 3 && opts.now - rec(f).t >= DUE_MS[Math.min(rec(f).b, BOX_MAX)]).sort((a, b) => rec(a).t - rec(b).t).slice(0, ASK_NEXT);
+  const groups = [[learning.length && typicalHit(m, learning, bandKey), 0.6], [due.length && typicalHit(m, due, bandKey), 0.25], [fresh.length && typicalHit(m, fresh, bandKey), 0.15 + Math.min(0.2, 0.05 * ((opts.depth || 1) - 1))]].filter(([x]) => x > 0);
+  if (!groups.length) return typicalHit(m, all, bandKey);
+  return groups.reduce((t, [x, w]) => t + x * w, 0) / groups.reduce((t, [, w]) => t + w, 0);
 }
 // A problem's level's typical hit: the median of what its level's facts hit this monster for (a
 // strand's level: that kind's), in the band asking it (or, for a review from another band, the

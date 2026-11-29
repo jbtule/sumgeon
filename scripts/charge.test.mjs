@@ -170,13 +170,30 @@ assert.equal(chargeIn("tower", null), null);
   assert.equal(chargeAtIn("cellar", false), CHARGE_AT);
   assert.deepEqual(chargeFor(4, 20, chargeAtIn("hall", true)), { up: 5 });
 }
-// Depth: +15% a depth to depth 10, then +5% (wings.js depthHP).
+// Depth: +10% a depth to depth 10, then +5% (wings.js depthHP).
 {
   const { depthHP } = await import("../js/wings.js");
   assert.equal(depthHP(1), 1);
-  assert.ok(Math.abs(depthHP(10) - 2.35) < 1e-9);
-  assert.ok(Math.abs(depthHP(11) - 2.4) < 1e-9);
-  assert.ok(Math.abs(depthHP(20) - 2.85) < 1e-9);
+  assert.ok(Math.abs(depthHP(10) - 1.9) < 1e-9);
+  assert.ok(Math.abs(depthHP(11) - 1.95) < 1e-9);
+  assert.ok(Math.abs(depthHP(20) - 2.4) < 1e-9);
+}
+// HP follows what the fight will ask (learn.js fightTypical): with nothing left to learn, its
+// oldest due facts (ASK_NEXT of them), which choose asks first.
+{
+  const { fightTypical, ASK_NEXT } = await import("../js/learn.js");
+  const cent = MON.find((m) => m.n === "The Centipede"), lv = openLevels(PATHS.mines, PATHS.mines.map((_, i) => i), "second");
+  const recs = {}, now = 1e10, revs = (await import("../js/learn.js")).reviewFacts(PATHS.mines, "second");
+  for (const f of pool("second")) recs[f.key] = { b: 3, n: 2, c: 2, ms: 2000, t: now - 3600e3 };
+  // An earlier grade's reviews, placed long before: small answers, the oldest due.
+  const old = revs.filter((f) => cent.op === "mix" && f.ans <= 20).slice(0, 40);
+  for (const f of old) recs[f.key] = { b: 3, n: 1, c: 1, ms: 2000, t: now - 7200e3 };
+  const opts = { review: lv.review, reviews: revs };
+  const flat = floorTypical(cent, "second", recs, lv.levels, opts), asked = fightTypical(cent, "second", recs, lv.levels, Object.assign({ now, depth: 10 }, opts));
+  assert.ok(ASK_NEXT > 0 && old.length >= ASK_NEXT);
+  assert.ok(asked < flat / 2, `the oldest due reviews set the typical hit: ${asked.toFixed(1)} against ${flat.toFixed(1)}`);
+  assert.ok(asked <= 20);
+  assert.equal(fightTypical(cent, "second", recs, lv.levels, opts), flat, "without now, every fact alike");
 }
 console.log("charge: reviews in HP, the Hall's review charge, depth");
 // The message after a capped hit says what it did, and that the monster hangs on (app.js submit).

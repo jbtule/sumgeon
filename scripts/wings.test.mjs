@@ -143,7 +143,7 @@ assert.deepEqual(runFloors(cellar, { captain: 5, rescued: [] }, () => 0, 1).map(
 const looked = [2, 3, 4, 5, 6, 7].flatMap((d) => runFloors(cellar, { captain: 5, rescued: [] }, () => 0.5, d)).filter((m) => m.base && !m.boss);
 assert.ok(looked.length > 0 && looked.every((m) => m.look && m.n !== m.base));
 assert.equal(depthHP(1), 1);
-assert.ok(Math.abs(depthHP(3) - 1.3) < 1e-9);
+assert.ok(Math.abs(depthHP(3) - 1.2) < 1e-9);
 assert.equal(deepest(cellar, {}), 1);
 assert.equal(deepest(cellar, { cellar: { depth: 4 } }), 4);
 // Batch 2's monsters at depth 1: the Equal Twins (true or false) in the Hall, Haberhasher (place

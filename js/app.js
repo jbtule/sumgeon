@@ -989,7 +989,7 @@ function loadMonster(i, quiet) {
   const stage = m.boss ? bossStage(G.depth) : 0;
   // HP and the floor's typical hit come from what the fight asks, as choose takes it (newProblem):
   // the open levels, the review levels, and an earlier grade's reviews once seen (learn.js fightFacts).
-  const bk = strandOf(m), lv = levelsFor(bk), asking = { review: lv.review, reviews: bk === wing().band ? reviewFacts(PATHS[wing().id], bk) : null };
+  const bk = strandOf(m), lv = levelsFor(bk), asking = { review: lv.review, reviews: bk === wing().band ? reviewFacts(PATHS[wing().id], bk) : null, now: Date.now(), depth: G.depth };
   G.max = G.hp = Math.round(monsterHP(m, bk, recs, lv.levels, asking) * depthScale(i, G.floors.length) * depthHP(G.depth) * BOSS_HP[stage]);
   // The floor's typical hit, what its HP is built on: each problem's Super Charge puts its hit on
   // this scale (charge.js, superCharge).
