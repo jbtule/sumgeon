@@ -31,7 +31,7 @@ export const QUIPS = {
   6: ["Elementary, my dear divisor!", "One plus two plus three. A perfect six!", "I've deduced your weak factor!"],
   7: ["It's alive! And it's prime!", "Lucky seven stomp!", "Six, seven!"],
   8: ["Bon appe-eight!", "Two cubed, served hot!", "Order up: one sizzling eight!"],
-  9: ["Nine lives, zero mercy!", "Three threes, one strike!", "Now you see nine…"]
+  9: ["Nine lives, zero mercy!", "Three threes, one strike!", "Nine-ja stars, incoming!", "From the shadows… nine!"]
 };
 // The big moments: a boss's finishing blow, and a moment on the hit that turns crits on. Every run
 // ends with a boss, so its finishing lines are a deck of their own (key "final"), like a hero's.
