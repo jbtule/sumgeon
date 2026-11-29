@@ -2083,7 +2083,7 @@ function chestScratchClose(C, wipe) {
   const b = C.scratch;
   if (!b) return;
   b.open = false; b.drawing = null;
-  if (wipe) b.strokes = [];
+  if (wipe) { b.strokes = []; b.y = 0; }
   if ($("chestScratch")) $("chestScratch").hidden = true;
   if ($("chestScratchBtn")) $("chestScratchBtn").setAttribute("aria-pressed", "false");
 }
@@ -2110,7 +2110,7 @@ function chestShow(C, state, msg) {
     <p class="chest-msg" id="chestMsg">${msg || (state === "locked" ? (C.tries ? "Try this lock." : "Answer the lock to open it.") : "")}</p>
     ${state === "locked" ? `<div class="pad chest-pad${cmp ? " cmp" : ""}" id="chestPad">${padKeysHTML(cmp ? "cmp" : "num", "Open!")}</div>`
       : `<div class="btns">${state === "open" && C.piece ? '<button class="big alt" id="chestWear">👕 Put it on</button>' : ""}<button class="big" id="chestNext">Next</button></div>`}
-    ${scr ? `<div class="scratch chest-scratch" id="chestScratch" hidden><canvas id="chestScratchPad" aria-label="Scratch pad: work it out here"></canvas><div class="scratch-q" aria-hidden="true">${lockHTML(C.p).replace(' id="lockAns"', "")}</div><div class="scratch-tools"><button type="button" id="chestScratchClear" aria-label="Clear the scratch pad">Clear</button><button type="button" class="scratch-close" id="chestScratchClose" aria-label="Close the scratch pad">✕</button></div></div>` : ""}</div>`, "float chest");
+    ${scr ? `<div class="scratch chest-scratch" id="chestScratch" hidden><canvas id="chestScratchPad" aria-label="Scratch pad: work it out here"></canvas>${WHEEL_HTML}<div class="scratch-q" aria-hidden="true">${lockHTML(C.p).replace(' id="lockAns"', "")}</div><div class="scratch-tools"><button type="button" id="chestScratchClear" aria-label="Clear the scratch pad">Clear</button><button type="button" class="scratch-close" id="chestScratchClose" aria-label="Close the scratch pad">✕</button></div></div>` : ""}</div>`, "float chest");
   if (scr) chestScratch(C);
   if ($("chestPad")) $("chestPad").onclick = (e) => { const b = e.target.closest("button"); if (b) chestPress(b.dataset.k); };
   // Clothing found: put it on the captain now (it shows on the hearts row at once), then Next.
@@ -5226,6 +5226,10 @@ function paintBoard(c, b) {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
+  // The board scrolls (two fingers, or a wheel): it's BOARD_PAGES screens tall, b.y down from the
+  // top. The frame and the strokes scroll together; the Scratch tag and the buttons stay.
+  b.y = Math.max(0, Math.min(b.y || 0, boardMax(r.height)));
+  g.save(); g.translate(0, -b.y);
   if (b.frame) paintFrame(g, r.width, r.height, b.frame, b.top || 44);
   // Chalk: the player's color, a soft edge, a little see-through.
   const ink = team.color || SCRATCH_CHALK;
@@ -5236,13 +5240,29 @@ function paintBoard(c, b) {
     if (s.length === 1) g.lineTo(s[0][0] + 0.5, s[0][1]);
     g.stroke();
   }
+  g.restore();
+  // A thin scroll bar at the right edge: where this screen is on the whole board.
+  const H = r.height, total = H + boardMax(H), barH = Math.max(28, H * H / total), barY = 6 + (H - 12 - barH) * (b.y / boardMax(H));
+  g.fillStyle = "rgba(243,239,228,.22)";
+  g.beginPath(); g.roundRect ? g.roundRect(r.width - 7, barY, 4, barH, 2) : g.rect(r.width - 7, barY, 4, barH); g.fill();
+  // The thumbwheel's ridges roll with the board.
+  const tr = c.parentElement && c.parentElement.querySelector(".sw-track");
+  if (tr) tr.style.backgroundPositionY = `${-(b.y || 0) / 1.6}px`;
 }
+const BOARD_PAGES = 3, boardMax = (h) => h * (BOARD_PAGES - 1);
 // The area model's frame (learn.js scratchFrame) under the chalk: the rectangle cut by place,
-// each side's parts written along it, its boxes empty, in faint dashed chalk, with room under it
-// to add the parts. top: where it starts (below the Scratch tag and its buttons). Only a guide:
-// Clear leaves it, and nothing reads it.
+// each side's parts written along it, its boxes empty, in faint dashed chalk; and under it (beside
+// it on a wide board) the workspace, as classrooms do it: a row for each box's product, lined up on
+// the right in place-value columns, a "+" and a line, and the total under it. top: where it starts
+// (below the Scratch tag and its buttons). Only a guide: Clear leaves it, and nothing reads it.
 function paintFrame(g, w, h, f, top) {
-  const left = 44, labelH = 22, room = Math.max(54, h * 0.3), W = Math.min(w - left - 16, 520), H = Math.min(h - top - labelH - room, 64 * f.rows.length + 16);
+  const n = f.cols.length * f.rows.length, digits = String(f.cols.reduce((a, c) => a + c, 0) * f.rows.reduce((a, c) => a + c, 0)).length;
+  const cell = Math.max(22, Math.min(40, (w - WHEEL_W) / 13)), wsW = cell * (digits + 1), left = 44 + WHEEL_W, labelH = 22, avail = h - top - labelH - 10;
+  // Under the rectangle (beside it on a wide board); on a short board the workspace runs on below
+  // the screen, since the board scrolls.
+  const underH = Math.min(64 * f.rows.length + 16, avail * 0.42);
+  const beside = w >= 2 * wsW + 380;
+  const W = Math.min(w - left - 16 - (beside ? wsW + 34 : 0), 520), H = beside ? Math.min(64 * f.rows.length + 16, avail) : underH;
   if (W < 80 || H < 30) return;
   const x0 = left, y0 = top + labelH, big = f.cols.reduce((a, c) => a + c, 0), smallT = f.rows.reduce((a, c) => a + c, 0);
   const share = (parts, total, size, min) => { const raw = parts.map((p) => Math.max(min, size * p / total)), k = size / raw.reduce((a, b) => a + b, 0); return raw.map((v) => v * k); };
@@ -5258,21 +5278,76 @@ function paintFrame(g, w, h, f, top) {
   g.strokeRect(x0, y0, W, H);
   x = x0; for (let i = 0; i < f.cols.length - 1; i++) { x += cw[i]; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + H); g.stroke(); }
   y = y0; for (let j = 0; j < f.rows.length - 1; j++) { y += rh[j]; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + W, y); g.stroke(); }
+  // The workspace: n rows and the total, right-aligned with the rectangle (or beside it).
+  const wsRight = beside ? w - 16 : x0 + W, wsLeft = wsRight - wsW, wsTop = beside ? y0 - 6 : y0 + H + 18;
+  const rowH = Math.max(cell * 1.3, Math.min(cell * 1.6, (h - wsTop - 10) / (n + 1.4)));
+  {
+    const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    // Place-value columns, faint and dotted, so the digits line up.
+    g.save(); g.strokeStyle = "rgba(243,239,228,.13)"; g.setLineDash([2, 5]); g.lineWidth = 1.5;
+    for (let k = 1; k <= digits; k++) line(wsRight - k * cell, wsTop + 2, wsRight - k * cell, wsTop + rowH * (n + 1.25));
+    g.restore();
+    for (let k = 1; k < n; k++) line(wsLeft, wsTop + k * rowH, wsRight, wsTop + k * rowH);
+    g.textAlign = "center"; g.font = `800 ${Math.round(cell * 0.8)}px Nunito, sans-serif`;
+    g.fillText("+", wsLeft - cell * 0.4, wsTop + n * rowH - rowH * 0.25);
+    g.setLineDash([]); g.lineWidth = 2.5; g.strokeStyle = "rgba(243,239,228,.45)";
+    line(wsLeft - cell * 0.8, wsTop + n * rowH + 5, wsRight, wsTop + n * rowH + 5);
+  }
   g.restore();
+}
+// The thumbwheel down the board's left edge (styles.css .scratch-wheel): drag it with one finger
+// to roll the board, its ridges rolling with it, or tap ▲ and ▼ for a step. Two fingers on the
+// board scroll it too, but a kid wouldn't think to try that. On the left, where a right-handed
+// kid's free hand is; the right has Clear and ✕, and the workspace.
+const WHEEL_HTML = `<div class="scratch-wheel" aria-hidden="true"><button type="button" class="sw-up" tabindex="-1">▲</button><div class="sw-track"></div><button type="button" class="sw-down" tabindex="-1">▼</button></div>`;
+const WHEEL_W = 34; // the strip and its gap: the frame starts this much further right
+function wireWheel(c, b, can) {
+  const box = c.parentElement, w = box && box.querySelector(".scratch-wheel");
+  if (!w) return;
+  const step = (d) => { if (!can()) return; b.y = (b.y || 0) + d * c.clientHeight * 0.5; paintBoard(c, b); };
+  w.querySelector(".sw-up").addEventListener("click", () => step(-1));
+  w.querySelector(".sw-down").addEventListener("click", () => step(1));
+  const t = w.querySelector(".sw-track");
+  let drag = null;
+  t.addEventListener("pointerdown", (e) => { if (!can()) return; e.preventDefault(); t.setPointerCapture(e.pointerId); drag = { id: e.pointerId, y: e.clientY, from: b.y || 0 }; t.classList.add("on"); });
+  // Rolling the wheel up rolls the board up (content moves with the finger, like a page), a bit
+  // faster than the finger so the whole board is a couple of strokes.
+  t.addEventListener("pointermove", (e) => { if (!drag || drag.id !== e.pointerId) return; b.y = drag.from - (e.clientY - drag.y) * 1.6; paintBoard(c, b); });
+  const end = (e) => { if (drag && drag.id === e.pointerId) { drag = null; t.classList.remove("on"); } };
+  t.addEventListener("pointerup", end); t.addEventListener("pointercancel", end);
 }
 // Drawing on a board's canvas with one finger, a pen or a mouse; can() says whether it may now.
 // A second finger adds no stroke (two fingers are the pinch blocking's).
 function wireBoard(c, b, can) {
-  const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // Points are kept in board coordinates (b.y added), so a stroke stays put as the board scrolls.
+  const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top + (b.y || 0)]; };
+  // Two fingers scroll the board: the second finger down takes back a stroke the first only just
+  // began (the two touched together), and the pair's middle drags it. One finger, a pen or a mouse
+  // writes.
+  const down = new Map(); let pan = null;
+  const mid = () => { const ys = [...down.values()]; return ys.reduce((a, v) => a + v, 0) / ys.length; };
   c.addEventListener("pointerdown", (e) => {
-    if (!can() || (e.pointerType === "mouse" && e.button !== 0) || (b.drawing && e.isPrimary === false)) return;
+    if (!can() || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault(); c.setPointerCapture(e.pointerId);
-    b.drawing = { id: e.pointerId, pts: [at(e)] }; b.strokes.push(b.drawing.pts); paintBoard(c, b);
+    down.set(e.pointerId, e.clientY);
+    if (down.size >= 2) {
+      if (b.drawing) { if (performance.now() - b.drawing.t0 < 400 || b.drawing.pts.length < 8) b.strokes.splice(b.strokes.indexOf(b.drawing.pts), 1); b.drawing = null; }
+      pan = { y: b.y || 0, m: mid() }; paintBoard(c, b);
+      return;
+    }
+    b.drawing = { id: e.pointerId, pts: [at(e)], t0: performance.now() }; b.strokes.push(b.drawing.pts); paintBoard(c, b);
   });
-  c.addEventListener("pointermove", (e) => { if (!b.drawing || b.drawing.id !== e.pointerId) return; b.drawing.pts.push(at(e)); paintBoard(c, b); });
-  const up = (e) => { if (b.drawing && b.drawing.id === e.pointerId) b.drawing = null; };
+  c.addEventListener("pointermove", (e) => {
+    if (down.has(e.pointerId)) down.set(e.pointerId, e.clientY);
+    if (pan) { b.y = pan.y - (mid() - pan.m); paintBoard(c, b); return; }
+    if (!b.drawing || b.drawing.id !== e.pointerId) return; b.drawing.pts.push(at(e)); paintBoard(c, b);
+  });
+  const up = (e) => { down.delete(e.pointerId); if (!down.size) pan = null; else if (pan) pan = { y: b.y || 0, m: mid() }; if (b.drawing && b.drawing.id === e.pointerId) b.drawing = null; };
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  // A wheel or a trackpad scrolls it too.
+  c.addEventListener("wheel", (e) => { if (!can()) return; e.preventDefault(); b.y = (b.y || 0) + e.deltaY; paintBoard(c, b); }, { passive: false });
   if (window.ResizeObserver) new ResizeObserver(() => paintBoard(c, b)).observe(c);
+  wireWheel(c, b, can);
 }
 function scratchUI() {
   const can = !!G.cur && scratchable(G.cur) && !G.cur.spell && !G.cur.draw;
@@ -5293,7 +5368,7 @@ function scratchOpen() {
 // problem, a hit or a miss).
 function scratchClose(wipe) {
   scratch.open = false; scratch.drawing = null;
-  if (wipe) scratch.strokes = [];
+  if (wipe) { scratch.strokes = []; scratch.y = 0; }
   $("scratch").hidden = true; $("scratchBtn").setAttribute("aria-pressed", "false");
 }
 function paintScratch() { if (!$("scratch").hidden) paintBoard($("scratchPad"), scratch); }
