@@ -1028,7 +1028,7 @@ function loadMonster(i, quiet) {
   if (isKaiju(m)) kaijuArrives(); else sfx.appear(m.boss);
   // "A legend awaits!" as the Legend arrives (DESIGN.md §14.2), "Mega boss ahead!" as a mega boss
   // does (§4.3), else "Boss floor!".
-  if (m.form === "legend") { say("p", PHRASE.legendAwaits); if (once("legendExam", 2)) say("p", PHRASE.legendExam); }
+  if (m.form === "legend") { say("p", PHRASE.legendAwaits); if (once("legendExam", 2)) { say("p", PHRASE.legendExam); say("p", PHRASE.legendNoHints); } }
   else if (t2) say("p", PHRASE.megaAhead);
   else if (m.boss) say("p", PHRASE.boss);
   // A cursed hero (the rescue floor) is announced with the quips' light echo (CURSED_FX), then who
@@ -1232,7 +1232,9 @@ function presentProblem(key, flipped, restored, elapsed) {
   }
   ansUI();
   if ($("msg").classList.contains("bad")) setMsg("Your answer is your attack.");
-  showHelp(helpFor(recs[key]));
+  // The Legend's exam (and the Legendary Rift) is a test: no 💡 and no nudge. A miss still opens
+  // the worked example, after the answer.
+  showHelp(G.exam ? "none" : helpFor(recs[key]));
   saveRun("problem");
   // Hidden while busy (an attack, a Hero Moment), the pause waited for the next problem.
   // (Judo Judy's throw keeps it busy a moment: it pauses as the throw lands.)
@@ -1569,9 +1571,11 @@ function submit() {
     let guarded = dmg > guardCap;
     dmg = Math.min(dmg, guardCap);
     if (totem > 1) slotsUI();
-    // The Legend's exam: a right answer counts toward its score; after the last question, a pass
+    // The Legend's exam: a right answer counts toward its score, unless the dot flash was peeked
+    // at again (👀 Show me again: a hint; the 💡 isn't offered there). A stacked answer typed tens
+    // first still counts: right, only typed the other way round. After the last question, a pass
     // is the finishing blow (examEnd).
-    if (G.exam) G.exam.right = (G.exam.right || 0) + 1;
+    if (G.exam && !(G.flash && G.flash.peeked)) G.exam.right = (G.exam.right || 0) + 1;
     const examEnd = G.exam && G.exam.used.length >= examTotal() ? (examScore() >= LEGEND_PASS ? "pass" : "fail") : null;
     const level = learnFrom(true);
     // Chompers (🐊) acts it out first: he chomps the bigger side (chompAct). A comparison keeps its
