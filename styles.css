@@ -1806,3 +1806,47 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 .ver-totem.out{transition:opacity 1s ease-in;opacity:0}
 @keyframes totemin{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ver-totem span{animation:none;opacity:1}}
+
+/* ---------- The fight's backdrop and frosted glass (body.glass; app.js GLASS, backdropUI) ----------
+   Only in a fight (not on the start scene; page cards cover it as before): behind the whole fight,
+   the stratum's far layer from the 🗺️ map (js/backdrop.js farArt: map.js farSvg with its blur, as
+   one image, dimmed as the map shows it), drifting slowly (fightdrift, js/backdrop.js DRIFT).
+   Only that layer moves, by a transform on its own compositing layer. The monster's box and its
+   nameplate stay as they are, on the tiled wall. Frosted glass over the backdrop: your side's
+   panel (.game::after on iPad and desktop; on phones a sheet under the problem, pad and hearts),
+   the message pill (on the still wall) and the floating cards (the drift pauses under them). So
+   one large blurred panel ever sits over the moving layer. The number pad's keys stay solid. */
+.fight-bg{display:none}
+body.glass{--glass:color-mix(in srgb,var(--panel) 72%,transparent);--glass-dark:color-mix(in srgb,var(--dark) 70%,transparent);
+  --glass-edge:color-mix(in srgb,var(--line),#fff 14%);--frost:blur(16px) saturate(1.35)}
+html:has(body.glass:not(.on-scene)){background:#05090b}
+body.glass:not(.on-scene){background:transparent}
+body.glass:not(.on-scene) .fight-bg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#05090b;contain:strict}
+.fight-bg i{position:absolute;inset:-48px;background:var(--far,none) center top/cover no-repeat;opacity:0;transition:opacity .9s ease-out;will-change:transform;backface-visibility:hidden}
+/* Shown once its picture is decoded (app.js farIn): normally already, under the descent's fade; a
+   picture still decoding fades in when it's ready. */
+.fight-bg.ready i{opacity:.85}
+/* A little darker still, so it stays behind the fight. */
+.fight-bg::after{content:"";position:absolute;inset:0;background:#05090b33}
+body.glass .fight-bg i{animation:fightdrift 28s ease-in-out infinite alternate}
+@keyframes fightdrift{from{transform:translate3d(-28px,-16px,0) scale(1.04)}50%{transform:translate3d(6px,14px,0) scale(1.08)}to{transform:translate3d(28px,-10px,0) scale(1.05)}}
+/* Paused when the page is hidden and while a card is up. */
+body.bd-paused .fight-bg i,body:has(#ov:not([hidden])) .fight-bg i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.fight-bg i{animation:none !important;transform:none !important}}
+/* Glass. */
+body.glass .msg:not(:empty),body.glass .game::after{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+body.glass .msg{background:var(--glass-dark);border:1px solid var(--glass-edge)}
+body.glass .game::after{background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff1a}
+body.glass:not(.on-scene) .ov.float{background:#08101480}
+body.glass:not(.on-scene) .card.float{background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff1a,0 18px 50px #0008;
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
+@media (max-width: 759px) {
+  /* A sheet of glass under the problem, the pad and your hearts, out to the screen's edges. */
+  body.glass .game::after{content:"";grid-column:1/-1;grid-row:4/-1;border-radius:20px 20px 0 0;border:0;border-top:1.5px solid var(--glass-edge);
+    margin:-4px calc(-1 * max(12px,env(safe-area-inset-right,0px))) calc(-1 * max(8px,env(safe-area-inset-bottom,0px))) calc(-1 * max(12px,env(safe-area-inset-left,0px)))}
+  body.glass .pad{z-index:1}
+}
+/* No backdrop-filter (an old browser): the glass is nearly solid. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  body.glass{--glass:color-mix(in srgb,var(--panel) 94%,transparent);--glass-dark:color-mix(in srgb,var(--dark) 90%,transparent)}
+}

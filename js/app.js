@@ -56,9 +56,47 @@ import { award as awardAchievements, catalog as achCatalog, freshAchievements, u
 import { renderCard, shareCard } from "./sharecard.js";
 import { installWay, isIPad, safariVersion, iosSteps, ICONS as INSTALL_ICONS } from "./install.js";
 import { achievementLine } from "./lines.js";
+import { farUrl } from "./backdrop.js";
 
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- the fight's backdrop and frosted glass (js/backdrop.js, styles.css body.glass) ----------
+   ?glass turns it on (GLASS_DEFAULT says whether it's on without the flag; ?glass=0 turns it off).
+   The backdrop (#fightBg: the stratum's far layer from the map, behind the fight only) drifts by
+   CSS. */
+const GLASS_DEFAULT = false;
+const GLASS = (() => { const q = new URLSearchParams(location.search); return q.has("glass") ? q.get("glass") !== "0" : GLASS_DEFAULT; })();
+const farDone = {};
+function backdropUI() {
+  document.body.classList.toggle("glass", GLASS);
+  if (!GLASS) return;
+  const id = document.body.dataset.stratum || "cellar", bg = $("fightBg");
+  if (bg.dataset.far !== id) { bg.dataset.far = id; bg.style.setProperty("--far", farFor(id).url); farIn(); }
+}
+// The backdrop shows once its picture is decoded. Decoded from the descent's start (farFor), it's
+// there as the descent clears, appearing with the room under the descent's own fade (a fade of its
+// own after that read as a second, jarring step). Only a picture not decoded yet fades in when it is.
+function farIn() {
+  const bg = $("fightBg"), id = bg.dataset.far;
+  if (!GLASS || !id) return;
+  const f = farFor(id);
+  if (f.done) { bg.classList.add("ready"); return; }
+  bg.classList.remove("ready");
+  f.ready.then(() => { if (bg.dataset.far === id) bg.classList.add("ready"); });
+}
+// A stratum's far layer as a CSS url, decoded once (from the descent's start, so it's ready by the
+// landing).
+function farFor(id) {
+  if (!farDone[id]) {
+    const url = farUrl(id), img = new Image(), f = { url, done: false };
+    img.src = url.slice(5, -2);
+    f.ready = (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { f.done = true; });
+    farDone[id] = f;
+  }
+  return farDone[id];
+}
+document.addEventListener("visibilitychange", () => document.body.classList.toggle("bd-paused", document.hidden));
 
 // Fit the phone layout to the height Safari really shows. With iOS Safari's floating toolbar,
 // 100dvh can include the strip behind it, which hid the number pad when the game wasn't on the
@@ -480,7 +518,21 @@ function fitLine() {
   const out = () => { const r = el.getBoundingClientRect(); return r.right > right || r.left < left; };
   for (let k = 0.95; out() && k >= 0.5; k -= 0.05) el.style.fontSize = (base * k).toFixed(1) + "px";
 }
-addEventListener("resize", () => requestAnimationFrame(fitLine));
+// The whole row (🔊, 💡 and the problem) inside the pad's width: a long sum ("37 + 11 =") on a phone,
+// or in an iPad's narrow right column, pushed the 🔊 past the left edge of its panel. The problem
+// shrinks until the row fits; nothing changes when it already does.
+function fitRow() {
+  const box = $("prob"), row = box && box.parentElement, pad = document.querySelector(".pad");
+  if (!row || !pad || !pad.offsetWidth) return;
+  box.style.fontSize = "";
+  const left = pad.getBoundingClientRect().left - 1;
+  const out = () => [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
+  if (!out()) return;
+  const base = parseFloat(getComputedStyle(box).fontSize);
+  for (let i = 1; out() && i <= 9; i++) box.style.fontSize = (base * (1 - i * 0.05)).toFixed(1) + "px";
+}
+function fitProb() { fitRow(); fitLine(); }
+addEventListener("resize", () => requestAnimationFrame(fitProb));
 function probUI() {
   const p = G.cur, box = $("prob");
   // Batch 2 (DESIGN.md §4.1): each with its picture over the line, the hint drawn on the picture.
@@ -563,7 +615,7 @@ function probUI() {
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
-  requestAnimationFrame(fitLine);
+  requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
   document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw);
@@ -838,6 +890,7 @@ $("dive").addEventListener("click", (e) => {
 // depth: how deep into this Wing (wings.js); the deepest reached when not given.
 function newRun(depth) {
   document.body.dataset.stratum = wing().id; // its wall and colors (styles.css)
+  backdropUI();
   // The floors' monsters are the ones whose step is open (DESIGN.md §4.3): the newest steps' at
   // depth 1, any of them deeper, the new steps' monsters more often (wings.js NEW_WEIGHT).
   // (A first run in the stratum meets them in the path's order.)
@@ -2645,7 +2698,7 @@ function keepGoing(R) {
   G.onMenu = false;
   if (st.band !== s.band) { st.band = s.band; saveSettings(); }
   hide(); hideScene(); stopSpeech();
-  document.body.dataset.stratum = wing().id;
+  document.body.dataset.stratum = wing().id; backdropUI(); farIn(); // the backdrop fades in, as start() does
   G.depth = s.depth; G.floors = R.floors;
   diveUI();
   spritesFor(wing(), legendNow());
@@ -4436,6 +4489,7 @@ function descend(depth, mode) {
   const cards = achievementQueue();
   if (cards.length) { achievementCards(cards, 0, { mode, done: () => descend(depth, mode) }); return; }
   const d = depth || DEPTH_AT || deepest(wing(), progress), enter = mode === "enter";
+  if (GLASS) farFor(wing().id); // the fight's backdrop decodes during the fall
   G.onMenu = false; // no update reload, no stratum double-tap, mid-descent
   stopSpeech(); openingLines(enter, d);
   const ov = $("ov");
@@ -4464,7 +4518,7 @@ function start(depth, enter, voiced, pause) {
   if (old) dropRun(old); // a run left behind isn't picked up: its armed items go back in the bag
   shareRun(null); // nor is one exited on another device
   hide(); hideScene();
-  newRun(depth);
+  newRun(depth); farIn();
   G.waitFrom = waitFrom(PATHS[wing().id], stepsNow().window);
   shopRestock(); // Trollar's clothing changes after each run
   G.shopping = null;
@@ -5013,7 +5067,7 @@ function scratchUI() {
   $("scratchBtn").hidden = !can;
   $("scratchBtn").parentElement.classList.toggle("scratchy", can); // the buttons stack (styles.css)
   if (!can) scratchClose(true);
-  requestAnimationFrame(fitLine);
+  requestAnimationFrame(fitProb);
 }
 function scratchOpen() {
   if (G.busy || !G.running || scratch.open) return;
