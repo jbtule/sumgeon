@@ -2834,6 +2834,17 @@ function bossMark(n) {
 // showing as picked until then; picking the hero scrolls down to them. With one open, it's that
 // one, and once a run has been played, the last stratum stays picked as before.
 const strataOpen = () => openWings(progress, recs, st.start);
+// Scrolls the start screen to "Pick a stratum", its label at the top (a little room above it).
+function toStrata() {
+  const g = document.querySelector(".strata"), grp = g && g.closest(".grp");
+  if (!grp || !G.onMenu) return;
+  // Whichever box scrolls: the card on a phone, the overlay on an iPad.
+  let box = grp.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box) return;
+  const top = box.scrollTop + grp.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+  box.scrollTo({ top: Math.max(0, top), behavior: reduced() ? "auto" : "smooth" });
+}
 const stratumChosen = () => G.chose === PID || strataOpen().length <= 1 || !fresh();
 function wingsHTML() {
   const open = strataOpen(), chosen = stratumChosen();
@@ -2928,7 +2939,7 @@ function menu() {
   $("go").onclick = () => {
     if (docked()) return; // a second tap on Back (Monsters & Heroes, Settings) landed here
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
-    if (!stratumChosen()) { $("warn").textContent = "Pick a stratum first."; document.querySelector(".strata").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.stratumFirst, true); return; }
+    if (!stratumChosen()) { $("warn").textContent = "Pick a stratum first."; toStrata(); say("p", PHRASE.stratumFirst, true); return; }
     descend(null, "enter");
   };
 }
@@ -4103,7 +4114,7 @@ function wireCaptain() {
     if ($("warn")) $("warn").textContent = "";
     pickOpen = false; redraw();
     // First play: the strata next, scrolled to (gently) once the hero's line has started.
-    if (G.onMenu && !custom && !stratumChosen()) setTimeout(() => { const s = document.querySelector(".strata"); if (s && G.onMenu) (s.closest(".grp") || s).scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); }, 350);
+    if (G.onMenu && !custom && !stratumChosen()) setTimeout(toStrata, 350);
   });
 }
 
