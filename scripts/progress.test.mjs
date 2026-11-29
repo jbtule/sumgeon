@@ -218,3 +218,17 @@ const rec = (b, extra = {}) => Object.assign({ b, n: 3, c: 3, ms: 1500, t: NOW -
 }
 
 console.log("✓ progress: step states, grids, needs work, fact details");
+
+// A skill step's mastered count goes by its class (learn.js masteredSet): the Mines' money, 8 of it
+// mastered, shows all of it mastered; a memorized step counts fact by fact.
+{
+  const { WINGS: W, PATHS: P } = await import("../js/wings.js");
+  const { skillClasses } = await import("../js/learn.js");
+  const mines = W.find((w) => w.id === "mines"), money = skillClasses(P.mines).find((c) => P.mines[c.step].name === "Money");
+  const recs = Object.fromEntries(money.keys.slice(0, 8).map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
+  const row = stepRows(mines, { mines: { depth: 30, megas: 2 } }, recs, 3).find((r) => r.name === "Money");
+  assert.equal(row.mastered, row.total, "the money step: mastered as a class");
+  const seven = Object.fromEntries(money.keys.slice(0, 7).map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
+  assert.equal(stepRows(mines, { mines: { depth: 30, megas: 2 } }, seven, 3).find((r) => r.name === "Money").mastered, 7);
+  console.log("✓ progress: skills mastered by class");
+}

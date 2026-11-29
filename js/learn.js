@@ -595,6 +595,39 @@ export function examRound(path, recs) {
   return sum;
 }
 
+/* ---------- mastery by class (DESIGN.md §14.2) ----------
+   Memorized facts are mastered one by one (7 + 8 isn't 6 + 9). A skill isn't: counting 3 dimes and
+   2 pennies is the same skill as 4 dimes and a penny, so the 138 money problems, the rulers, the
+   clocks, place value and the other slow, worked kinds (untimed) count by class: each step's
+   skill facts are one class, mastered as a whole once SKILL_MASTERED of them, or SKILL_SHARE of
+   them when that's fewer, are at the top box (topBox). The Legend's 80% and Progress's mastered
+   counts go by it; practice doesn't change (every sample is still asked). Decided with Jay,
+   2026-11-29, from sims: by fact, the Crystal Mines' Legend came at about depth 60 for a fluent
+   player (its rulers and dollars, each asked by one visiting monster, were placed but rarely
+   reviewed), by step about 40, level with the Hall and the Tower; by level it was 45 to 55. */
+export const SKILL_MASTERED = 8, SKILL_SHARE = 1 / 3;
+const classCache = new WeakMap();
+// The path's skill classes: [{ step, keys }], one per step with skill facts.
+export function skillClasses(path) {
+  if (classCache.has(path)) return classCache.get(path);
+  const by = new Map();
+  for (const f of pathFacts(path)) {
+    if (!untimed(f.band, f.key, factOf(f.key))) continue;
+    if (!by.has(f.step)) by.set(f.step, []);
+    by.get(f.step).push(f.key);
+  }
+  const out = [...by.entries()].map(([step, keys]) => ({ step, keys, need: Math.min(SKILL_MASTERED, Math.ceil(SKILL_SHARE * keys.length)) }));
+  classCache.set(path, out);
+  return out;
+}
+// The keys that count as mastered on this path: every fact at the top box, and every fact of a
+// skill class that's mastered as a whole.
+export function masteredSet(path, recs) {
+  const set = new Set(pathFacts(path).filter((f) => topBox(recs[f.key])).map((f) => f.key));
+  for (const c of skillClasses(path)) if (c.keys.filter((k) => set.has(k)).length >= c.need) c.keys.forEach((k) => set.add(k));
+  return set;
+}
+
 // Every band a path asks.
 export const pathBands = (path) => [...new Set(path.flatMap((s) => s.parts.map(([b]) => b)))];
 const allLevels = (bandKey) => BANDS[bandKey].levels.map((_, i) => i);
