@@ -3728,7 +3728,7 @@ function mapTab() {
     : kept && typeof kept.wing === "string" && Number.isInteger(kept.depth) && Number.isInteger(kept.floor) ? { wing: kept.wing, depth: kept.depth, floor: kept.floor + (kept.stage === "floor" ? 1 : 0) } : null;
   const current = wing().id, strata = mapLayout({ progress, recs, open: openWings(progress, recs, st.start), current, seen, rescue: nextRescue(team) != null, run });
   const Wpx = (box.clientWidth || 340) - MINI_GUTTER, H = Math.round(Math.max(170, Math.min(250, Wpx * 0.56))), pct = (v, of) => (v / of * 100).toFixed(2) + "%";
-  const surface = surfaceHTML({ W: Wpx, H, hz: Math.round(H * 0.74), heroes: sceneHeroes(), stall: STALL });
+  const surface = surfaceHTML({ W: Wpx, H, hz: Math.round(H * 0.74), heroes: sceneHeroes(), stall: shopOK() ? STALL : "" }); // Trollar's stall only once the shop is open, as on the start scene
   const art = { captain: hasCaptain() };
   // Two layers in each stratum: its far rock (blurred, dim, moving slower: parallax) behind its
   // levels, clipped to the stratum, so each stratum's far rock is its own.
