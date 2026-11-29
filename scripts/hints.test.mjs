@@ -119,8 +119,9 @@ for (const band of Object.keys(BANDS)) {
       assert.ok(after.say.includes(f.op === "R" ? `${f.quo} R ${f.rem}` : `${f.whole} and ${f.num}/${f.d}`), `${p.key}: ${after.say}`);
       continue;
     }
-    // A comparison's answer is its symbol: "3 + 4 ? 8" before, "3 + 4 < 8" after.
-    assert.ok(before.say.endsWith(f.sym ? f.l + " ? " + f.r : "= ?"), `${p.key}: ${before.say}`);
+    // A comparison's answer is its symbol: "3 + 4 ? 8" before, "3 + 4 < 8" after. A pattern asks
+    // "What comes next?" (counting, as the guides teach it), not "5 + 1 = ?".
+    assert.ok(f.op === "…" ? before.say.endsWith("?") && !/= \?$/.test(before.say) : before.say.endsWith(f.sym ? f.l + " ? " + f.r : "= ?"), `${p.key}: ${before.say}`);
     assert.ok(after.say.endsWith(f.sym ? f.l + " " + f.sym + " " + f.r : "= " + f.ans), `${p.key}: ${after.say}`);
     assert.ok(!/NaN|undefined|-\d/.test(before.say.replace(/ − /g, " ")), `${p.key}: ${before.say}`);
   }
@@ -479,16 +480,18 @@ import { patternFacts } from "../js/patterns.js";
     assert.ok(saysAnswer(f, w.say), `${f.key}: ${w.say}`);
     if (f.kind === "long" || f.kind === "add") continue;
     assert.ok(b.layer, `${f.key} draws on the clock`);
-    if (f.m && f.kind !== "hour") {
+    // Half past is the long hand on the 6 (1st grade), not a count by 5s.
+    if (f.kind === "time" && f.m === 30) assert.ok(!b.layer.fives && !/30/.test(b.say), `${f.key}: ${b.say}`);
+    else if (f.m && f.kind !== "hour") {
       assert.ok(b.layer.fives < f.m && b.layer.ask === "?", `${f.key}: the count stops short`);
       assert.ok(!new RegExp(`\\b${f.m}\\b`).test(b.say), `${f.key}: ${b.say}`);
     }
   }
-  assert.equal(hintFor(clockFact("half", "time", 4, 30), false).say, "The short hand shows the hour. Count by 5s from the 12 to the long hand: 5, 10, 15, … ?");
+  assert.equal(hintFor(clockFact("half", "time", 4, 30), false).say, "The short hand shows the hour. The long hand is on the 6: half past. Half an hour is how many minutes?");
   assert.equal(hintFor(clockFact("half", "time", 4, 0), true).say, "The short hand points to the 4. The long hand is on the 12. It's 4:00.");
   for (const f of patternFacts().filter((x) => x.op === "…")) {
     const b = hintFor(f, false);
-    assert.ok(b.hops && b.say.endsWith("= ?") && b.hops.labels.some((l) => l.endsWith("= ?")), f.key);
+    assert.ok(b.hops && /(next|missing)\?$/.test(b.say), f.key);
   }
   // Odd and even: the rule before, the count after.
   const oe = patternFacts().find((x) => x.op === "◐" && x.max === 20);

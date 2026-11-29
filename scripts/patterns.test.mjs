@@ -32,14 +32,16 @@ for (const { id } of PATTERN_LEVELS) {
     if (id === "back") assert.ok(p.nums[0] <= 20 && step === -1, what);
     // 1st grade counts back from 20, four shown, down to ten or past it.
     if (id === "back20") assert.ok(p.nums[0] <= 20 && p.nums[0] >= 11 && p.nums.length === 5 && p.ans <= 16, what);
-    // The hint: one hop per gap, labeled with the step; the hop into the □ asks "= ?" until it's
-    // worked, and the words finish it.
+    // The hint: one hop per gap, labeled with the step (a pattern from a rule only its first, the
+    // rule being what's asked). Before answering it's counting, "Count on by 5s: …, What comes
+    // next?", as the guides teach it; worked, the words finish it.
     const before = patternHint(p, false), after = patternHint(p, true);
-    const sign = step < 0 ? "−" : "+", k = Math.abs(step);
+    const sign = step < 0 ? "−" : "+", k = Math.abs(step), counting = [1, 2, 5, 10, 100].includes(k);
     assert.equal(before.hops.labels.length, p.nums.length - 1);
-    before.hops.labels.forEach((l, i) => assert.equal(l, i === p.blank - 1 ? `${sign}${k} = ?` : `${sign}${k}`, what));
+    before.hops.labels.forEach((l, i) => assert.equal(l, counting || i === 0 ? `${sign}${k}` : "?", what));
     assert.ok(after.hops.labels.every((l) => l === `${sign}${k}`), what);
-    assert.ok(before.say.endsWith(`${p.nums[p.blank - 1]} ${sign} ${k} = ?`), `${what}: ${before.say}`);
+    assert.ok(/(What comes next|What's missing)\?$/.test(before.say) && !/=/.test(before.say), `${what}: ${before.say}`);
+    if (counting) assert.ok(before.say.startsWith(`Count ${step < 0 ? "back" : "on"}`), `${what}: ${before.say}`);
     assert.ok(after.say.endsWith(`= ${p.ans}`), `${what}: ${after.say}`);
     assert.ok(!before.say.includes(`= ${p.ans}`), `${what}: the hint doesn't give the answer`);
     // The drawing.
@@ -88,9 +90,11 @@ assert.equal(patternText(twos), "2, 4, 6, □");
 const mid = { nums: [2, 4, 6, 8], blank: 1, ans: 4, step: 2 };
 assert.equal(spokenPattern(mid), "Two, blank, six, eight. What's missing?");
 assert.equal(spokenPatternAnswer(mid), "Four is missing.");
-assert.equal(patternHint(twos, false).say, "Each slime is 2 more. 6 + 2 = ?");
+assert.equal(patternHint(twos, false).say, "Count on by 2s: 2, 4, 6, … What comes next?");
 assert.equal(patternHint({ nums: [10, 9, 8, 7], blank: 3, ans: 7, step: -1 }, true).say, "Each slime is 1 less. 8 − 1 = 7");
-assert.deepEqual(patternHint(mid, false).hops.labels, ["+2 = ?", "+2", "+2"]);
+assert.deepEqual(patternHint(mid, false).hops.labels, ["+2", "+2", "+2"]);
+assert.equal(patternHint(mid, false).say, "Count on by 2s: 2, … What's missing?");
+assert.equal(patternHint({ nums: [3, 9, 15, 21, 27], blank: 4, ans: 27, step: 6 }, false).say, "3 to 9 is +6. Is that the rule all along? What comes next?", "a rule: the kid finds it");
 
 // Odd and even: the count is right, varies, and is never all of them.
 for (const lv of ODD_LEVELS) {

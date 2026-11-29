@@ -583,6 +583,9 @@ export function timeHint(f, worked) {
       : { layer: { glow: "hour" }, say: "The short hand shows the hour. The long hand is on the 12: o'clock!" };
   }
   if (worked) return { layer: { glow: "minute", ring: [h], fives: m }, say: `The short hand just passed the ${h}. Count by 5s: ${fivesList(m)}. It's ${digital(h, m)}.` };
+  // Half past (1st grade: hours and half hours) is the long hand on the 6, not a count by 5s,
+  // which is 2nd grade's.
+  if (m === 30) return { layer: { glow: "minute" }, say: "The short hand shows the hour. The long hand is on the 6: half past. Half an hour is how many minutes?" };
   // Before answering only the first half of the 5s are labeled, as clockHint does, so the count
   // is started but not finished (it used to stop one short: 5, 10, 15, 20, 25, ?).
   const half = 5 * Math.floor((m - m % 5) / 10);
