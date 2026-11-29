@@ -2342,11 +2342,12 @@ function pause(auto) {
   $("pSettings").onclick = () => settings(true);
   $("pExit").onclick = () => {
     const b = $("pExit");
-    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Exit? This run ends"; say("p", PHRASE.exitSure, true); return; }
-    // The run's place goes to the player's linked devices, to keep going there (shareRun).
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Exit? Keep going later"; say("p", PHRASE.exitSure, true); return; }
+    // The run's place is kept, to keep going here ("Keep going?" on the start screen) or on the
+    // player's linked devices (shareRun). Armed items go back in the bag now, so it keeps none.
     const snap = G.floors && G.cur ? runSnap("problem") : null;
     G.paused = null; G.running = false; clearRun(); record(); refundArmed(); musicNow(); scratchClose(true);
-    if (snap) { snap.fx = {}; shareRun(snap); syncSoon(); }
+    if (snap) { snap.fx = {}; try { store.player(PID).set("run", snap); } catch (e) { /* not kept */ } shareRun(snap); syncSoon(); }
     newRun(); loadMonster(0, true);
     menu();
   };
@@ -2510,15 +2511,16 @@ function redrawFight() {
    run. So the run in progress is saved as it goes (saveRun): when each problem comes up, as an
    answer lands (the next problem, or the monster beaten), when a floor is cleared (the next
    floor), and on pausing or leaving the app (the answer time so far). Per player as "run", never
-   synced (merge.js LOCAL_KEYS): it's this device's game in progress. A finished, lost or exited
-   run clears it, and so does starting a new one. On the start screen, a run saved in the last
+   synced (merge.js LOCAL_KEYS): it's this device's game in progress. A finished or lost run
+   clears it (an exited one is kept, for Keep going), and so does starting a new one. On the start screen, a run saved in the last
    RUN_KEEP_MS is offered as "Keep going?" (keepGoing), at the problem it was on. Anything in it
    that doesn't fit the game as it is now (an update, a dungeon version change) and it's dropped,
    quietly, with its armed items back in the bag.
    Exit the dungeon shares the run with the player's linked devices ("shared", merge.js
    newerRun): the same snapshot, stamped with the time and this device, its armed items left out
    (they went back in the bag here), then a sync. Another device offers it as "Keep going?" when
-   it's newer than its own saved run; this one never does (it was exited here). Continuing a run
+   it's newer than its own saved run; this one offers it too, from its own saved copy (Exit keeps it
+   as "run", its armed items already back in the bag). Continuing a run
    (either kind) or starting a new one, on any device, leaves a tombstone in its place, so an
    exited run is never continued twice. A run closed without Exit stays this device's own, so a
    kid playing on one device isn't offered their run on another mid-fight. */
@@ -2572,7 +2574,11 @@ function sharedRun() {
 }
 // What "Keep going?" offers: this device's saved run, or one exited on another device, the newer.
 function keptRun() {
-  const mine = savedRun(), theirs = sharedRun();
+  let mine = savedRun();
+  const theirs = sharedRun(), x = PID ? store.player(PID).get("shared", null) : null;
+  // A run exited here, then continued (or a new one started) on another device since: its
+  // tombstone is newer, so this device's copy is gone too (never continued twice).
+  if (mine && x && !x.s && x.by !== ME && typeof x.t === "number" && x.t > mine.s.at) { dropRun(mine.s); mine = null; }
   return theirs && (!mine || theirs.shared.t > mine.s.at) ? theirs : mine;
 }
 // Dropped: armed items (a Shield never used) go back in the bag, as at a run's end.
