@@ -547,6 +547,19 @@ h1 b{color:var(--coral);font-weight:400}
 .prob svg.pattern{display:block;width:min(calc(100vw - 132px),400px);height:auto;max-height:22dvh;overflow:visible}
 @media (max-width: 759px) and (max-height: 700px){.prob svg.pattern{max-height:19dvh}}
 .game.slimes .probrow,.game.pic .probrow{justify-self:center}
+/* On iPad and desktop the slimes and pictures fit the right column beside the 🔊 and 💡 (on an iPad mini the
+   viewport-sized row ran past it): the row takes the column and the slimes the rest of it. */
+@media (min-width: 760px){
+  /* As on phones, the 🔊 and 💡 stack beside the picture, so it gets the column's width. */
+  .game.slimes .probrow,.game.pic .probrow,.game.find .probrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;grid-auto-flow:column;align-items:center;gap:6px;justify-self:stretch;min-width:0}
+  .game.slimes .probrow .icon-btn,.game.pic .probrow .icon-btn,.game.find .probrow .icon-btn{grid-column:1}
+  .game.slimes .prob,.game.pic .prob,.game.find .prob{grid-column:2;grid-row:1/4;justify-self:center;min-width:0;max-width:100%}
+  .game.slimes .probrow .supercharge,.game.pic .probrow .supercharge,.game.find .probrow .supercharge{grid-column:1;grid-row:3;justify-self:center;flex-direction:column;padding:2px 4px}
+  .game.slimes .prob svg.pattern{width:min(100%,400px)}
+  .game.pic .prob svg,.game.find .prob svg:not(.coins){max-width:100%}
+  .game.find .prob{width:100%}
+  .game.find .prob svg.coins{max-width:100%}
+}
 /* On phones the 🔊 and 💡 buttons stack beside the slimes, so the row gets the width. */
 @media (max-width: 759px){
   .game.slimes .probrow,.game.pic .probrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;grid-auto-flow:column;align-items:center;gap:6px;justify-self:stretch}
