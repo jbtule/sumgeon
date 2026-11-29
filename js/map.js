@@ -1,4 +1,4 @@
-// The map (Monsters & Heroes → 🗺 Map): a just-for-fun cutaway of the earth under the Sumgeon's
+// The map (the Numbernomicon → 🗺 Map): a just-for-fun cutaway of the earth under the Sumgeon's
 // door. Each stratum is a place you go down through, level by level (WINGS order): the Cellar's
 // brick vaults, the Hall's marble stories, the Mines' crystal caverns, the Tables Tower hanging
 // upside down through the earth, and the Forge's glowing forge floors. Each depth is one level,
