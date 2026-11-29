@@ -56,9 +56,93 @@ import { award as awardAchievements, catalog as achCatalog, freshAchievements, u
 import { renderCard, shareCard } from "./sharecard.js";
 import { installWay, isIPad, safariVersion, iosSteps, ICONS as INSTALL_ICONS } from "./install.js";
 import { achievementLine } from "./lines.js";
+import { farUrl, axes, tiltStep, shifts, moved, TILT } from "./backdrop.js";
 
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- the fight's backdrop and frosted glass (js/backdrop.js, styles.css body.glass) ----------
+   ?glass turns it on (GLASS_DEFAULT says whether it's on without the flag; ?glass=0 turns it off).
+   The backdrop's two layers drift by CSS; with "Tilt to look around" on (st.tilt, Settings → Game)
+   and the device sending its tilt, they follow it instead (body.tilting). ?tilt forces tilt on to try
+   it on a desktop: the pointer's place stands in for the tilt, or ?tilt=<x>,<y> holds one (degrees). */
+const GLASS_DEFAULT = false;
+const GLASS = (() => { const q = new URLSearchParams(location.search); return q.has("glass") ? q.get("glass") !== "0" : GLASS_DEFAULT; })();
+const TILT_SIM = (() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("tilt")) return null;
+  const [x, y] = (q.get("tilt") || "").split(",").map(Number);
+  return Number.isFinite(x) ? { x, y: Number.isFinite(y) ? y : 0 } : "pointer";
+})();
+// iOS asks before sending the tilt (DeviceOrientationEvent.requestPermission, only from a tap).
+const tiltAsks = () => typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
+const TL = { raw: null, base: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, shown: null, raf: 0, live: false, listening: false, granted: false };
+const farDone = {};
+function backdropUI() {
+  document.body.classList.toggle("glass", GLASS);
+  if (!GLASS) return;
+  const id = document.body.dataset.stratum || "cellar";
+  if (!farDone[id]) farDone[id] = farUrl(id);
+  $("backdrop").style.setProperty("--far", farDone[id]);
+  tiltUI();
+}
+const tiltWanted = () => GLASS && !reduced() && !!(TILT_SIM || st.tilt);
+// Listen for the tilt while it's wanted; until it arrives (or without it), the layers drift.
+function tiltUI() {
+  const want = tiltWanted();
+  if (want && !TL.listening) {
+    TL.listening = true;
+    if (TILT_SIM && TILT_SIM !== "pointer") tiltRaw(TILT_SIM, true);
+    else if (TILT_SIM) addEventListener("pointermove", onTiltPointer, { passive: true });
+    else addEventListener("deviceorientation", onTilt);
+  } else if (!want && TL.listening) {
+    TL.listening = false;
+    removeEventListener("deviceorientation", onTilt); removeEventListener("pointermove", onTiltPointer);
+  }
+  if (!want) { TL.live = false; TL.shown = null; cancelAnimationFrame(TL.raf); TL.raf = 0; $("bdFar").style.transform = $("bdNear").style.transform = ""; }
+  document.body.classList.toggle("tilting", want && TL.live);
+}
+function onTilt(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  tiltRaw(axes(e.beta, e.gamma, angle), false);
+}
+function onTiltPointer(e) { tiltRaw({ x: (e.clientX / innerWidth - 0.5) * 2 * TILT.maxDeg, y: (e.clientY / innerHeight - 0.5) * 2 * TILT.maxDeg }, true); }
+// A new reading: kept, and one frame asked for (however often it comes, at most one a frame).
+function tiltRaw(raw, sim) {
+  TL.raw = raw; TL.sim = sim;
+  if (!TL.live) { TL.live = true; TL.base = sim ? { x: 0, y: 0 } : { ...raw }; document.body.classList.add("tilting"); }
+  if (!TL.raf) TL.raf = requestAnimationFrame(tiltFrame);
+}
+function tiltFrame() {
+  TL.raf = 0;
+  if (!TL.raw || document.hidden || !$("ov").hidden || !tiltWanted()) return;
+  const next = tiltStep(TL, TL.raw, TL.sim ? { ...TILT, recenter: 0 } : TILT);
+  TL.base = next.base; TL.cur = next.cur;
+  const s = shifts(TL.cur);
+  if (moved(TL.shown, s)) {
+    TL.shown = s;
+    $("bdFar").style.transform = `translate3d(${s.far.x}px,${s.far.y}px,0) scale(1.04)`;
+    $("bdNear").style.transform = `translate3d(${s.near.x}px,${s.near.y}px,0)`;
+  }
+  // Still easing toward where the device is: another frame (a still device stops asking).
+  if (Math.abs(next.target.x - TL.cur.x) > 0.004 || Math.abs(next.target.y - TL.cur.y) > 0.004) TL.raf = requestAnimationFrame(tiltFrame);
+}
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("bd-paused", document.hidden);
+  if (!document.hidden && TL.raw && !TL.raf && tiltWanted()) TL.raf = requestAnimationFrame(tiltFrame);
+});
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", () => { if (GLASS) tiltUI(); });
+// The Settings switch: turning it on asks iOS for the tilt (from this tap); refused, it stays off.
+async function setTilt(on, box) {
+  if (on && tiltAsks() && !TL.granted) {
+    let r = "denied";
+    try { r = await DeviceOrientationEvent.requestPermission(); } catch (e) { /* not from a tap, or no sensor */ }
+    TL.granted = r === "granted";
+    if (!TL.granted) { on = false; if (box) box.checked = false; }
+  }
+  st.tilt = on; saveSettings(); tiltUI();
+}
 
 // Fit the phone layout to the height Safari really shows. With iOS Safari's floating toolbar,
 // 100dvh can include the strip behind it, which hid the number pad when the game wasn't on the
@@ -824,6 +908,7 @@ $("dive").addEventListener("click", (e) => {
 // depth: how deep into this Wing (wings.js); the deepest reached when not given.
 function newRun(depth) {
   document.body.dataset.stratum = wing().id; // its wall and colors (styles.css)
+  backdropUI();
   // The floors' monsters are the ones whose step is open (DESIGN.md §4.3): the newest steps' at
   // depth 1, any of them deeper, the new steps' monsters more often (wings.js NEW_WEIGHT).
   // (A first run in the stratum meets them in the path's order.)
@@ -978,7 +1063,10 @@ const HP_ROOM = 36;
 function fitName(m) {
   const nm = $("mName"), row = nm.parentElement, bar = $("hpBar").parentElement;
   nm.classList.remove("long", "wrap");
-  const tight = () => row.clientWidth > 0 && matchMedia("(max-width: 759px)").matches && (row.scrollWidth > row.clientWidth + 1 || bar.offsetTop > nm.offsetTop + nm.offsetHeight / 2 || bar.clientWidth < HP_ROOM);
+  // (The HP's right edge past the row's padding counts too: scrollWidth misses spilling into the
+  // padding, which shows against the glass nameplate's edge.)
+  const spills = () => { const r = row.getBoundingClientRect(); return $("hpTxt").getBoundingClientRect().right > r.right - parseFloat(getComputedStyle(row).paddingRight) + 1; };
+  const tight = () => row.clientWidth > 0 && matchMedia("(max-width: 759px)").matches && (row.scrollWidth > row.clientWidth + 1 || spills() || bar.offsetTop > nm.offsetTop + nm.offsetHeight / 2 || bar.clientWidth < HP_ROOM);
   if (m.n.length > 13 || nm.scrollWidth > nm.clientWidth + 1 || tight()) nm.classList.add("long");
   if (tight()) nm.classList.add("wrap");
 }
@@ -2619,7 +2707,7 @@ function keepGoing(R) {
   G.onMenu = false;
   if (st.band !== s.band) { st.band = s.band; saveSettings(); }
   hide(); hideScene(); stopSpeech();
-  document.body.dataset.stratum = wing().id;
+  document.body.dataset.stratum = wing().id; backdropUI();
   G.depth = s.depth; G.floors = R.floors;
   diveUI();
   spritesFor(wing(), legendNow());
@@ -3133,6 +3221,7 @@ function settings(paused, tab) {
     ${toggle("sfxOn", "Sound effects", "", st.sfx)}
     ${toggle("voiceOn", "Voice", "Reads monsters and answers aloud", st.voice)}
   </div></div>
+  ${GLASS ? `<div class="grp"><span>Motion</span><div class="list">${toggle("tiltOn", "Tilt to look around", reduced() ? "Off while Reduce Motion is on" : "The room behind the monster moves as you tilt", st.tilt && (!tiltAsks() || TL.granted))}</div></div>` : ""}
   ${MUSIC_OFFERED ? `<div class="grp"><span id="musicHead">Music</span><div class="music-pick" id="musicPick" role="radiogroup" aria-labelledby="musicHead">${musicPickHTML()}</div></div>` : ""}
   <div class="grp"><span>Sound check</span><div class="soundcheck"><pre id="soundState"></pre><button class="small" type="button" id="soundTest">🔊 Test sound</button></div></div>`)}
   ${panel("progress", progressHTML())}
@@ -3142,6 +3231,7 @@ function settings(paused, tab) {
   $("openHelp").onclick = () => { helpFrom = !!paused; helpPage(); };
   $("sfxOn").onchange = () => { st.sfx = $("sfxOn").checked; sfx.setSfx(st.sfx); saveSettings(); };
   $("voiceOn").onchange = () => { st.voice = $("voiceOn").checked; setVoice(st.voice); saveSettings(); };
+  if ($("tiltOn")) $("tiltOn").onchange = () => setTilt($("tiltOn").checked, $("tiltOn"));
   wireMusicPick();
   // Sound check (Game tab): what the sound effects' audio reports, as ?audio shows, for the Home
   // Screen app, which has no address bar. Test plays the floor-cleared fanfare.
