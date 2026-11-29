@@ -26,11 +26,12 @@ export function fluentLimit(key) {
   return k ? fluentFor(k.band, key, k.ans) : 4000;
 }
 // A fact's state from its record: "new" (not seen), "learning" (box 0–2), "learned" (box 3) or
-// "mastered" (box 4); fluent: learned and answered, on average, inside its fluent time.
+// "mastered" (box 4, now or ever: learn.js topBox, so a slip doesn't take it away; its box shows
+// where it is now); fluent: learned and answered, on average, inside its fluent time.
 export function factState(rec, key) {
   if (!rec || !rec.n) return { state: "new", box: null, fluent: false };
   const b = rec.b || 0;
-  return { state: b >= 4 ? "mastered" : b >= 3 ? "learned" : "learning", box: b, fluent: b >= 3 && rec.ms > 0 && rec.ms < fluentLimit(key) };
+  return { state: topBox(rec) ? "mastered" : b >= 3 ? "learned" : "learning", box: b, fluent: b >= 3 && rec.ms > 0 && rec.ms < fluentLimit(key) };
 }
 export const STATE_WORDS = { new: "not seen yet", learning: "learning", learned: "learned", mastered: "mastered" };
 
@@ -238,14 +239,15 @@ export function kindsFor(openIds, recs) {
 }
 
 /* ---------- needs work ---------- */
-// The most-missed facts (by misses, then by miss rate), leaving out the ones since mastered; and
+// The most-missed facts (by misses, then by miss rate), leaving out the ones since mastered and
+// still in the top box (a mastered fact missed again is back to practise, so it's listed); and
 // the slowest facts they know but not yet by heart (learned, but their average time over the
 // fluent time), slowest for their fact first. Up to `limit` each: [{ key, misses, rate } |
 // { key, ms, over }].
 export function needsWork(recs, limit = 8) {
   const keys = Object.keys(recs || {}).filter((k) => known(k) && recs[k] && recs[k].n);
   const missed = keys.map((key) => { const r = recs[key], misses = r.n - (r.c || 0); return { key, misses, rate: misses / r.n, t: r.t || 0 }; })
-    .filter((m) => m.misses > 0 && !topBox(recs[m.key]))
+    .filter((m) => m.misses > 0 && !(recs[m.key].b >= 4))
     .sort((a, b) => b.misses - a.misses || b.rate - a.rate || b.t - a.t).slice(0, limit);
   const slow = keys.filter((k) => learned(recs[k]) && recs[k].ms > fluentLimit(k))
     .map((key) => ({ key, ms: recs[key].ms, over: recs[key].ms / fluentLimit(key) }))

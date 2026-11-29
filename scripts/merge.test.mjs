@@ -47,10 +47,12 @@ const SHAPE = {
   // 6: the same keys; ach.e holds Quip Fan once for each hero ("surprise:quips@2").
   6: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "spells", "told", "v", "wallet", "wings"],
   // 7: the run left with Exit the dungeon (run), when there is one.
-  7: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
+  7: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"],
+  // 8: the same keys; a fact mastered once keeps top: 1 in its rest, from either copy.
+  8: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
 };
 // Inside the record's achievements, by version (3 added the practice days and comebacks).
-const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"] };
+const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"], 8: ["c", "d", "e", "s"] };
 test("the record's shape matches its version", () => {
   const rec = busyRecord();
   assert.equal(rec.v, RECORD_VERSION);
@@ -82,6 +84,30 @@ test("facts: seen and right add up per device; box and time come from the latest
   server = sync(a, server);
   assert.equal(a.data.facts["+1,1"].t, now + 60000);
   assert.equal(a.data.facts["+1,1"].ms, 1200);
+});
+
+test("facts: mastered on either device stays mastered, whichever practised last", () => {
+  const a = device("a"), b = device("b");
+  answer(a, "+3,4", { t: now, b: 3 });
+  let server = sync(a, null);
+  server = sync(b, server);
+  // a masters it; b, not synced since, misses it later: b's box 0 is the latest, but a's box 4 counts.
+  answer(a, "+3,4", { t: now + 60000, b: 4 });
+  answer(b, "+3,4", { ok: false, t: now + 120000, b: 0 });
+  server = sync(a, server); server = sync(b, server); server = sync(a, server);
+  for (const d of [a, b]) {
+    const f = d.data.facts["+3,4"];
+    assert.equal(f.b, 0, "the latest practice still sets the box");
+    assert.equal(f.top, 1, "but it was mastered");
+  }
+  // Practised back up to box 4, the mark isn't needed in the record; on the device it stays.
+  answer(b, "+3,4", { t: now + 180000, b: 4 });
+  server = sync(b, server); server = sync(a, server);
+  assert.equal(a.data.facts["+3,4"].b, 4);
+  // Merging is still order-independent and idempotent with the mark.
+  const x = sync(device("x"), null);
+  assert.equal(canon(merge(server, x)), canon(merge(x, server)));
+  assert.equal(canon(merge(server, server)), canon(server));
 });
 
 test("settings: the latest edit wins, by the edit counter, not the clock", () => {
@@ -551,6 +577,12 @@ test("packing a record for the wire loses nothing", () => {
   const one = toRecord(busyPlayer(1), null, DEVICES[0]);
   assert.equal(canon(unpack(pack(one))), canon(one));
   assert.equal(pack(null), null);
+  // A fact mastered once (top), below box 4 now or back at it, with or without other fields.
+  const marked = toRecord(busyPlayer(1), null, DEVICES[0]), ks = Object.keys(marked.facts);
+  marked.facts[ks[0]] = [0, 2000, 5, {}, { top: 1 }];
+  marked.facts[ks[1]] = [3, 2000, 6, {}, { placed: 1, top: 1 }];
+  marked.facts[ks[2]] = [4, 2000, 7, {}, { top: 1 }];
+  assert.equal(canon(unpack(JSON.parse(JSON.stringify(pack(marked))))), canon(marked));
 });
 
 test("a busy player's data comes back from its record as it was (to the minute)", () => {

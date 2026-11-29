@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WINGS, PATHS, bossAt, runFloors, legendFacts, legendShare, legendReady, legendDue, legendBeaten, openLegend, beatLegend, priorityFacts, LEGEND_HP, BOSS_HP } from "../js/wings.js";
-import { examFacts, examKey, examRound, struggle, topBox, hpOf, BANDS } from "../js/learn.js";
+import { examFacts, examKey, examRound, struggle, topBox, hpOf, record, BANDS } from "../js/learn.js";
 import { MON, bossForm } from "../js/monsters.js";
 import { traitOf, mega, hitBy, charged, flipOf } from "../js/traits.js";
 import { isDrawKey } from "../js/shapes.js";
@@ -37,6 +37,10 @@ for (const w of WINGS) {
   const others = path.filter((s) => !s.priority && !s.review);
   if (others.length) assert.ok(legendReady(w, recs), "time, patterns and the like aren't needed");
   assert.ok(topBox({ b: 4 }) && !topBox({ b: 3 }) && !topBox(null));
+  // Mastered once stays mastered: a slip back to box 0 marks it, and it still counts.
+  const slipped = Object.assign({}, recs, { [fs[0].key]: record(recs[fs[0].key], { ok: false, ms: 2000, now: 2, fluentMs: 4000 }) });
+  assert.equal(slipped[fs[0].key].b, 0);
+  assert.ok(topBox(slipped[fs[0].key]) && legendReady(w, slipped), `${w.id}: a slip doesn't take a mastered fact away`);
 }
 
 // The boss at any depth becomes its golden form when the Legend is due, with its trait and its
@@ -194,4 +198,7 @@ console.log("✓ legend: when it's due, the exam, saving");
   assert.ok(legendReady(w, at(4)));
   const one = at(4); one[fs[0].key] = { b: 3 };
   assert.ok(legendProgress(w, one) < 1 && !legendReady(w, one));
+  // A mastered fact missed since (box 0, marked top) still counts whole.
+  one[fs[0].key] = { b: 0, top: 1 };
+  assert.equal(legendProgress(w, one), 1);
 }
