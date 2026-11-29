@@ -91,10 +91,6 @@ h1 b{color:var(--coral);font-weight:400}
 /* Enter the dungeon before a stratum is tapped (app.js stratumChosen): dimmed, and a tap says why. */
 .btns .big.wait{opacity:.5;filter:saturate(.4)}
 .btns .warn{flex:1 0 100%;margin:0;min-height:0;text-align:center}
-/* A won run's buttons: Go deeper across the top, Menu and Play again under it. */
-.btns.deeper{flex-wrap:wrap}
-.btns.deeper #deeper,.btns.deeper #nextStratum{flex:1 0 100%;order:-1}
-.btns.deeper #nextStratum{order:-2}
 /* "Keep going?" (a run the app lost in the background) above Enter, full width, with where it was. */
 .btns.keep{flex-wrap:wrap}
 .btns.keep #keepGoing{flex:1 0 100%;order:-1;white-space:normal;line-height:1.1}
@@ -110,7 +106,6 @@ h1 b{color:var(--coral);font-weight:400}
 .newmon b{font:400 15px Bungee,sans-serif;color:var(--gold)}
 @keyframes unlockpop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.05);opacity:1}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.unlocked{animation:none}}
-.card.page .btns.deeper{flex-wrap:wrap}
 .btns .warn:empty{display:none}
 /* A card's buttons dock at the bottom of the screen when the card is taller than it, so the main
    button is always in reach without scrolling: sticky in the overlay's scroll, over a fade of the
@@ -1716,9 +1711,11 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 /* The share symbol: sized to the button, or inline with the sheet's hint text. */
 .btns .big.ach-share .share-icon{width:26px;height:26px;display:block;margin:auto}
 .ach-share-hint .share-icon{width:1.15em;height:1.15em;vertical-align:-.2em}
-/* An iPhone SE: two buttons side by side under a full-width one (Menu, Play again under Go deeper)
-   keep their words inside them. */
-@media (max-width: 380px){.card .btns .big{padding-inline:12px}.card .btns.deeper .big.alt{font-size:16px}}
+/* A run's end card: Exit the dungeon and Go deeper (or Try again) side by side on an iPad and up;
+   on a phone, where "Exit the dungeon" doesn't fit half the width, one over the other, the main
+   button on top. */
+@media (max-width: 759px){.card .btns.end{flex-wrap:wrap}.card .btns.end .big{flex:1 0 100%}.card .btns.end .big:not(.alt){order:-1}}
+@media (max-width: 380px){.card .btns .big{padding-inline:12px}}
 /* A stratum in Endless (its Legend beaten): ∞ after its name on the depth map. */
 .wing b .endless-mark{font-style:normal;color:var(--gold);margin-left:4px}
 /* A ones-first answer typed backwards: its digits glow gold as they swap places (flipCells). */
