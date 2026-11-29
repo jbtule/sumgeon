@@ -48,7 +48,7 @@ import { chestSvg, purseSvg, walletSvg, walletMini, stallSvg, priceTag, billSvg,
 import { newKey, keysFor, isKey, linkFor, keyFromLink } from "./seal.js";
 import { syncPlayer, remoteVersion, SYNC_URL } from "./sync.js";
 import { SYNCED_KEYS, canon, pack, unpack } from "./merge.js";
-import { linkQR, SHARE_URL } from "./linkqr.js";
+import { linkQR, plainQR, SHARE_URL } from "./linkqr.js";
 import { award as awardAchievements, catalog as achCatalog, freshAchievements, unseen as unseenAchievements, rewardOf, achievementOf, cardLines,
   isComeback, notePracticeDay, holidaysOn, hitSurprises, noteEvent, keepDays, dayNumber, placeOldSurprises, placeOldQuips, paysFor, CARD_IDS } from "./achievements.js";
 import { renderCard, shareCard } from "./sharecard.js";
@@ -2835,15 +2835,15 @@ function shareFamilies() {
   G.onMenu = false; // an update waits until the start screen
   const canShare = typeof navigator.share === "function";
   show(`<div class="cardhead"><h2>Share Sumgeon</h2></div>
-  <p class="pnote share-fam-note">Scan to play Sumgeon on another family's phone or tablet. It's free, with no accounts or ads, and plays right in the browser.</p>
+  <p class="pnote share-fam-note">Sumgeon is free for noncommercial use. If your family enjoys learning with it, feel free to share it with others: scan to play on a phone or tablet.</p>
   <div class="link-qr share-qr" id="shareFamQr" role="img" aria-label="QR code for ${SHARE_URL}"></div>
   <p class="share-url">${SHARE_URL.replace(/^https:\/\//, "")}</p>
   <div class="row-btns share-fam-btns">${canShare ? `<button class="small" type="button" id="shareFamShare">${SHARE_ICON}Share…</button>` : `<button class="small" type="button" id="shareFamCopy">Copy link</button>`}</div>
   <div class="btns"><button class="big" id="shareFamDone">Done</button></div>`);
-  import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = linkQR(Q, SHARE_URL, { key: false }); })
+  import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = plainQR(Q, SHARE_URL); })
     .catch(() => { if ($("shareFamQr")) $("shareFamQr").hidden = true; });
   // Straight from the tap (iOS opens the share sheet only from one).
-  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon: a math dungeon crawler for kids. Free, with no accounts or ads.", url: SHARE_URL }).catch(() => {});
+  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math adventure for kids.", url: SHARE_URL }).catch(() => {});
   else $("shareFamCopy").onclick = () => copyButton($("shareFamCopy"), SHARE_URL); // with a "Copied!"
   $("shareFamDone").onclick = () => menu();
 }
