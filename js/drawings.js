@@ -1,3 +1,4 @@
+import { DEV_SHA } from "./build.js";
 // Recorded drawings: real kids' handwriting from the spell check's Record mode (review/spell/), shared
 // as a zip, to test the spell reader (js/sigil.js) on. No DOM: the page draws the PNGs, and
 // scripts/drawings-to-fixtures.mjs turns a shared zip into test fixtures.
@@ -38,7 +39,7 @@ export function zipName(date = new Date()) {
 }
 
 export function drawingsJSON(recordings, sha, date = new Date()) {
-  return JSON.stringify({ format: FORMAT, app: "sumgeon", build: sha || "dev", exported: date.toISOString(), recordings }, null, 1);
+  return JSON.stringify({ format: FORMAT, app: "sumgeon", build: sha || DEV_SHA, exported: date.toISOString(), recordings }, null, 1);
 }
 
 export const README = `Sumgeon spell drawings

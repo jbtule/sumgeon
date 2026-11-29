@@ -1,3 +1,4 @@
+import { DEV_SHA } from "./build.js";
 // Everything on screen: the game loop, the menu and players, and the attack animations.
 // Problems, monsters, saving, sound and speech live in their own modules.
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
@@ -2981,9 +2982,7 @@ function versionTotem() {
   if (old) old.remove();
   const t = document.createElement("div");
   t.id = "verTotem"; t.className = "ver-totem"; t.setAttribute("role", "status");
-  // Locally BUILD is "dev": show a stand-in as long as a real short sha (7), so the totem's size
-  // and placement can be judged before a deploy.
-  const shown = BUILD === "dev" ? "devsha2" : String(BUILD), chars = [...shown];
+  const shown = String(BUILD), chars = [...shown];
   t.setAttribute("aria-label", "Version " + shown);
   t.innerHTML = chars.map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
   // In the doorway: centered in the door's dark opening, the letters sized to fill its height.
@@ -4393,11 +4392,11 @@ function start(depth, enter, voiced, pause) {
    When the game wakes up (back to the tab or the Home Screen app) and every 15 minutes, it asks
    for version.json (written by scripts/stamp.mjs). If a newer version is deployed, it reloads at
    the next safe moment: on the start screen, never during a run. Progress is saved as it goes.
-   Locally the badge reads "dev" and there's nothing to check. */
-const BUILD = $("buildSha") ? $("buildSha").textContent.trim() : "dev";
+   Locally the badge reads the stand-in (DEV_SHA, js/build.js) and there's nothing to check. */
+const BUILD = $("buildSha") ? $("buildSha").textContent.trim() : DEV_SHA;
 let updateReady = false, lastCheck = 0;
 async function checkUpdate() {
-  if (BUILD === "dev" || updateReady || Date.now() - lastCheck < 5e3) return; // not twice in a moment (focus and wake arrive together)
+  if (BUILD === DEV_SHA || updateReady || Date.now() - lastCheck < 5e3) return; // not twice in a moment (focus and wake arrive together)
   lastCheck = Date.now();
   try {
     const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4437,7 +4436,7 @@ setInterval(checkUpdate, 15 * 60e3);
    over, so even the first visit works offline. */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* no offline play: the game still works */ });
-  if (BUILD === "dev") navigator.serviceWorker.ready.then((reg) => {
+  if (BUILD === DEV_SHA) navigator.serviceWorker.ready.then((reg) => {
     const here = location.origin, urls = [location.href].concat(performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(here)));
     if (reg.active) reg.active.postMessage({ warm: urls });
   }).catch(() => {});

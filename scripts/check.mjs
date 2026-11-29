@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { PAGES, stampWorker, stampCss } from "./stamping.mjs";
+import { PAGES, stampWorker, stampCss, BADGE } from "./stamping.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = false;
@@ -38,7 +38,10 @@ for (const f of readdirSync(join(root, "scripts")).filter((f) => f.endsWith(".te
 // module preloads go (scripts/preload.test.mjs checks they match the static import graph).
 const html = readFileSync(join(root, "index.html"), "utf8");
 if (!/<script type="importmap">[\s\S]*?<\/script>/.test(html)) fail("index.html has no import map");
-for (const s of ['href="styles.css"', 'src="js/app.js"', '<span id="buildSha">dev</span>', '<!-- modulepreload -->']) {
+// The version stand-in (js/build.js DEV_SHA) is the only placeholder: no page or game module
+// still says "dev" as the version shown.
+for (const f of ["js/app.js", "js/drawings.js"]) if (/BUILD === "dev"|\|\| "dev"|: "dev";/.test(readFileSync(new URL("../" + f, import.meta.url), "utf8"))) fail(`${f}: use DEV_SHA (js/build.js), not "dev", for the version`);
+for (const s of ['href="styles.css"', 'src="js/app.js"', BADGE, '<!-- modulepreload -->']) {
   if (html.split(s).length !== 2) fail(`index.html should have ${s} exactly once`);
 }
 
@@ -56,7 +59,7 @@ for (const [dir, script] of PAGES) {
   const page = readFileSync(join(root, dir, "index.html"), "utf8");
   if (!page.includes('<meta name="robots" content="noindex, nofollow">')) fail(`${dir}/index.html should be noindex`);
   if (!/<script type="importmap">[\s\S]*?<\/script>/.test(page)) fail(`${dir}/index.html has no import map`);
-  for (const s of ['<span id="buildSha">dev</span>', `src="${script}"`]) if (page.split(s).length !== 2) fail(`${dir}/index.html should have ${s} exactly once (stamp.mjs fills it in)`);
+  for (const s of [BADGE, `src="${script}"`]) if (page.split(s).length !== 2) fail(`${dir}/index.html should have ${s} exactly once (stamp.mjs fills it in)`);
 }
 if (!readFileSync(join(root, "review", "index.html"), "utf8").includes('<meta name="robots" content="noindex, nofollow">')) fail("review/index.html should be noindex");
 if (/review\//.test(html) || /review\//.test(app)) fail("the game shouldn't link to review/");
