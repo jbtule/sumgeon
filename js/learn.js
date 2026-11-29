@@ -288,6 +288,19 @@ export function scratchable(p) {
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
   return (p.op === "+" || p.op === "-") && Math.min(p.x, p.y) >= 10 && regroups(p);
 }
+// The scratch pad's frame (DESIGN.md §5.3, the 4th grade guide's area model): for × one digit and
+// two-digit × two-digit, the rectangle cut by place, its sides labeled (884 × 6: 800 | 80 | 4 by
+// 6; 27 × 23: 20 | 7 by 20 | 3) and its boxes empty, for the kid to fill in and add up. Only a
+// guide drawn under the chalk: never read. null for anything else.
+let frameSets = null;
+const placesOf = (n) => { const s = String(n); return [...s].map((d, i) => Number(d) * 10 ** (s.length - 1 - i)).filter(Boolean); };
+export function scratchFrame(p) {
+  if (!p || p.op !== "×") return null;
+  if (!frameSets) frameSets = new Set(BANDS.fourth.facts().filter((f) => f.set === "x1" || f.set === "x2").map(keyOf));
+  if (!frameSets.has(keyOf(p)) && !frameSets.has(p.key)) return null;
+  const big = Math.max(p.x, p.y), small = Math.min(p.x, p.y);
+  return { cols: placesOf(big), rows: small >= 10 ? placesOf(small) : [small] };
+}
 // A problem for a key, turned around half the time for + and ×.
 export function factOf(key, rnd) {
   const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
