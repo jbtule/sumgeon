@@ -2806,7 +2806,7 @@ function menu() {
   ${captainHTML()}
   ${lootRowHTML()}
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
-  <div class="menu-foot"><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)} · <button type="button" class="link menu-copy" id="menuCopy">© 2026 James Tuley</button></p></div>
+  <div class="menu-foot"><p class="pause-ver menu-ver">v ${esc(BUILD)} · <button type="button" class="link menu-copy" id="menuCopy">© 2026 James Tuley</button></p></div>
   <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
   if (kept) $("keepGoing").onclick = () => { if (!docked()) keepGoing(kept); };
   drawScene();
@@ -2978,23 +2978,24 @@ function drawScene() {
 // as a glowing totem, one letter above another, then fades away a few seconds later. A little
 // secret for grown-ups; nothing is said or saved.
 function versionTotem() {
-  const old = document.getElementById("verTotem");
-  if (old) old.remove();
+  const gap = document.querySelector(".scene-gap"), door = document.querySelector("#scene .d-door");
+  if (!gap || !door) return;
+  gap.querySelector(".ver-totem")?.remove();
+  clearTimeout(totemT);
   const t = document.createElement("div");
-  t.id = "verTotem"; t.className = "ver-totem"; t.setAttribute("role", "status");
+  t.className = "ver-totem"; t.setAttribute("role", "status");
   const shown = String(BUILD), chars = [...shown];
-  t.setAttribute("aria-label", "Version " + shown);
-  t.innerHTML = chars.map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
-  // In the doorway: centered in the door's dark opening, the letters sized to fill its height.
-  const door = document.querySelector("#scene .d-door") || document.querySelector(".d-door");
-  if (door) {
-    const r = door.getBoundingClientRect(), inner = r.height * 0.6, size = Math.max(9, Math.min(r.width * 0.5, inner / (chars.length * 1.02)));
-    Object.assign(t.style, { left: Math.round(r.left + r.width / 2) + "px", top: Math.round(r.top + r.height * 0.62) + "px", fontSize: size.toFixed(1) + "px" });
-  }
-  document.body.appendChild(t);
-  setTimeout(() => t.classList.add("out"), 3200);
-  setTimeout(() => t.remove(), 4200);
+  // In the doorway: centered in the door's dark opening, the letters sized to fill most of its
+  // height. It lives in the card's window onto the scene, so it scrolls, clips and goes with it.
+  const g = gap.getBoundingClientRect(), r = door.getBoundingClientRect();
+  const inner = r.height * 0.56, size = Math.max(6, Math.min(r.width * 0.5, inner / (chars.length * 1.02)));
+  Object.assign(t.style, { left: Math.round(r.left + r.width / 2 - g.left) + "px", top: Math.round(r.top + r.height * 0.58 - g.top) + "px", fontSize: size.toFixed(1) + "px" });
+  gap.appendChild(t);
+  // Filled after it's in the page, so a screen reader announces it.
+  requestAnimationFrame(() => { t.setAttribute("aria-label", "Version " + shown); t.innerHTML = chars.map((ch, i) => `<span style="--i:${i}" aria-hidden="true">${esc(ch)}</span>`).join(""); });
+  totemT = setTimeout(() => { t.classList.add("out"); totemT = setTimeout(() => t.remove(), 1000); }, 3200);
 }
+let totemT = 0;
 // A see-through button in the card's window, put over a part of the scene (hidden when too
 // little of it shows through the window to tap). pad: extra px around it, for a small one.
 function overScene(tap, gap, box, pad = 0) {

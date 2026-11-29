@@ -7,7 +7,7 @@
 //   and the map points each one at its stamped address).
 // - The footer's GitHub badge shows the short sha (which version is deployed); it links to
 //   the repo's front page (README), not the commit.
-// The source files stay runnable as-is; locally the badge just reads "dev".
+// The source files stay runnable as-is; locally the badge reads the stand-in "devsha2" (js/build.js DEV_SHA).
 import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";

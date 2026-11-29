@@ -40,7 +40,12 @@ const html = readFileSync(join(root, "index.html"), "utf8");
 if (!/<script type="importmap">[\s\S]*?<\/script>/.test(html)) fail("index.html has no import map");
 // The version stand-in (js/build.js DEV_SHA) is the only placeholder: no page or game module
 // still says "dev" as the version shown.
-for (const f of ["js/app.js", "js/drawings.js"]) if (/BUILD === "dev"|\|\| "dev"|: "dev";/.test(readFileSync(new URL("../" + f, import.meta.url), "utf8"))) fail(`${f}: use DEV_SHA (js/build.js), not "dev", for the version`);
+for (const dir of ["js", ...readdirSync(new URL("../review/", import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => "review/" + d.name)]) {
+  for (const f of readdirSync(new URL("../" + dir + "/", import.meta.url)).filter(f => f.endsWith(".js"))) {
+    const src = readFileSync(new URL(`../${dir}/${f}`, import.meta.url), "utf8");
+    if (/(BUILD|sha|buildSha)\b[^\n]{0,40}["']dev["']|["']dev["'][^\n]{0,40}\b(BUILD|sha|buildSha)\b/.test(src)) fail(`${dir}/${f}: use DEV_SHA (js/build.js), not "dev", for the version`);
+  }
+}
 for (const s of ['href="styles.css"', 'src="js/app.js"', BADGE, '<!-- modulepreload -->']) {
   if (html.split(s).length !== 2) fail(`index.html should have ${s} exactly once`);
 }
