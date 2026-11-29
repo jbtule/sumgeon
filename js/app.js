@@ -5204,11 +5204,18 @@ function paintBoard(c, b) {
   }
 }
 // The area model's frame (learn.js scratchFrame) under the chalk: the rectangle cut by place,
-// each side's parts written along it, its boxes empty, in faint dashed chalk, with room under it
-// to add the parts. top: where it starts (below the Scratch tag and its buttons). Only a guide:
-// Clear leaves it, and nothing reads it.
+// each side's parts written along it, its boxes empty, in faint dashed chalk; and under it (beside
+// it on a wide board) the workspace, as classrooms do it: a row for each box's product, lined up on
+// the right in place-value columns, a "+" and a line, and the total under it. top: where it starts
+// (below the Scratch tag and its buttons). Only a guide: Clear leaves it, and nothing reads it.
 function paintFrame(g, w, h, f, top) {
-  const left = 44, labelH = 22, room = Math.max(54, h * 0.3), W = Math.min(w - left - 16, 520), H = Math.min(h - top - labelH - room, 64 * f.rows.length + 16);
+  const n = f.cols.length * f.rows.length, digits = String(f.cols.reduce((a, c) => a + c, 0) * f.rows.reduce((a, c) => a + c, 0)).length;
+  const cell = Math.max(22, Math.min(40, w / 13)), wsW = cell * (digits + 1), left = 44, labelH = 22, avail = h - top - labelH - 10;
+  // Under the rectangle when the board is tall enough for its rows (a phone), else beside it (a
+  // wide board, or an iPhone SE's short one).
+  const underH = Math.min(64 * f.rows.length + 16, avail * 0.42), underRow = (avail - underH - 18) / (n + 1.4);
+  const beside = w >= 2 * wsW + 380 || (underRow < 20 && w - left - 16 - wsW - 34 >= 96);
+  const W = Math.min(w - left - 16 - (beside ? wsW + 34 : 0), 520), H = beside ? Math.min(64 * f.rows.length + 16, avail) : underH;
   if (W < 80 || H < 30) return;
   const x0 = left, y0 = top + labelH, big = f.cols.reduce((a, c) => a + c, 0), smallT = f.rows.reduce((a, c) => a + c, 0);
   const share = (parts, total, size, min) => { const raw = parts.map((p) => Math.max(min, size * p / total)), k = size / raw.reduce((a, b) => a + b, 0); return raw.map((v) => v * k); };
@@ -5224,6 +5231,21 @@ function paintFrame(g, w, h, f, top) {
   g.strokeRect(x0, y0, W, H);
   x = x0; for (let i = 0; i < f.cols.length - 1; i++) { x += cw[i]; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + H); g.stroke(); }
   y = y0; for (let j = 0; j < f.rows.length - 1; j++) { y += rh[j]; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + W, y); g.stroke(); }
+  // The workspace: n rows and the total, right-aligned with the rectangle (or beside it).
+  const wsRight = beside ? w - 16 : x0 + W, wsLeft = wsRight - wsW, wsTop = beside ? y0 - 6 : y0 + H + 18;
+  const rowH = Math.min(cell * 1.6, (h - wsTop - 10) / (n + 1.4));
+  if (rowH >= 16) {
+    const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    // Place-value columns, faint and dotted, so the digits line up.
+    g.save(); g.strokeStyle = "rgba(243,239,228,.13)"; g.setLineDash([2, 5]); g.lineWidth = 1.5;
+    for (let k = 1; k <= digits; k++) line(wsRight - k * cell, wsTop + 2, wsRight - k * cell, wsTop + rowH * (n + 1.25));
+    g.restore();
+    for (let k = 1; k < n; k++) line(wsLeft, wsTop + k * rowH, wsRight, wsTop + k * rowH);
+    g.textAlign = "center"; g.font = `800 ${Math.round(cell * 0.8)}px Nunito, sans-serif`;
+    g.fillText("+", wsLeft - cell * 0.4, wsTop + n * rowH - rowH * 0.25);
+    g.setLineDash([]); g.lineWidth = 2.5; g.strokeStyle = "rgba(243,239,228,.45)";
+    line(wsLeft - cell * 0.8, wsTop + n * rowH + 5, wsRight, wsTop + n * rowH + 5);
+  }
   g.restore();
 }
 // Drawing on a board's canvas with one finger, a pen or a mouse; can() says whether it may now.
