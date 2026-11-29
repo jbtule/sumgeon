@@ -457,7 +457,7 @@ const STAIRS = {
 };
 // The floors' markers: a dot (gold when cleared, coral on the floor you're on, plain, or dark), the
 // rescue floor's cage, and the boss floor's crossed swords ("a boss fight here": not a door, since the
-// depth's own door is the big one; the mega boss itself on a mega depth; dim in the dark).
+// depth's own door is the big one; dim in the dark), or on a mega depth the crown plaque.
 const bossSwords = (x, y, s, dark) => {
   const blade = dark ? "#5a6064" : "#e3e8ec", hilt = dark ? "#4a3d1e" : "#c8901c", t = y - 13 * s, b = y - 1;
   const blades = `M${r1(x - 6 * s)} ${r1(t)} L${r1(x + 5 * s)} ${r1(b - 2 * s)} M${r1(x + 6 * s)} ${r1(t)} L${r1(x - 5 * s)} ${r1(b - 2 * s)}`;
@@ -465,11 +465,28 @@ const bossSwords = (x, y, s, dark) => {
   return `<g class="map-swords" fill="none" stroke-linecap="round"><path d="${blades}" stroke="${DK}" stroke-width="${r1(4.4 * s)}"/><path d="${blades}" stroke="${blade}" stroke-width="${r1(2 * s)}"/>`
     + `<path d="${guards}" stroke="${DK}" stroke-width="${r1(4 * s)}"/><path d="${guards}" stroke="${hilt}" stroke-width="${r1(1.8 * s)}"/></g>`;
 };
+// A mega boss's floor: a gold crown on a small round plaque, a symbol rather than a mini mega boss
+// (the boss drawn that small read as a muddle; the big one stands by the door). Lit when the depth
+// is cleared (a warm glow), plain gold on the depth you're on, dim in the dark (the darkness overlay
+// dims it further going down).
+const CROWN = "M-7 3.5 L-8.4 -5 L-4 -1.2 L0 -7.2 L4 -1.2 L8.4 -5 L7 3.5Z";
+export function megaCrown(cx, cy, r, state) {
+  const dark = state === "dark", lit = state === "done", k = r / 11;
+  const rim = dark ? "#4a3d1e" : "#c8901c", face = dark ? "#151b1e" : "#1f3138", gold = dark ? "#5c4f2c" : "#ffc93c", tip = dark ? "#4a4238" : "#fff2b8";
+  const crown = CROWN.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${r1(cx + x * k)} ${r1(cy + y * k)}`);
+  const band = `<rect x="${r1(cx - 7 * k)}" y="${r1(cy + 2.5 * k)}" width="${r1(14 * k)}" height="${r1(3.4 * k)}" rx="${r1(0.8 * k)}"/>`;
+  const tips = [[-8.4, -5], [0, -7.2], [8.4, -5]].map(([x, y]) => `<circle cx="${r1(cx + x * k)}" cy="${r1(cy + y * k)}" r="${r1(1.5 * k)}"/>`).join("");
+  return `<g class="map-mega ${lit ? "lit" : dark ? "dim" : "plain"}">`
+    + (lit ? `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r * 1.9)}" fill="url(#mgold)"/>` : "")
+    + ink(`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}"/>`, rim, Math.max(1, r1(1.4 * k)), !dark)
+    + `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r - 2.4 * k)}" fill="${face}"/>`
+    + ink(`<path d="${crown}"/>` + band, gold, Math.max(0.8, r1(0.9 * k)), !dark) + `<g fill="${tip}">${tips}</g></g>`;
+}
 function floorMarks(S, lv) {
   let s = "";
   for (const f of lv.floors) {
     const p = stepAt(S.id, lv, f.i - 1), y = p.cy + (S.id === "tower" ? 0 : 6);
-    if (f.kind === "boss") { s += lv.stage === 3 ? use(bossId(S.id, 3), p.cx, y + 1, S.id === "tower" ? 18 : 24, f.state === "dark") : bossSwords(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
+    if (f.kind === "boss") { s += lv.stage === 3 ? megaCrown(p.cx, y - 7, S.id === "tower" ? 6.5 : 8, f.state) : bossSwords(p.cx, y, S.id === "tower" ? 0.8 : 1, f.state === "dark"); continue; }
     if (f.kind === "rescue") { s += cage(p.cx, y); continue; }
     const c = f.state === "done" ? "#ffc93c" : f.state === "now" ? "#ff5a4e" : f.state === "dark" ? "#20282c" : "#8a9599";
     s += `<circle cx="${r1(p.cx)}" cy="${r1(y - 4)}" r="${S.id === "tower" ? 3.5 : 4.5}" fill="${c}" stroke="${DK}" stroke-width="2"/>`;
@@ -788,8 +805,8 @@ export function farSvg(S) {
 
 /* ---------- the sprite ----------
    Everything the pieces share, in one hidden SVG: the gradients and patterns, and each drawing
-   (<use>d by the pieces): every stratum's boss forms (stages 0–3 and the Legend), the monsters, the
-   captain. art: { captain: svg string }. */
+   (<use>d by the pieces): every stratum's mega boss (by the door every 5th depth) and golden Legend
+   boss, the monsters scattered, the captain. art: { captain: svg string }. */
 const inner = (svgStr) => { const m = /^<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svgStr); return m ? { vb: m[1], body: m[2] } : null; };
 const symbol = (id, svgStr) => { const m = inner(svgStr); return m ? `<symbol id="${id}" viewBox="${m.vb}">${m.body}</symbol>` : ""; };
 export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
