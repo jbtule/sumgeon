@@ -65,7 +65,7 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
    ?glass turns it on (GLASS_DEFAULT says whether it's on without the flag; ?glass=0 turns it off).
    The backdrop (#fightBg: the stratum's far layer from the map, behind the fight only) drifts by
    CSS. */
-const GLASS_DEFAULT = false;
+const GLASS_DEFAULT = true;
 const GLASS = (() => { const q = new URLSearchParams(location.search); return q.has("glass") ? q.get("glass") !== "0" : GLASS_DEFAULT; })();
 const farDone = {};
 function backdropUI() {
