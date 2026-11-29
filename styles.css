@@ -436,6 +436,15 @@ h1 b{color:var(--coral);font-weight:400}
 .wing em.level{margin:2px 0 0;color:var(--ink)}
 /* How far along to the Legend (legendProgress): under the depths, in the note's style. */
 .wing em.to-legend{margin-top:6px}
+/* The Legendary Rift (app.js wingsHTML, wings.js riftOf): a stratum whose Legend is beaten can take
+   its test again. Above the card's radio (which covers the card), so it takes its own taps. A slow
+   swirl of violet and gold; still with reduced motion. */
+.wing .rift-btn{position:relative;z-index:2;margin-top:8px;justify-self:start;display:grid;gap:1px;text-align:left;padding:8px 14px 8px 12px;border-radius:12px;border:2px solid var(--gold);color:var(--ink);cursor:pointer;
+  background:linear-gradient(120deg,#5b2a86 0%,#3a1d5e 45%,#8a5a12 100%);background-size:200% 200%;box-shadow:0 0 12px rgba(255,201,60,.35);animation:riftSwirl 6s ease-in-out infinite alternate}
+.wing .rift-btn b{font:400 15px Bungee,sans-serif;color:var(--gold)}
+.wing .rift-btn small{color:#f3efe4;font-weight:800;font-size:12px}
+@keyframes riftSwirl{from{background-position:0% 50%}to{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){.wing .rift-btn{animation:none}}
 .wing.locked em{font-size:12px}
 .wing input:checked+span{border-color:var(--gold);background:#ffc93c1f}
 .wing input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}

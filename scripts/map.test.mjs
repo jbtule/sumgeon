@@ -72,6 +72,29 @@ const drawAll = (S, what) => {
   assert.deepEqual([fold.from, fold.to], [4, 34]);
   const shown = rows.filter((r) => r.kind === "level").map((r) => r.n);
   assert.deepEqual(shown, [1, 2, 3, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]);
+  // The Legendary Rift's depth is never folded: the fold splits around it.
+  const kept = shaftDepths(40, 45, 25);
+  assert.deepEqual(kept.filter((r) => r.kind === "fold").map((r) => [r.from, r.to]), [[4, 24], [26, 34]]);
+  assert.ok(kept.some((r) => r.kind === "level" && r.n === 25));
+  assert.deepEqual(shaftDepths(40, 45, 4).filter((r) => r.kind === "fold").map((r) => [r.from, r.to]), [[5, 34]], "at the fold's edge");
+  assert.deepEqual(shaftDepths(40, 45, 2), shaftDepths(40, 45), "a depth shown anyway changes nothing");
+}
+
+// The Legendary Rift on the map: on the level where the Legend was beaten, in the mega boss's place,
+// with its bubble; drawn from the sprite's map-rift.
+{
+  const rp = { cellar: { boss: 30, best: 6, depth: 40, megas: 2, legend: 1, legendDepth: 25, riftBest: { r: 16, n: 18, t: 1 } } };
+  const S = mapLayout({ progress: rp, recs: {}, open: ["cellar"], current: "cellar" }).find((x) => x.id === "cellar");
+  const lv = S.pieces.find((p) => p.kind === "level" && p.n === 25);
+  assert.ok(lv && lv.rift, "the rift's level is there, unfolded");
+  const hit = lv.hits.find((h) => h.kind === "rift");
+  assert.ok(hit && /Legendary Rift/.test(hit.text) && /16 of 18/.test(hit.text));
+  assert.ok(!lv.figure || !["mid"].includes(lv.figure.spot), "no monster in the rift's place");
+  assert.ok(pieceSvg(S, lv, {}).includes('href="#map-rift"') && !pieceSvg(S, lv, {}).includes(`href="#${bossId("cellar", 3)}"`), "the rift, not the mega boss");
+  assert.ok(mapSprite({}, [S]).includes('id="map-rift"'));
+  // Not beaten: no rift.
+  const none = mapLayout({ progress: { cellar: { depth: 30, legendDepth: 25 } }, recs: {}, open: ["cellar"], current: "cellar" }).find((x) => x.id === "cellar");
+  assert.ok(!none.pieces.some((p) => p.rift));
 }
 
 // A seeded player: the Cellar to depth 11 with its Legend beaten, the Hall to 13, the Mines to 9,

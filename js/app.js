@@ -10,7 +10,7 @@ import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
-import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor } from "./wings.js";
+import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
@@ -889,8 +889,9 @@ $("dive").addEventListener("click", (e) => {
   tip.style.left = Math.round(r.right + 6) + "px"; tip.style.top = Math.round(r.top + r.height / 2) + "px";
   tip.hidden = false; clearTimeout(tip.t); tip.t = setTimeout(() => (tip.hidden = true), 1800);
 });
-// depth: how deep into this Wing (wings.js); the deepest reached when not given.
-function newRun(depth) {
+// depth: how deep into this Wing (wings.js); the deepest reached when not given. rift: the
+// Legendary Rift's run, one floor: the golden Legend and its exam (riftOf).
+function newRun(depth, rift) {
   document.body.dataset.stratum = wing().id; // its wall and colors (styles.css)
   backdropUI();
   // The floors' monsters are the ones whose step is open (DESIGN.md §4.3): the newest steps' at
@@ -898,10 +899,10 @@ function newRun(depth) {
   // (A first run in the stratum meets them in the path's order.)
   G.depth = depth || deepest(wing(), progress);
   // The Legend, at its depth (and deeper), ends this run; the depth it waits at is saved.
-  const legend = legendNow();
-  if (legend && !LEGEND_TEST && !(progress[wing().id] || {}).legendAt) { openLegend(progress, wing().id, G.depth); store.player(PID).set("wings", progress); }
+  const legend = rift || legendNow();
+  if (legend && !rift && !LEGEND_TEST && !(progress[wing().id] || {}).legendAt) { openLegend(progress, wing().id, G.depth); store.player(PID).set("wings", progress); }
   const path = PATHS[wing().id], s = stepsNow();
-  G.floors = runFloors(wing(), team, null, G.depth, stepMonsters(path, s.open, !(progress[wing().id] || {}).best), legend, newMonsters(path, s));
+  G.floors = rift ? [bossAt(wing(), G.depth, true)] : runFloors(wing(), team, null, G.depth, stepMonsters(path, s.open, !(progress[wing().id] || {}).best), legend, newMonsters(path, s));
   // The steps new when the run began: at its end, one whose monsters didn't come up has waited a
   // run (learn.js waitRun). Set by start(), not a menu's preview of the floors.
   G.waitFrom = null;
@@ -996,7 +997,7 @@ function loadMonster(i, quiet) {
   // questions are left (submit); no fact twice, so nothing missed comes back on its floor.
   G.exam = null; G.examBand = null;
   if (m.form === "legend") {
-    const path = PATHS[wing().id], all = examFacts(path), seenF = all.filter((f) => recs[f.key] && recs[f.key].n), scale = depthScale(i, G.floors.length) * depthHP(G.depth);
+    const path = PATHS[wing().id], all = examFacts(path), seenF = all.filter((f) => recs[f.key] && recs[f.key].n), scale = (G.rift ? depthScale(1, 2) : depthScale(i, G.floors.length)) * depthHP(G.depth);
     const megaHP = hpOf(m, seenF.length ? seenF : all, wing().band) * LEGEND_HP;
     G.max = G.hp = Math.round(Math.max(megaHP, Math.min(2 * megaHP, examRound(path, recs))) * scale);
     G.typical = typicalHit(m, seenF.length ? seenF : all, wing().band);
@@ -1019,7 +1020,7 @@ function loadMonster(i, quiet) {
   if (!quiet) setMsg(m.form === "legend" ? `🌟 A legend awaits! Every kind of problem: ${t.icon} ${t.name} and ${t2.icon} ${t2.name}.` : t2 ? `👑 Mega boss! ${t2.icon} ${t2.name}: ${t2.text}` : m.form === "power" ? `${m.n} is getting stronger!` : t ? `${t.icon} ${t.name}: ${t.text}` : "Your answer is your attack.");
   $("mon").classList.toggle("mega", !!t2 && m.form !== "legend");
   $("mon").classList.toggle("legend", m.form === "legend");
-  $("floorLbl").textContent = (G.depth > 1 ? `Depth ${G.depth} · ` : "") + (m.form === "legend" ? "🌟 Legend" : m.boss ? "Boss floor" : m.cursed != null ? "Rescue floor" : `Floor ${i + 1} / ${G.floors.length}`);
+  $("floorLbl").textContent = (G.depth > 1 ? `Depth ${G.depth} · ` : "") + (m.form === "legend" ? (G.rift ? "🌀 Legendary Rift" : "🌟 Legend") : m.boss ? "Boss floor" : m.cursed != null ? "Rescue floor" : `Floor ${i + 1} / ${G.floors.length}`);
   hpUI(); heartsUI(); streakUI(); slotsUI();
   fitName(m);
   if (quiet) return;
@@ -1742,7 +1743,7 @@ function cleared(chestDone) {
     if (m.boss && !G.floorLost) surprise("surprise:iceboss");
     if (m.cursed === 7 && crackCurse(team, 7).freed && String(G.lastTyped || "").includes("7")) surprise("surprise:seven");
   }
-  if (!chestDone && (chestAfter(m) || (CHEST_ALWAYS !== null && m.cursed == null))) return openChest(m, () => cleared(true));
+  if (!chestDone && !G.rift && (chestAfter(m) || (CHEST_ALWAYS !== null && m.cursed == null))) return openChest(m, () => cleared(true));
   if (G.floor === G.floors.length - 1) return end(true);
   const stars = earnStars();
   beat(seen, m, Date.now()); store.player(PID).set("bestiary", seen);
@@ -1795,11 +1796,42 @@ function cleared(chestDone) {
   saveRun("floor"); // stars, the heart and the curse's cracks are in: next time, the next floor
   $("next").onclick = () => { hide(); loadMonster(G.floor + 1); newProblem(); };
 }
+// The Legendary Rift's end (riftOf): its score, the best kept (riftScore). Nothing else changes:
+// no curse, no trial, no depth, no chest, no bestiary or stars.
+function riftEnd(win) {
+  const w = wing(), m = G.floors[G.floor], exam = G.exam ? { right: G.exam.right || 0, of: examTotal() } : { right: 0, of: 0 };
+  const was = riftOf(w, progress), before = was && was.best;
+  const best = !LEGEND_TEST && exam.of ? riftScore(progress, w.id, exam.right, exam.of, Date.now()) : false;
+  if (best) store.player(PID).set("wings", progress);
+  const now = riftOf(w, progress), depth = G.depth;
+  G.rift = false;
+  if (win) sfx.legend();
+  checkAchievements();
+  const lines = () => {
+    if (win) { say("p", PHRASE.legend); say("p", monsterCleared(m)); } else say("p", PHRASE.legendNotYet);
+    if (best && before) say("p", PHRASE.riftBest);
+  };
+  const card = () => {
+    show(`<div class="legend-win${win ? "" : " lost"}" data-stratum="${w.id}"><h2 class="legend-title">${win ? "🌀 Rift cleared! 🌀" : "Not yet!"}</h2><p class="legend-wing">${esc(w.name)} · Legendary Rift</p>
+    <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam.right} of ${exam.of} right${win ? `. ${esc(m.n)} bows to you.` : `: the Legend needs ${Math.ceil(LEGEND_PASS * exam.of - 1e-9)}.`}</p></div>
+    <p>${best && before ? `<strong>A new best!</strong> Before: ${before.r} of ${before.n}.` : now && now.best ? `Rift best: <strong>${now.best.r} of ${now.best.n}</strong>.` : ""} The rift stays open: take the test again any time.</p>
+    ${captainHTML("Next run")}
+    <div class="btns"><p class="warn" id="warn" role="status"></p><button class="big alt" id="set">Menu</button><button class="big" id="again">Rift again</button></div>`);
+    wireCaptain();
+    $("again").onclick = () => { if (hasCaptain()) start(depth, false, false, 0, true); };
+    $("set").onclick = () => openMenu();
+  };
+  G.endCard = card;
+  const pending = achievementQueue();
+  if (pending.length) achievementCards(pending, 0, { mode: "end", done: () => { card(); lines(); } }); else { lines(); card(); }
+  syncSoon();
+}
 function end(win) {
   G.running = false;
   musicNow();
   clearRun();
   refundArmed();
+  if (G.rift) return riftEnd(win);
   const w = wing(), before = openWings(progress, recs, st.start), chBefore = chapterNow(w), stepsBefore = stepsNow(w).open;
   if (win) { progress[w.id] = progress[w.id] || { boss: 0, best: 0 }; progress[w.id].boss++; }
   // Won or lost, the new steps whose monsters didn't come up in this run (the floors reached) have
@@ -1822,7 +1854,7 @@ function end(win) {
   // its achievement (achievements.js reads the saved Legend; the event is a hook for more). ?legend's
   // practice run saves nothing.
   if (legendWin && !LEGEND_TEST) {
-    beatLegend(progress, w.id, Date.now()); store.player(PID).set("wings", progress);
+    beatLegend(progress, w.id, Date.now(), G.depth); store.player(PID).set("wings", progress); // its depth keeps the Legendary Rift
     document.dispatchEvent(new CustomEvent("legendBeaten", { detail: { wing: w.id, boss: G.floors[G.floor].base, depth: G.depth, player: PID } }));
   }
   // The Legend lost (DESIGN.md §14.2: its exam's score too low, or out of hearts): it sends you
@@ -2648,7 +2680,7 @@ function floorFrom(ref, w, depth) {
 // next, so a run picked up again never opens the same chest twice) or "floor" (cleared: the next floor). o.hp: the
 // HP once the hit that's playing lands.
 function saveRun(stage, o = {}) {
-  if (!G.running || !G.floors || !PID) return;
+  if (!G.running || !G.floors || !PID || G.rift) return; // the rift's one floor isn't kept to come back to
   G.stage = stage;
   const s = runSnap(stage, o);
   try { store.player(PID).set("run", s); } catch (e) { /* not saved: the run still plays */ }
@@ -2914,9 +2946,13 @@ function wingsHTML() {
     // How far along to the Legend: rounded down, so 100% only when it's ready.
     const pct = isOpen && !legendBeaten(w, progress) && lat == null && !legendNow(w, d) ? Math.floor(legendProgress(w, recs) * 100) : null;
     const toLegend = pct == null ? "" : `<em class="to-legend">Legendary depths · ${pct}%</em>`;
+    // The Legendary Rift (wings.js riftOf): a stratum whose Legend is beaten can take its exam
+    // again from here, any time, with its best score.
+    const rf = isOpen ? riftOf(w, progress) : null;
+    const riftBtn = rf ? `<button type="button" class="rift-btn" data-rift="${w.id}"><b>🌀 Legendary Rift</b><small>${rf.best ? `Best: ${rf.best.r} of ${rf.best.n}` : `Depth ${rf.depth} · take the Legend's test again`}</small></button>` : "";
     return `<label class="wing ${w.id}${here ? " here" : ""}${isOpen ? "" : " locked"}${isOpen && legendBeaten(w, progress) ? " golden" : ""}"><input type="radio" name="wing" value="${w.id}" ${here ? "checked" : ""} ${isOpen ? "" : "disabled"}>
       <span><b>${w.name}${isOpen && endlessOn(w) ? ' <i class="endless-mark" title="Endless" aria-label="Endless">∞</i>' : ""}</b><small>${b.label}</small><em>${note}</em>${here ? `<em class="level" id="levelLine">${levelLine()}</em>` : ""}
-      ${isOpen ? depthTrack(w, d) : ""}${toLegend}</span></label>`;
+      ${isOpen ? depthTrack(w, d) : ""}${toLegend}${riftBtn}</span></label>`;
   }).join("");
 }
 // The start screen, top to bottom: the title (with ⚙ Settings), your hero, the Wings, and
@@ -2988,6 +3024,17 @@ function menu() {
   // The copyright under the version opens Settings → About (its credits and license).
   if ($("menuCopy")) $("menuCopy").onclick = () => settings(false, "about");
   if ($("openShop")) $("openShop").onclick = $("stallTap").onclick;
+  // The Legendary Rift: that stratum, then straight down to its rift.
+  card.querySelectorAll(".rift-btn").forEach((b) => b.onclick = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (docked()) return;
+    if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
+    const w = WINGS.find((x) => x.id === b.dataset.rift), rf = w && riftOf(w, progress);
+    if (!rf) return;
+    G.chose = PID;
+    if (st.band !== w.band) { st.band = w.band; saveSettings(); }
+    descend(rf.depth, "enter", true);
+  });
   $("go").onclick = () => {
     if (docked()) return; // a second tap on Back (the Numbernomicon, Settings) landed here
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
@@ -3376,7 +3423,8 @@ function progressHTML() {
     const next = !s.next ? "" : s.next.open ? `<li>Next stratum, ${esc(s.next.name)}: open</li>`
       : `<li>Next stratum: ${pct(s.next.share)} of ${pct(s.next.need)} learned${s.next.boss ? ", boss beaten ✓" : ", and beat the boss"}</li>`;
     const lt = s.legend.trial;
-    const legend = { beaten: "Legend: beaten ✓", open: `Legend: waits at depth ${s.legend.at}${lt ? ` (trial: ${lt.done} of ${lt.of} depths)` : ""}`, locked: `Legend: comes at the next mega depth once ${pct(LEGEND_AT)} of the ★ steps' facts are mastered (${pct(s.legend.share)} now)` }[s.legend.state];
+    const rb = s.legend.rift && s.legend.rift.best;
+    const legend = { beaten: `Legend: beaten ✓ · Legendary Rift at depth ${s.legend.rift ? s.legend.rift.depth : "?"}${rb ? `, best ${rb.r} of ${rb.n}` : ""}`, open: `Legend: waits at depth ${s.legend.at}${lt ? ` (trial: ${lt.done} of ${lt.of} depths)` : ""}`, locked: `Legend: comes at the next mega depth once ${pct(LEGEND_AT)} of the ★ steps' facts are mastered (${pct(s.legend.share)} now)` }[s.legend.state];
     let lastCh = 0;
     const steps = rows.map((r) => {
       const head = r.chapter !== lastCh ? `<li class="pg-ch">Chapter ${r.chapter}${r.chapter > s.chapter ? " (not open yet)" : ""}</li>` : "";
@@ -4557,50 +4605,53 @@ const FACT_AT = new URLSearchParams(location.search).get("fact");
 // ?depth=N enters at that depth (the boss powering up at 3 and 4, a mega boss at 5), for testing.
 const DEPTH_AT = Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("depth"))) || 0);
 const FLOOR_AT = Math.max(0, Math.min(6, Number(new URLSearchParams(location.search).get("floor")) || 0)), MONSTER_AT = new URLSearchParams(location.search).get("monster");
-function descend(depth, mode) {
+// rift: into the Legendary Rift (riftOf), at its depth.
+function descend(depth, mode, rift) {
   if (descending()) return;
   // Achievements earned since the last descent play first, one card each (DESIGN.md §14.1).
   const cards = achievementQueue();
-  if (cards.length) { achievementCards(cards, 0, { mode, done: () => descend(depth, mode) }); return; }
+  if (cards.length) { achievementCards(cards, 0, { mode, done: () => descend(depth, mode, rift) }); return; }
   const d = depth || DEPTH_AT || deepest(wing(), progress), enter = mode === "enter";
   if (GLASS) farFor(wing().id); // the fight's backdrop decodes during the fall
   G.onMenu = false; // no update reload, no stratum double-tap, mid-descent
-  stopSpeech(); openingLines(enter, d);
+  stopSpeech(); openingLines(enter, d, rift);
   const ov = $("ov");
   ov.classList.add("leaving");
   const fell = setTimeout(() => { ov.classList.remove("leaving"); hide(); }, reduced() ? 0 : 450);
   // A mega boss's depth says so as it lands (DESIGN.md §4.3), and so does the Legend (§14.2).
-  playDescent({ wing: wing(), depth: d, mode, reduced: reduced(), scene: enter ? sceneNow() : null, title: enter ? PHRASE.enter : `Depth ${d}`, sub: enter ? `${wing().name} · Depth ${d}` : wing().name, mega: legendNow(wing(), d) ? "🌟 " + PHRASE.legendAwaits : isMega(d) ? "👑 " + PHRASE.megaAhead : "", legend: legendNow(wing(), d), golden: WINGS.filter((x) => legendBeaten(x, progress)).map((x) => x.id) },
-    () => { clearTimeout(fell); ov.classList.remove("leaving"); start(d, enter, true, reduced() ? 300 : AFTER_DESCENT_MS); });
+  playDescent({ wing: wing(), depth: d, mode, reduced: reduced(), scene: enter ? sceneNow() : null, title: enter ? PHRASE.enter : `Depth ${d}`, sub: enter ? `${wing().name} · Depth ${d}` : wing().name, mega: rift ? "🌀 " + PHRASE.rift : legendNow(wing(), d) ? "🌟 " + PHRASE.legendAwaits : isMega(d) ? "👑 " + PHRASE.megaAhead : "", legend: !!rift || legendNow(wing(), d), golden: WINGS.filter((x) => legendBeaten(x, progress)).map((x) => x.id) },
+    () => { clearTimeout(fell); ov.classList.remove("leaving"); start(d, enter, true, reduced() ? 300 : AFTER_DESCENT_MS, rift); });
 }
 // What's said as a run begins: "Now entering the Sumgeon!" (from the start screen), then the depth.
-function openingLines(enter, d) {
+function openingLines(enter, d, rift) {
   if (enter) say("p", PHRASE.enter, false, null, ENTER_FX);
   const w = wing();
   say("p", wingEnter(w), false, null, ENTER_FX); // "The Balance Hall stratum!", echoing like the entrance
   if (d > 1 && d <= DEPTH_MAX_SPOKEN) say("p", depthLine(d), false, null, ENTER_FX); // "Depth two!" echoes like the entrance
-  if (legendNow(w, d)) say("p", PHRASE.legendAwaits, false, null, ENTER_FX);
+  if (rift) say("p", PHRASE.rift, false, null, ENTER_FX);
+  else if (legendNow(w, d)) say("p", PHRASE.legendAwaits, false, null, ENTER_FX);
   else if (isMega(d)) say("p", PHRASE.megaAhead, false, null, ENTER_FX);
 }
 // enter: from the start screen's "Enter the dungeon", which says so first. voiced: the descent
 // already said the opening lines.
 // pause (ms): after the descent, the room shows empty for a moment before the first monster
 // arrives (AFTER_DESCENT_MS), so the landing and the monster don't run together.
-function start(depth, enter, voiced, pause) {
+function start(depth, enter, voiced, pause, rift) {
   G.onMenu = false;
+  G.rift = !!rift; // the Legendary Rift (riftOf): one floor, nothing lost, its best score kept
   const old = store.player(PID).get("run", null);
   if (old) dropRun(old); // a run left behind isn't picked up: its armed items go back in the bag
   shareRun(null); // nor is one exited on another device
   hide(); hideScene();
-  newRun(depth); farIn();
-  G.waitFrom = waitFrom(PATHS[wing().id], stepsNow().window);
-  shopRestock(); // Trollar's clothing changes after each run
+  newRun(depth, G.rift); farIn();
+  G.waitFrom = G.rift ? null : waitFrom(PATHS[wing().id], stepsNow().window);
+  if (!G.rift) shopRestock(); // Trollar's clothing changes after each run
   G.shopping = null;
   Object.assign(G, { hearts: band().hearts, streak: 0, solved: 0, tries: 0, running: true, retry: [], recent: [], next: false, paused: null, runStars: 0,
     fx: {}, chest: null, news: [] });
   MR = freshRun();
   musicNow();
-  if (!voiced) { stopSpeech(); openingLines(enter, G.depth); }
+  if (!voiced) { stopSpeech(); openingLines(enter, G.depth, G.rift); }
   const go = () => {
     if (!G.running) return;
     // ?monster=Tick-Tockus puts that monster on the first floor (or the ?floor= one); ?floor=4

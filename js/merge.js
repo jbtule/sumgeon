@@ -22,7 +22,9 @@
 //   wings        per stratum: boss wins are a tally; best, depth, megas, steps and each floor's
 //                and depth's stars only grow; the runs each step waited (waits) only grow;
 //                legend (when beaten) keeps the earliest; legendAt and legendFrom (the depth the
-//                Legend waits at, where it was last lost) only grow; unlocked stays; legendOpen stays until
+//                Legend waits at, where it was last lost) only grow; legendDepth (where it was
+//                beaten: the Legendary Rift) keeps the smaller, riftBest (the rift's best score)
+//                the better; unlocked stays; legendOpen stays until
 //                the Legend is beaten
 //   bestiary     met keeps the earliest; beaten is a tally
 //   best         only grows
@@ -71,6 +73,7 @@
 // is its last-seen time, since that is the practice itself; ties go to the larger copy.
 import { DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
+import { riftBetter } from "./wings.js";
 
 // The record's format. Every device merges and saves records back, and an older app would drop
 // what it doesn't know, so a change here needs a new version (older apps then leave the record
@@ -89,7 +92,8 @@ import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
 // 8 (2026-11-29): a fact mastered once stays mastered (its rest's top: 1, learn.js topBox), kept
 //    from either copy when they merge. An older app keeps only the latest copy's, so it could
 //    lose one a device practised since. And each stratum's legendAt and legendFrom (the Legend's
-//    depth and its trial, wings.js), the larger kept.
+//    depth and its trial, wings.js), the larger kept, and its Legendary Rift (legendDepth,
+//    riftBest).
 export const RECORD_VERSION = 8;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
@@ -294,6 +298,15 @@ function maxList(a, b) {
 }
 const maxMap = (a, b) => Object.fromEntries(keys(a, b).map((k) => [k, Math.max(num(obj(a)[k]), num(obj(b)[k]))]));
 const earliest = (a, b) => (num(a) && num(b) ? Math.min(a, b) : num(a) || num(b) || 0);
+// The Legendary Rift (wings.js riftOf): the depth the Legend was beaten at keeps the smaller (the
+// first win, as legend keeps the earliest), and the best score the better (riftBetter).
+const W_RIFT = ["legendDepth", "riftBest"];
+function rift(out, a, b) {
+  const d = earliest(a.legendDepth, b.legendDepth);
+  if (d && out.legend) out.legendDepth = d;
+  const x = obj(a.riftBest), y = obj(b.riftBest), best = riftBetter(y, x) ? y : x.n ? x : null;
+  if (best && best.n) out.riftBest = best;
+}
 function wingRecord(p, base, me) {
   const b = obj(base), out = {};
   for (const k of W_MAX) { const v = Math.max(num(p[k]), num(b[k])); if (v) out[k] = v; }
@@ -306,8 +319,9 @@ function wingRecord(p, base, me) {
   if (legend) out.legend = legend;
   for (const k of W_FLAGS) if (p[k] || b[k]) out[k] = true;
   if (out.legend) { delete out.legendOpen; delete out.legendAt; delete out.legendFrom; }
+  rift(out, p, b);
   // Anything newer this version doesn't know: kept as this device has it.
-  for (const k of Object.keys(p)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = p[k];
+  for (const k of Object.keys(p)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, ...W_RIFT, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = p[k];
   return out;
 }
 function mergeWing(a, b) {
@@ -323,7 +337,8 @@ function mergeWing(a, b) {
   if (legend) out.legend = legend;
   for (const k of W_FLAGS) if (a[k] || b[k]) out[k] = true;
   if (out.legend) { delete out.legendOpen; delete out.legendAt; delete out.legendFrom; }
-  for (const k of keys(a, b)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = canon(a[k]) >= canon(b[k]) ? a[k] : b[k];
+  rift(out, a, b);
+  for (const k of keys(a, b)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, ...W_RIFT, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = canon(a[k]) >= canon(b[k]) ? a[k] : b[k];
   return out;
 }
 function wingOut(r) {

@@ -387,11 +387,37 @@ export function failLegend(progress, wingId, depth, score) {
   delete p.legendOpen;
   return p;
 }
-export function beatLegend(progress, wingId, now) {
+export function beatLegend(progress, wingId, now, depth) {
   const p = progress[wingId] || (progress[wingId] = { boss: 0, best: 0 });
-  if (!p.legend) p.legend = now || Date.now();
+  if (!p.legend) { p.legend = now || Date.now(); if (depth) p.legendDepth = Math.max(1, depth | 0); }
   delete p.legendOpen; delete p.legendAt; delete p.legendFrom;
   return p;
+}
+
+/* ---------- the Legendary Rift (DESIGN.md §14.2) ----------
+   Once the Legend is beaten, the depth it was beaten at (legendDepth) keeps a rift: from the
+   start screen, any time, a run of one floor, the golden Legend and its scored exam again. Nothing
+   is lost there (no curse, no trial, no depth); its best score is kept (riftBest: { r, n, t }:
+   right, asked, when). A Legend beaten before the depth was saved has its rift at the deepest. */
+export function riftOf(wing, progress) {
+  const p = (progress || {})[wing.id] || {};
+  if (!p.legend) return null;
+  return { depth: p.legendDepth || p.depth || 1, best: p.riftBest || null };
+}
+// Whether score a ({ r, n }) is better than b: more of it right, then more asked, then earlier.
+export function riftBetter(a, b) {
+  if (!a || !a.n) return false;
+  if (!b || !b.n) return true;
+  const x = a.r / a.n, y = b.r / b.n;
+  return x !== y ? x > y : a.n !== b.n ? a.n > b.n : (a.t || 0) < (b.t || 0);
+}
+// A rift's score saved (when it's the best). Returns true for a new best.
+export function riftScore(progress, wingId, r, n, now) {
+  const p = progress[wingId] || (progress[wingId] = { boss: 0, best: 0 });
+  const s = { r: Math.max(0, r | 0), n: Math.max(0, n | 0), t: now || Date.now() };
+  if (!riftBetter(s, p.riftBest)) return false;
+  p.riftBest = s;
+  return true;
 }
 export const deepest = (wing, progress) => ((progress[wing.id] || {}).depth || 1);
 
