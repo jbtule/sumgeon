@@ -1,10 +1,11 @@
-// The Legend boss (DESIGN.md §14.2): when it's due (every priority fact mastered), the final exam's
-// choice of facts (every kind, mixed, weighted to the ones that took longest, none twice), and
-// what's saved.
+// The Legend boss (DESIGN.md §14.2): when it's ready (LEGEND_AT of the priority facts mastered)
+// and where it waits (the next mega depth, then a trial's end), the final exam's choice of facts
+// (every kind, mixed, the ones not mastered first, weighted to the ones that took longest, none
+// twice) and its size, and what's saved.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WINGS, PATHS, bossAt, runFloors, legendFacts, legendShare, legendReady, legendDue, legendBeaten, openLegend, beatLegend, priorityFacts, LEGEND_HP, BOSS_HP } from "../js/wings.js";
-import { examFacts, examKey, examRound, struggle, topBox, hpOf, record, BANDS } from "../js/learn.js";
+import { WINGS, PATHS, bossAt, runFloors, legendFacts, legendShare, legendReady, legendDue, legendBeaten, openLegend, beatLegend, priorityFacts, LEGEND_HP, BOSS_HP, LEGEND_AT, LEGEND_PASS, LEGEND_NEAR, TRIAL, TRIAL_NEAR, legendAt, legendHere, legendTrial, failLegend, trialFor, nextMega, MEGA_EVERY } from "../js/wings.js";
+import { examFacts, examKey, examRound, examSize, EXAM_ROUNDS, struggle, topBox, hpOf, record, BANDS } from "../js/learn.js";
 import { MON, bossForm } from "../js/monsters.js";
 import { traitOf, mega, hitBy, charged, flipOf } from "../js/traits.js";
 import { isDrawKey } from "../js/shapes.js";
@@ -15,7 +16,7 @@ let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const mastered = (w) => Object.fromEntries(legendFacts(w).map((f) => [f.key, { b: 4, n: 4, c: 4, ms: 2000, t: 1 }]));
 
-// When it's due: every priority fact (drawn shapes aside) at box 4, and only those.
+// When it's ready: LEGEND_AT of the priority facts (drawn shapes aside) mastered, and only those.
 for (const w of WINGS) {
   const fs = legendFacts(w), path = PATHS[w.id];
   assert.ok(fs.length > 50, `${w.id}: ${fs.length} facts to master`);
@@ -27,10 +28,12 @@ for (const w of WINGS) {
   const recs = mastered(w);
   assert.equal(legendShare(w, recs), 1);
   assert.ok(legendReady(w, recs) && legendDue(w, {}, recs));
-  // One fact a box short (box 3, learned but not mastered): not yet.
-  const short = Object.assign({}, recs, { [fs[fs.length >> 1].key]: { b: 3, n: 3, c: 3, ms: 2000, t: 1 } });
-  assert.ok(!legendReady(w, short) && !legendDue(w, {}, short), `${w.id}: every fact, not most`);
-  assert.ok(legendShare(w, short) > 0.99 && legendShare(w, short) < 1);
+  // LEGEND_AT of them mastered and the rest learned (box 3): ready; a fact short of that: not yet.
+  assert.equal(LEGEND_AT, 0.8);
+  const need = Math.ceil(LEGEND_AT * fs.length - 1e-9), part = (n) => Object.fromEntries(fs.map((f, i) => [f.key, { b: i < n ? 4 : 3, n: 3, c: 3, ms: 2000, t: 1 }]));
+  assert.ok(legendReady(w, part(need)) && legendDue(w, {}, part(need)), `${w.id}: ${need} of ${fs.length} mastered is enough`);
+  const short = part(need - 1);
+  assert.ok(!legendReady(w, short) && !legendDue(w, {}, short), `${w.id}: one short isn't`);
   assert.ok(!legendDue(w, {}, {}), "nothing learned: no Legend");
   assert.ok(legendDue(w, {}, {}, true), "?legend treats the stratum as mastered");
   // The other steps' facts don't hold it up.
@@ -142,22 +145,49 @@ for (const w of WINGS) {
   assert.ok(examKey(path, {}, { rnd }), "a fresh player gets an exam too");
 }
 
-// Saving (wings[id].legend): opened stays open until beaten, even when a miss takes a fact out
-// of box 4; beaten, it's done.
+// Where it waits: once ready, the next mega depth from the deepest reached (saved as it's met), and
+// only runs at that depth or deeper end with it. Lost: TRIAL_NEAR depths further down when the
+// score was nearly right, TRIAL otherwise, with the trial's depths counted; beaten, it's done.
 {
-  const w = WINGS[0], recs = mastered(w), progress = {};
-  assert.ok(legendDue(w, progress, recs) && !legendBeaten(w, progress));
-  openLegend(progress, w.id);
-  assert.equal(progress.cellar.legendOpen, true);
+  const w = WINGS[0], recs = mastered(w);
+  assert.deepEqual([1, 4, 5, 6, 22, 25].map(nextMega), [5, 5, 5, 10, 25, 25]);
+  assert.equal(MEGA_EVERY, 5);
+  assert.equal(legendAt(w, {}, {}), null, "not ready: nowhere yet");
+  assert.equal(legendAt(w, { cellar: { depth: 22 } }, recs), 25, "ready at depth 22: at 25");
+  assert.equal(legendAt(w, { cellar: { depth: 25 } }, recs), 25);
+  assert.ok(!legendHere(w, { cellar: { depth: 22 } }, recs, 22) && !legendHere(w, { cellar: { depth: 22 } }, recs, 24));
+  assert.ok(legendHere(w, { cellar: { depth: 25 } }, recs, 25), "at its depth");
+  assert.ok(legendHere(w, {}, {}, 1, true), "?legend: at any depth");
+  // A stratum saved with the old legendOpen gets it where it is.
+  assert.equal(legendAt(w, { cellar: { depth: 7, legendOpen: true } }, {}), 7);
+  assert.ok(legendHere(w, { cellar: { depth: 7, legendOpen: true } }, {}, 7));
+  const progress = { cellar: { depth: 25 } };
+  openLegend(progress, w.id, 25);
+  assert.equal(progress.cellar.legendAt, 25);
+  // Mastery slipping after it's met doesn't move it (it's saved).
+  assert.equal(legendAt(w, progress, {}), 25);
+  // Lost nearly right (70%+): 3 depths down; lost lower, 5.
+  assert.deepEqual([LEGEND_PASS, LEGEND_NEAR, TRIAL_NEAR, TRIAL], [0.8, 0.7, 3, 5]);
+  assert.deepEqual([0.79, 0.7, 0.69, 0].map(trialFor), [3, 3, 5, 5]);
+  failLegend(progress, w.id, 25, 0.72);
+  assert.equal(progress.cellar.legendAt, 28); assert.equal(progress.cellar.legendFrom, 25);
+  assert.deepEqual(legendTrial(w, progress, recs), { done: 0, of: 3, at: 28 });
+  assert.ok(!legendHere(w, progress, recs, 25) && !legendHere(w, progress, recs, 27) && legendHere(w, progress, recs, 28));
+  progress.cellar.depth = 27;
+  assert.deepEqual(legendTrial(w, progress, recs), { done: 2, of: 3, at: 28 });
+  failLegend(progress, w.id, 28, 0.4);
+  assert.equal(progress.cellar.legendAt, 33); assert.deepEqual(legendTrial(w, progress, recs), { done: 0, of: 5, at: 33 });
   const slipped = Object.assign({}, recs, { [legendFacts(w)[0].key]: { b: 0, n: 5, c: 4, ms: 2000, t: 2 } });
-  assert.ok(legendDue(w, progress, slipped), "lost or slipped, it's there again next run");
+  assert.ok(legendDue(w, progress, slipped), "lost or slipped, it still waits");
   beatLegend(progress, w.id, 1234);
-  assert.equal(progress.cellar.legend, 1234); assert.ok(!("legendOpen" in progress.cellar));
+  assert.equal(progress.cellar.legend, 1234); assert.ok(!("legendOpen" in progress.cellar) && !("legendAt" in progress.cellar) && !("legendFrom" in progress.cellar));
+  assert.equal(legendAt(w, progress, recs), null);
+  failLegend(progress, w.id, 40, 0); assert.ok(!("legendAt" in progress.cellar), "never moved once beaten");
   assert.ok(legendBeaten(w, progress) && !legendDue(w, progress, recs) && !legendDue(w, progress, recs, true), "beaten: the usual boss again");
   beatLegend(progress, w.id, 9999);
   assert.equal(progress.cellar.legend, 1234, "the first win's time is kept");
-  openLegend(progress, w.id);
-  assert.ok(!progress.cellar.legendOpen, "never reopened once beaten");
+  openLegend(progress, w.id, 40);
+  assert.ok(!progress.cellar.legendOpen && !progress.cellar.legendAt, "never reopened once beaten");
   // Through the store, as the game saves it.
   const m = new Map(), ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
   const s = openStore(ls); s.upgrade();
@@ -168,7 +198,7 @@ for (const w of WINGS) {
 // The voice: "A legend awaits!" and "Legend!" are recorded, in the phrase sprites.
 {
   const lines = spokenLines();
-  for (const t of [PHRASE.legendAwaits, PHRASE.legend]) {
+  for (const t of [PHRASE.legendAwaits, PHRASE.legend, PHRASE.legendExam, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5]) {
     const l = lines.find((x) => x.kind === "p" && x.text === t);
     assert.ok(l && l.file && spriteFor(l).startsWith("phrases-"), t);
   }
@@ -179,6 +209,11 @@ for (const w of WINGS) {
 {
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(/examKey\(PATHS\[wing\(\)\.id\], recs/.test(app) && /forced \|\| \(exam && exam\.key\)/.test(app), "the exam picks the Legend's problems");
+  assert.ok(/G\.exam = \{ used: \[\], steps: \[\], size: examSize\(path, recs\), right: 0 \}/.test(app), "the exam's size and score");
+  assert.ok(/if \(G\.exam && G\.exam\.used\.length >= examTotal\(\)\) return examDone\(\);/.test(app), "every question asked, the score decides");
+  assert.ok(/else wind = dmg >= G\.hp;/.test(app) && /SECOND_WIND = 0\.3/.test(app), "a second wind while questions are left");
+  assert.ok(/const fallen = !win && !legendLost && hasCaptain\(\)/.test(app), "losing to the Legend curses no one");
+  assert.ok(/failLegend\(progress, w\.id, G\.depth/.test(app), "lost, it moves down");
   assert.ok(/megaHP = hpOf\(m, .*?\) \* LEGEND_HP;\s+G\.max = G\.hp = Math\.round\(Math\.max\(megaHP, Math\.min\(2 \* megaHP, examRound\(path, recs\)\)\)/.test(app), "a mega boss's HP, up to twice that for a round of the exam");
   assert.ok(/if \(!G\.exam\) G\.retry/.test(app), "no fact twice: nothing comes back on the Legend's floor");
   assert.ok(/beatLegend\(progress, w\.id/.test(app) && /new CustomEvent\("legendBeaten"/.test(app), "saved, with the hook for the achievement");
@@ -187,18 +222,38 @@ for (const w of WINGS) {
 }
 console.log("✓ legend: when it's due, the exam, saving");
 
-// The depth map's way to the Legend: 0 with nothing learned, half with every fact learned (box 3),
-// and 100% only when every fact is mastered, exactly when it's ready.
+// The depth map's way to the Legend: 0 with nothing learned, every fact learned (box 3) half of
+// LEGEND_AT, and 100% only when it's ready (just under until then).
 {
   const { legendProgress, legendFacts, legendReady, WINGS: W } = await import("../js/wings.js");
   const w = W[0], fs = legendFacts(w), at = (b) => Object.fromEntries(fs.map((f) => [f.key, { b }]));
   assert.equal(legendProgress(w, {}), 0);
-  assert.equal(legendProgress(w, at(3)), 0.5);
+  assert.equal(legendProgress(w, at(3)), 0.5 / 0.8);
   assert.equal(legendProgress(w, at(4)), 1);
   assert.ok(legendReady(w, at(4)));
-  const one = at(4); one[fs[0].key] = { b: 3 };
+  const need = Math.ceil(0.8 * fs.length - 1e-9), one = Object.fromEntries(fs.map((f, i) => [f.key, { b: i < need - 1 ? 4 : 0 }]));
   assert.ok(legendProgress(w, one) < 1 && !legendReady(w, one));
+  assert.equal(legendProgress(w, Object.fromEntries(fs.map((f, i) => [f.key, { b: i < need - 1 ? 4 : 3 }]))), 0.99, "just under until it's ready");
   // A mastered fact missed since (box 0, marked top) still counts whole.
-  one[fs[0].key] = { b: 0, top: 1 };
+  one[fs[need - 1].key] = { b: 0, top: 1 };
   assert.equal(legendProgress(w, one), 1);
 }
+
+// The exam's size: EXAM_ROUNDS of every kind it can ask (the seen ones), never more than its facts;
+// and the facts not mastered yet come first in each kind.
+{
+  assert.equal(EXAM_ROUNDS, 2);
+  for (const w of WINGS) {
+    const path = PATHS[w.id], fs = examFacts(path), kinds = new Set(fs.map((f) => f.step)).size;
+    assert.equal(examSize(path, {}), Math.min(fs.length, 2 * kinds), `${w.id}: two of every kind`);
+    const recs = Object.fromEntries(fs.map((f) => [f.key, { b: 4, n: 3, c: 3, ms: 1000, t: 1 }]));
+    // One fact in each kind not mastered: each kind's first question is that one.
+    const by = {};
+    for (const f of fs) if (!(f.step in by)) { by[f.step] = f.key; recs[f.key] = { b: 3, n: 3, c: 3, ms: 1000, t: 1 }; }
+    const used = [], steps = [];
+    for (let i = 0; i < kinds; i++) { const e = examKey(path, recs, { used, steps, rnd }); used.push(e.key); steps.push(e.step); assert.equal(e.key, by[e.step], `${w.id}: the one not mastered first`); }
+  }
+  const cellar = PATHS.cellar, f0 = examFacts(cellar)[0];
+  assert.equal(examSize(cellar, { [f0.key]: { b: 3, n: 1, c: 1, ms: 1, t: 1 } }), 1, "only what's been seen, once anything has");
+}
+console.log("✓ legend: the exam's size, the score, the trial depths");
