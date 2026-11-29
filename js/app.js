@@ -2051,7 +2051,7 @@ function chestScratchClose(C, wipe) {
   const b = C.scratch;
   if (!b) return;
   b.open = false; b.drawing = null;
-  if (wipe) b.strokes = [];
+  if (wipe) { b.strokes = []; b.y = 0; }
   if ($("chestScratch")) $("chestScratch").hidden = true;
   if ($("chestScratchBtn")) $("chestScratchBtn").setAttribute("aria-pressed", "false");
 }
@@ -5192,6 +5192,10 @@ function paintBoard(c, b) {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
+  // The board scrolls (two fingers, or a wheel): it's BOARD_PAGES screens tall, b.y down from the
+  // top. The frame and the strokes scroll together; the Scratch tag and the buttons stay.
+  b.y = Math.max(0, Math.min(b.y || 0, boardMax(r.height)));
+  g.save(); g.translate(0, -b.y);
   if (b.frame) paintFrame(g, r.width, r.height, b.frame, b.top || 44);
   // Chalk: the player's color, a soft edge, a little see-through.
   const ink = team.color || SCRATCH_CHALK;
@@ -5202,7 +5206,13 @@ function paintBoard(c, b) {
     if (s.length === 1) g.lineTo(s[0][0] + 0.5, s[0][1]);
     g.stroke();
   }
+  g.restore();
+  // A thin scroll bar at the right edge: where this screen is on the whole board.
+  const H = r.height, total = H + boardMax(H), barH = Math.max(28, H * H / total), barY = 6 + (H - 12 - barH) * (b.y / boardMax(H));
+  g.fillStyle = "rgba(243,239,228,.22)";
+  g.beginPath(); g.roundRect ? g.roundRect(r.width - 7, barY, 4, barH, 2) : g.rect(r.width - 7, barY, 4, barH); g.fill();
 }
+const BOARD_PAGES = 3, boardMax = (h) => h * (BOARD_PAGES - 1);
 // The area model's frame (learn.js scratchFrame) under the chalk: the rectangle cut by place,
 // each side's parts written along it, its boxes empty, in faint dashed chalk; and under it (beside
 // it on a wide board) the workspace, as classrooms do it: a row for each box's product, lined up on
@@ -5251,15 +5261,33 @@ function paintFrame(g, w, h, f, top) {
 // Drawing on a board's canvas with one finger, a pen or a mouse; can() says whether it may now.
 // A second finger adds no stroke (two fingers are the pinch blocking's).
 function wireBoard(c, b, can) {
-  const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // Points are kept in board coordinates (b.y added), so a stroke stays put as the board scrolls.
+  const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top + (b.y || 0)]; };
+  // Two fingers scroll the board: the second finger down takes back a stroke the first only just
+  // began (the two touched together), and the pair's middle drags it. One finger, a pen or a mouse
+  // writes.
+  const down = new Map(); let pan = null;
+  const mid = () => { const ys = [...down.values()]; return ys.reduce((a, v) => a + v, 0) / ys.length; };
   c.addEventListener("pointerdown", (e) => {
-    if (!can() || (e.pointerType === "mouse" && e.button !== 0) || (b.drawing && e.isPrimary === false)) return;
+    if (!can() || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault(); c.setPointerCapture(e.pointerId);
-    b.drawing = { id: e.pointerId, pts: [at(e)] }; b.strokes.push(b.drawing.pts); paintBoard(c, b);
+    down.set(e.pointerId, e.clientY);
+    if (down.size >= 2) {
+      if (b.drawing) { if (performance.now() - b.drawing.t0 < 400 || b.drawing.pts.length < 8) b.strokes.splice(b.strokes.indexOf(b.drawing.pts), 1); b.drawing = null; }
+      pan = { y: b.y || 0, m: mid() }; paintBoard(c, b);
+      return;
+    }
+    b.drawing = { id: e.pointerId, pts: [at(e)], t0: performance.now() }; b.strokes.push(b.drawing.pts); paintBoard(c, b);
   });
-  c.addEventListener("pointermove", (e) => { if (!b.drawing || b.drawing.id !== e.pointerId) return; b.drawing.pts.push(at(e)); paintBoard(c, b); });
-  const up = (e) => { if (b.drawing && b.drawing.id === e.pointerId) b.drawing = null; };
+  c.addEventListener("pointermove", (e) => {
+    if (down.has(e.pointerId)) down.set(e.pointerId, e.clientY);
+    if (pan) { b.y = pan.y - (mid() - pan.m); paintBoard(c, b); return; }
+    if (!b.drawing || b.drawing.id !== e.pointerId) return; b.drawing.pts.push(at(e)); paintBoard(c, b);
+  });
+  const up = (e) => { down.delete(e.pointerId); if (!down.size) pan = null; else if (pan) pan = { y: b.y || 0, m: mid() }; if (b.drawing && b.drawing.id === e.pointerId) b.drawing = null; };
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  // A wheel or a trackpad scrolls it too.
+  c.addEventListener("wheel", (e) => { if (!can()) return; e.preventDefault(); b.y = (b.y || 0) + e.deltaY; paintBoard(c, b); }, { passive: false });
   if (window.ResizeObserver) new ResizeObserver(() => paintBoard(c, b)).observe(c);
 }
 function scratchUI() {
@@ -5281,7 +5309,7 @@ function scratchOpen() {
 // problem, a hit or a miss).
 function scratchClose(wipe) {
   scratch.open = false; scratch.drawing = null;
-  if (wipe) scratch.strokes = [];
+  if (wipe) { scratch.strokes = []; scratch.y = 0; }
   $("scratch").hidden = true; $("scratchBtn").setAttribute("aria-pressed", "false");
 }
 function paintScratch() { if (!$("scratch").hidden) paintBoard($("scratchPad"), scratch); }

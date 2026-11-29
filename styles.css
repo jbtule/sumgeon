@@ -237,6 +237,7 @@ h1 b{color:var(--coral);font-weight:400}
 .scratch[hidden]{display:none}
 .scratch canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .scratch-tag{position:absolute;left:12px;top:9px;font:400 12px/1 Bungee,sans-serif;letter-spacing:.06em;color:#f3efe455;pointer-events:none}
+.scratch-tag small{display:block;margin-top:3px;font:800 10px/1 Nunito,sans-serif;letter-spacing:0}
 .scratch-tools{position:absolute;right:8px;top:8px;display:flex;gap:6px}
 .scratch-tools button{min-width:36px;height:36px;padding:0 12px;border-radius:10px;border:2px solid #f3efe44d;background:#0c171cb3;color:var(--ink);font:800 14px/1 Nunito,sans-serif;cursor:pointer}
 .scratch-tools .scratch-close{padding:0;font-size:16px}
