@@ -66,7 +66,7 @@ export const CANDIDATES = [
     d: (c, k) => tag(94, 80, -22) + stuffed([part(`<path d="${PLUS}"/>`, 60, 60, 0.84)], c, k)
       + shade("M46 110 Q60 117 74 110 Q72 102 60 103 Q48 102 46 110Z M10 74 Q16 81 31 79 Q24 72 13 71Z M111 75 Q104 81 88 79 Q96 72 108 71Z", k)
       + heart(60, 104) + cheeks(42, 78, 70) + eyes(48, 72, 57) + smile(60, 70) },
-  { id: "mootaur", name: "Mootaur", of: "Minustaur", c: "#4f8dff", dark: "#2f62c4",
+  { id: "mootaur", name: "Momotaur", of: "Minustaur", c: "#4f8dff", dark: "#2f62c4",
     d: (c, k) => stuffed([part(`<path d="M30 46 Q10 32 16 10 Q30 24 42 40Z"/>`, 26, 32, 0.7), part(`<path d="M90 46 Q110 32 104 10 Q90 24 78 40Z"/>`, 94, 32, 0.7)], W, "#c9bd9c")
       + stuffed([part(`<rect x="28" y="70" width="20" height="34" rx="10"/>`, 38, 87, 0.7), part(`<rect x="72" y="70" width="20" height="34" rx="10"/>`, 82, 87, 0.7)], "#3a6fd6", "#24499a")
       + patch(`<ellipse cx="38" cy="103" rx="11" ry="5"/><ellipse cx="82" cy="103" rx="11" ry="5"/>`, "#4a3b33")

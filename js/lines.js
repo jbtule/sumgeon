@@ -385,7 +385,7 @@ export function clothingName(id) {
   return PAIRS[id] ? w + "!" : (/^[aeiou]/i.test(w) ? "An " : "A ") + low + "!";
 }
 // Plushies (plushie.js): a plushie's name, said when it's found in a chest or tapped in the shop
-// ("A Mootaur plushie!"), and whose favorite it is ("It's High Five's favorite!"). In the "loot"
+// ("A Momotaur plushie!"), and whose favorite it is ("It's High Five's favorite!"). In the "loot"
 // sprite; their prices are in "shop" (priceLine).
 export function plushName(id) { var n = plushById[id].name; return sayAs((/^[aeiou]/i.test(n) ? "An " : "A ") + n + " plushie!"); }
 export function plushFavLine(id) { var d = heroOfPlush(id); return sayAs("It's " + HEROES[d].n + "'s favorite!"); }
