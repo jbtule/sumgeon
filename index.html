@@ -125,6 +125,8 @@
 </script>
 </head>
 <body>
+<!-- The fight's backdrop (?glass, app.js backdropUI): the stratum's far layer from the map (js/map.js farSvg), behind the whole fight, drifting a little. -->
+<div class="fight-bg" id="fightBg" aria-hidden="true"><i id="fightFar"></i></div>
 <header class="top">
   <h1>Sum<b>geon</b></h1>
   <div class="tools">
@@ -133,8 +135,6 @@
 </header>
 <div class="who" id="who" hidden></div>
 <main class="game">
-  <!-- The fight's backdrop (?glass, app.js backdropUI): a far layer and the wall in front of it, moving a little. -->
-  <div class="backdrop" id="backdrop" aria-hidden="true"><i class="bd-far" id="bdFar"></i><i class="bd-near" id="bdNear"></i></div>
   <section class="arena" id="arena">
     <div class="mhead"><span class="mname" id="mName">Plusquito</span><span class="trait" id="trait" hidden></span><div class="hp"><i id="hpBar"></i></div><span class="hptxt" id="hpTxt"></span></div>
     <div class="stage"><div class="mon" id="mon"></div><div id="fx"></div><div class="shadow"></div></div>

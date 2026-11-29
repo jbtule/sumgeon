@@ -1792,65 +1792,42 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
 @keyframes totemin{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ver-totem span{animation:none;opacity:1}}
 
-/* ---------- Fight backdrops and frosted glass (body.glass; app.js GLASS, backdropUI, tilt) ----------
-   Behind the monster, two layers in the monster's box (.backdrop, placed on the same grid cells as
-   .game::before): the stratum's far layer (js/backdrop.js farArt, blurred inside its SVG so the blur
-   is drawn once) and its wall in front, thinning toward the middle so the far layer shows through.
-   They drift a few px against each other over many seconds (bdfar, bdnear: js/backdrop.js DRIFT), or
-   follow the device's tilt (body.tilting, transforms set by app.js). Only these two layers move:
-   transforms on their own compositing layers, never the problem, the pad or anything you tap.
-   .game::before keeps the light, the vignette, the murk, the border and the hurt and shake, over them.
-   The page behind the rest is the wall, dimmed, and the panels are frosted glass over it: the right
-   column (.game::after on iPad and desktop), a sheet under the problem and pad on phones, the
-   nameplate strip, the message pill and a floating card. The number pad's keys stay solid. The glass
-   over the right column and the phone sheet sits over the page's still wall, so its blur is drawn
-   once; only the nameplate and the pill (small) frost over the moving layers, and the drift pauses
-   while a card is up. */
-.backdrop{display:none}
+/* ---------- The fight's backdrop and frosted glass (body.glass; app.js GLASS, backdropUI, tilt) ----------
+   Only in a fight (not on the start scene; page cards cover it as before): behind the whole fight,
+   the stratum's far layer from the 🗺️ map (js/backdrop.js farArt: map.js farSvg with its blur, as
+   one image, dimmed as the map shows it), drifting a few px over many seconds (fightdrift,
+   js/backdrop.js DRIFT) or following the device's tilt (body.tilting, a transform set by app.js).
+   Only that layer moves, by a transform on its own compositing layer. The monster's box and its
+   nameplate stay as they are, on the tiled wall. Frosted glass over the backdrop: your side's
+   panel (.game::after on iPad and desktop; on phones a sheet under the problem, pad and hearts),
+   the message pill (on the still wall) and the floating cards (the drift pauses under them). So
+   one large blurred panel ever sits over the moving layer. The number pad's keys stay solid. */
+.fight-bg{display:none}
 body.glass{--glass:color-mix(in srgb,var(--panel) 72%,transparent);--glass-dark:color-mix(in srgb,var(--dark) 70%,transparent);
   --glass-edge:color-mix(in srgb,var(--line),#fff 14%);--frost:blur(16px) saturate(1.35)}
-body.glass[data-stratum="cellar"]{--wall:var(--wall-cellar)}
-body.glass[data-stratum="hall"]{--wall:var(--wall-hall)}
-body.glass[data-stratum="mines"]{--wall:var(--wall-mines)}
-body.glass[data-stratum="tower"]{--wall:var(--wall-tower)}
-body.glass[data-stratum="forge"]{--wall:var(--wall-forge)}
-/* The room: the stratum's wall behind the whole page in a fight, mostly in shadow. */
-body.glass:not(.on-scene){background:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),var(--wall,var(--bg))}
-body.glass .backdrop{display:block;position:relative;z-index:0;overflow:hidden;pointer-events:none;contain:strict;background:var(--dark)}
-body.glass .bd-far,body.glass .bd-near{position:absolute;inset:-22px;will-change:transform;backface-visibility:hidden}
-body.glass .bd-far{background:var(--far,none) center/cover no-repeat}
-body.glass .bd-near{background:var(--wall);opacity:.92;
-  -webkit-mask-image:radial-gradient(ellipse 50% 46% at 50% 52%,rgb(0 0 0/.12) 0,rgb(0 0 0/.24) 40%,rgb(0 0 0/.75) 78%,#000 100%);
-  mask-image:radial-gradient(ellipse 50% 46% at 50% 52%,rgb(0 0 0/.12) 0,rgb(0 0 0/.24) 40%,rgb(0 0 0/.75) 78%,#000 100%)}
-body.glass:not(.tilting) .bd-far{animation:bdfar 38s ease-in-out infinite alternate}
-body.glass:not(.tilting) .bd-near{animation:bdnear 53s ease-in-out infinite alternate}
-@keyframes bdfar{from{transform:translate3d(-8px,-3px,0) scale(1.02)}to{transform:translate3d(8px,3px,0) scale(1.05)}}
-@keyframes bdnear{from{transform:translate3d(3px,1.5px,0)}to{transform:translate3d(-3px,-1.5px,0)}}
+html:has(body.glass:not(.on-scene)){background:#05090b}
+body.glass:not(.on-scene){background:transparent}
+body.glass:not(.on-scene) .fight-bg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#05090b;contain:strict}
+.fight-bg i{position:absolute;inset:-24px;background:var(--far,none) center top/cover no-repeat;opacity:.85;will-change:transform;backface-visibility:hidden}
+/* A little darker still, so it stays behind the fight. */
+.fight-bg::after{content:"";position:absolute;inset:0;background:#05090b33}
+body.glass:not(.tilting) .fight-bg i{animation:fightdrift 40s ease-in-out infinite alternate}
+@keyframes fightdrift{from{transform:translate3d(-8px,-8px,0) scale(1.02)}to{transform:translate3d(8px,8px,0) scale(1.04)}}
 /* Paused when the page is hidden and while a card is up. */
-body.bd-paused .bd-far,body.bd-paused .bd-near,body:has(#ov:not([hidden])) .bd-far,body:has(#ov:not([hidden])) .bd-near{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){body.glass .bd-far,body.glass .bd-near{animation:none !important;transform:none !important}}
-body.glass .game:has(.arena.shake) .backdrop{animation:shake .35s}
-/* The light, vignette and murk over the layers, without the wall (it's in .bd-near). */
-body.glass .game::before{z-index:1;pointer-events:none;
-  background:linear-gradient(rgb(5 9 11 / var(--murk,0)),rgb(5 9 11 / var(--murk,0))),radial-gradient(ellipse 58% 46% at 50% 76%,#ffe9b838 0,#ffe9b814 42%,#0000 70%),radial-gradient(ellipse 95% 90% at 50% 55%,#0000 40%,#05090bc0 100%)}
+body.bd-paused .fight-bg i,body:has(#ov:not([hidden])) .fight-bg i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.fight-bg i{animation:none !important;transform:none !important}}
 /* Glass. */
-body.glass .mhead,body.glass .msg:not(:empty),body.glass .game::after{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
-body.glass .mhead{background:var(--glass-dark);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff14;border-radius:14px}
+body.glass .msg:not(:empty),body.glass .game::after{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 body.glass .msg{background:var(--glass-dark);border:1px solid var(--glass-edge)}
 body.glass .game::after{background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff1a}
-body.glass .ov.float{background:#08101480}
-body.glass .card.float{background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff1a,0 18px 50px #0008;
+body.glass:not(.on-scene) .ov.float{background:#08101480}
+body.glass:not(.on-scene) .card.float{background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff1a,0 18px 50px #0008;
   -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
 @media (max-width: 759px) {
-  body.glass .backdrop{grid-column:1/-1;grid-row:1/3;border-radius:18px}
-  body.glass .mhead{margin:5px 4px 0;padding:4px 9px}
-  /* A sheet of glass under the problem, the pad and your hearts. */
-  body.glass .game::after{content:"";grid-column:1/-1;grid-row:4/-1;margin:-4px -6px 0;border-radius:18px;border:1.5px solid var(--glass-edge)}
+  /* A sheet of glass under the problem, the pad and your hearts, out to the screen's edges. */
+  body.glass .game::after{content:"";grid-column:1/-1;grid-row:4/-1;border-radius:20px 20px 0 0;border:0;border-top:1.5px solid var(--glass-edge);
+    margin:-4px calc(-1 * max(12px,env(safe-area-inset-right,0px))) calc(-1 * max(8px,env(safe-area-inset-bottom,0px))) calc(-1 * max(12px,env(safe-area-inset-left,0px)))}
   body.glass .pad{z-index:1}
-}
-@media (min-width: 760px) {
-  body.glass .backdrop{grid-column:1;grid-row:1/-1;border-radius:22px}
-  body.glass .mhead{margin:10px 10px 0;padding:8px 12px}
 }
 /* No backdrop-filter (an old browser): the glass is nearly solid. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {

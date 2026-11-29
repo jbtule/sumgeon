@@ -56,15 +56,16 @@ import { award as awardAchievements, catalog as achCatalog, freshAchievements, u
 import { renderCard, shareCard } from "./sharecard.js";
 import { installWay, isIPad, safariVersion, iosSteps, ICONS as INSTALL_ICONS } from "./install.js";
 import { achievementLine } from "./lines.js";
-import { farUrl, axes, tiltStep, shifts, moved, TILT } from "./backdrop.js";
+import { farUrl, axes, tiltStep, shift, moved, TILT } from "./backdrop.js";
 
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- the fight's backdrop and frosted glass (js/backdrop.js, styles.css body.glass) ----------
    ?glass turns it on (GLASS_DEFAULT says whether it's on without the flag; ?glass=0 turns it off).
-   The backdrop's two layers drift by CSS; with "Tilt to look around" on (st.tilt, Settings → Game)
-   and the device sending its tilt, they follow it instead (body.tilting). ?tilt forces tilt on to try
+   The backdrop (#fightBg: the stratum's far layer from the map, behind the fight only) drifts by
+   CSS; with "Tilt to look around" on (st.tilt, Settings → Game) and the device sending its tilt, it
+   follows that instead (body.tilting). ?tilt forces tilt on to try
    it on a desktop: the pointer's place stands in for the tilt, or ?tilt=<x>,<y> holds one (degrees). */
 const GLASS_DEFAULT = false;
 const GLASS = (() => { const q = new URLSearchParams(location.search); return q.has("glass") ? q.get("glass") !== "0" : GLASS_DEFAULT; })();
@@ -83,7 +84,7 @@ function backdropUI() {
   if (!GLASS) return;
   const id = document.body.dataset.stratum || "cellar";
   if (!farDone[id]) farDone[id] = farUrl(id);
-  $("backdrop").style.setProperty("--far", farDone[id]);
+  $("fightBg").style.setProperty("--far", farDone[id]);
   tiltUI();
 }
 const tiltWanted = () => GLASS && !reduced() && !!(TILT_SIM || st.tilt);
@@ -99,7 +100,7 @@ function tiltUI() {
     TL.listening = false;
     removeEventListener("deviceorientation", onTilt); removeEventListener("pointermove", onTiltPointer);
   }
-  if (!want) { TL.live = false; TL.shown = null; cancelAnimationFrame(TL.raf); TL.raf = 0; $("bdFar").style.transform = $("bdNear").style.transform = ""; }
+  if (!want) { TL.live = false; TL.shown = null; cancelAnimationFrame(TL.raf); TL.raf = 0; $("fightFar").style.transform = ""; }
   document.body.classList.toggle("tilting", want && TL.live);
 }
 function onTilt(e) {
@@ -119,11 +120,10 @@ function tiltFrame() {
   if (!TL.raw || document.hidden || !$("ov").hidden || !tiltWanted()) return;
   const next = tiltStep(TL, TL.raw, TL.sim ? { ...TILT, recenter: 0 } : TILT);
   TL.base = next.base; TL.cur = next.cur;
-  const s = shifts(TL.cur);
+  const s = shift(TL.cur);
   if (moved(TL.shown, s)) {
     TL.shown = s;
-    $("bdFar").style.transform = `translate3d(${s.far.x}px,${s.far.y}px,0) scale(1.04)`;
-    $("bdNear").style.transform = `translate3d(${s.near.x}px,${s.near.y}px,0)`;
+    $("fightFar").style.transform = `translate3d(${s.x}px,${s.y}px,0)`;
   }
   // Still easing toward where the device is: another frame (a still device stops asking).
   if (Math.abs(next.target.x - TL.cur.x) > 0.004 || Math.abs(next.target.y - TL.cur.y) > 0.004) TL.raf = requestAnimationFrame(tiltFrame);
@@ -550,7 +550,21 @@ function fitLine() {
   const out = () => { const r = el.getBoundingClientRect(); return r.right > right || r.left < left; };
   for (let k = 0.95; out() && k >= 0.5; k -= 0.05) el.style.fontSize = (base * k).toFixed(1) + "px";
 }
-addEventListener("resize", () => requestAnimationFrame(fitLine));
+// The whole row (🔊, 💡 and the problem) inside the pad's width: a long sum ("37 + 11 =") on a phone,
+// or in an iPad's narrow right column, pushed the 🔊 past the left edge of its panel. The problem
+// shrinks until the row fits; nothing changes when it already does.
+function fitRow() {
+  const box = $("prob"), row = box && box.parentElement, pad = document.querySelector(".pad");
+  if (!row || !pad || !pad.offsetWidth) return;
+  box.style.fontSize = "";
+  const left = pad.getBoundingClientRect().left - 1;
+  const out = () => [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
+  if (!out()) return;
+  const base = parseFloat(getComputedStyle(box).fontSize);
+  for (let i = 1; out() && i <= 9; i++) box.style.fontSize = (base * (1 - i * 0.05)).toFixed(1) + "px";
+}
+function fitProb() { fitRow(); fitLine(); }
+addEventListener("resize", () => requestAnimationFrame(fitProb));
 function probUI() {
   const p = G.cur, box = $("prob");
   // Batch 2 (DESIGN.md §4.1): each with its picture over the line, the hint drawn on the picture.
@@ -633,7 +647,7 @@ function probUI() {
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
-  requestAnimationFrame(fitLine);
+  requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
   document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw);
@@ -1063,10 +1077,7 @@ const HP_ROOM = 36;
 function fitName(m) {
   const nm = $("mName"), row = nm.parentElement, bar = $("hpBar").parentElement;
   nm.classList.remove("long", "wrap");
-  // (The HP's right edge past the row's padding counts too: scrollWidth misses spilling into the
-  // padding, which shows against the glass nameplate's edge.)
-  const spills = () => { const r = row.getBoundingClientRect(); return $("hpTxt").getBoundingClientRect().right > r.right - parseFloat(getComputedStyle(row).paddingRight) + 1; };
-  const tight = () => row.clientWidth > 0 && matchMedia("(max-width: 759px)").matches && (row.scrollWidth > row.clientWidth + 1 || spills() || bar.offsetTop > nm.offsetTop + nm.offsetHeight / 2 || bar.clientWidth < HP_ROOM);
+  const tight = () => row.clientWidth > 0 && matchMedia("(max-width: 759px)").matches && (row.scrollWidth > row.clientWidth + 1 || bar.offsetTop > nm.offsetTop + nm.offsetHeight / 2 || bar.clientWidth < HP_ROOM);
   if (m.n.length > 13 || nm.scrollWidth > nm.clientWidth + 1 || tight()) nm.classList.add("long");
   if (tight()) nm.classList.add("wrap");
 }
@@ -5073,7 +5084,7 @@ function scratchUI() {
   $("scratchBtn").hidden = !can;
   $("scratchBtn").parentElement.classList.toggle("scratchy", can); // the buttons stack (styles.css)
   if (!can) scratchClose(true);
-  requestAnimationFrame(fitLine);
+  requestAnimationFrame(fitProb);
 }
 function scratchOpen() {
   if (G.busy || !G.running || scratch.open) return;
