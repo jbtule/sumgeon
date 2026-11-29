@@ -49,7 +49,7 @@ import { chestSvg, purseSvg, walletSvg, walletMini, stallSvg, priceTag, billSvg,
 import { newKey, keysFor, isKey, linkFor, keyFromLink } from "./seal.js";
 import { syncPlayer, remoteVersion, SYNC_URL } from "./sync.js";
 import { SYNCED_KEYS, canon, pack, unpack } from "./merge.js";
-import { linkQR } from "./linkqr.js";
+import { linkQR, plainQR, SHARE_URL } from "./linkqr.js";
 import { award as awardAchievements, catalog as achCatalog, freshAchievements, unseen as unseenAchievements, rewardOf, achievementOf, cardLines,
   isComeback, notePracticeDay, holidaysOn, hitSurprises, noteEvent, keepDays, dayNumber, placeOldSurprises, placeOldQuips, paysFor, CARD_IDS } from "./achievements.js";
 import { renderCard, shareCard } from "./sharecard.js";
@@ -288,6 +288,9 @@ function saveSettings() { store.player(PID).set("settings", st); }
 // currentColor, in place of the 📤 emoji, which reads as an inbox tray.
 const SHARE_ICON = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5H6.8a1.8 1.8 0 0 0-1.8 1.8v8.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-8.4a1.8 1.8 0 0 0-1.8-1.8h-1.7"/><path d="M12 14.5V2.8M8.2 6.4 12 2.6l3.8 3.8"/></svg>';
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+// A QR code as an outline glyph (the start screen's share button, by the title): three corner
+// eyes and a few dots.
+const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3M20 14v3M14 17.5v3.5M17.5 20.5H21M17.5 17.5h.01" stroke-linecap="round"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg>';
 $("sayProb").innerHTML = SPEAKER;
 $("sayProb").onclick = () => {
@@ -2776,7 +2779,7 @@ function menu() {
   const list = store.profiles();
   // The scene-gap is the window onto the start scene (drawScene): the door and your team show
   // there, between the title and the rest of the card.
-  const head = `<div class="cardhead logo-head"><h2 class="logo">Sum<b>geon</b></h2>${trophyButton()}<button class="icon-btn book-btn" id="openBook" type="button" aria-label="Monsters and Heroes">📖</button><button class="icon-btn" id="openSettings" type="button" aria-label="Settings">${GEAR}</button></div>
+  const head = `<div class="cardhead logo-head"><h2 class="logo">Sum<b>geon</b></h2><button class="icon-btn qr-btn" id="openShareFam" type="button" aria-label="Share Sumgeon with other families">${QR_ICON}</button>${trophyButton()}<button class="icon-btn book-btn" id="openBook" type="button" aria-label="Monsters and Heroes">📖</button><button class="icon-btn" id="openSettings" type="button" aria-label="Settings">${GEAR}</button></div>
   <div class="scene-gap" aria-hidden="true"></div>
   ${st.grade == null ? "" : `<p class="tag"><strong>Your answer is your attack.</strong> Get it right and your digits fly at the monster.</p>`}
   ${list.length > 1 ? `<p class="playing">Playing as <b>${esc(displayName(list, PID))}</b> <button class="link" type="button" id="switchPlayer">Switch</button></p>` : ""}`;
@@ -2790,6 +2793,7 @@ function menu() {
     $("openSettings").onclick = () => settings();
     $("openBook").onclick = bookPage; // 📖 Monsters & Heroes, also on the pause screen
     $("openTrophies").onclick = () => trophyPage();
+    $("openShareFam").onclick = shareFamilies;
     if ($("switchPlayer")) $("switchPlayer").onclick = () => settings();
     return;
   }
@@ -2801,8 +2805,8 @@ function menu() {
   ${captainHTML()}
   ${lootRowHTML()}
   <div class="grp"><span>Pick a stratum</span><div class="wings strata"><div class="surface" aria-hidden="true"></div>${wingsHTML()}</div></div>
-  <div class="menu-foot"><div class="a2hs" id="a2hs" data-kind="link">${installHTML("link")}</div><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p></div>
-  <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}</div>`, "page scene");
+  <div class="menu-foot"><p class="pause-ver menu-ver" aria-label="Version ${esc(BUILD)}">v ${esc(BUILD)}</p></div>
+  <div class="btns${kept ? " keep" : ""}"><p class="warn" id="warn" role="status"></p><button class="big${kept ? " alt" : ""}" id="go">Enter the dungeon</button>${kept ? `<button class="big" id="keepGoing">Keep going?<small>${keepNote}</small></button>` : ""}<div class="a2hs a2hs-dock" id="a2hs" data-kind="link">${installHTML("link")}</div></div>`, "page scene");
   if (kept) $("keepGoing").onclick = () => { if (!docked()) keepGoing(kept); };
   drawScene();
   const card = $("card");
@@ -2820,6 +2824,7 @@ function menu() {
   $("openSettings").onclick = () => settings();
   $("openBook").onclick = bookPage; // 📖 Monsters & Heroes, also on the pause screen
   $("openTrophies").onclick = () => trophyPage(); // 🏆 achievements
+  $("openShareFam").onclick = shareFamilies; // the quiet QR by the title, for grown-ups
   if ($("switchPlayer")) $("switchPlayer").onclick = () => settings();
   if ($("openPurse")) $("openPurse").onclick = () => purseCard(false);
   $("openItems").onclick = () => itemsCard(false);
@@ -2830,6 +2835,30 @@ function menu() {
     if (!hasCaptain()) { $("warn").textContent = freePick(team, fresh()) ? "Pick your hero first." : "Pick who leads first."; $("captain").scrollIntoView({ block: "center", behavior: "smooth" }); say("p", PHRASE.heroFirst, true); return; }
     descend(null, "enter");
   };
+}
+/* ---------- Share Sumgeon with other families ----------
+   The small QR by the title (for grown-ups; kids won't need it): a card with a big QR code of the
+   game's public address (SHARE_URL in linkqr.js, the same from a local or preview copy), the
+   address under it, Share (the share sheet, called right in the tap, as iOS needs), or Copy link
+   where there's no share sheet,
+   and Done back to the start screen. It shares only the address: never a player's link code, key,
+   name or anything about them (that's Settings → Players → Play on another device too). Not said
+   aloud. */
+function shareFamilies() {
+  G.onMenu = false; // an update waits until the start screen
+  const canShare = typeof navigator.share === "function";
+  show(`<div class="cardhead"><h2>Share Sumgeon</h2></div>
+  <p class="pnote share-fam-note">Sumgeon is free for noncommercial use. If your family enjoys learning with it, feel free to share it with others: scan to play on a phone or tablet.</p>
+  <div class="link-qr share-qr" id="shareFamQr" role="img" aria-label="QR code for ${SHARE_URL}"></div>
+  <p class="share-url">${SHARE_URL.replace(/^https:\/\//, "")}</p>
+  <div class="row-btns share-fam-btns">${canShare ? `<button class="small" type="button" id="shareFamShare">${SHARE_ICON}Share…</button>` : `<button class="small" type="button" id="shareFamCopy">Copy link</button>`}</div>
+  <div class="btns"><button class="big" id="shareFamDone">Done</button></div>`);
+  import("../vendor/qrcode-1.5.4.js").then((Q) => { if ($("shareFamQr")) $("shareFamQr").innerHTML = plainQR(Q, SHARE_URL); })
+    .catch(() => { if ($("shareFamQr")) $("shareFamQr").hidden = true; });
+  // Straight from the tap (iOS opens the share sheet only from one).
+  if (canShare) $("shareFamShare").onclick = () => navigator.share({ title: "Sumgeon", text: "Sumgeon, a math adventure for kids.", url: SHARE_URL }).catch(() => {});
+  else $("shareFamCopy").onclick = () => copyButton($("shareFamCopy"), SHARE_URL); // with a "Copied!"
+  $("shareFamDone").onclick = () => menu();
 }
 /* ---------- Add to Home Screen (install.js) ----------
    A quiet suggestion on the start screen, for a grown-up, only where it can be done and isn't yet:
@@ -3134,7 +3163,7 @@ function aboutHTML() {
     <ul>
       <li><b>Fonts:</b> ${a("https://fonts.google.com/specimen/Bungee", "Bungee")} and ${a("https://fonts.google.com/specimen/Nunito", "Nunito")} (SIL Open Font License 1.1: ${a("fonts/Bungee-OFL.txt", "Bungee's")}, ${a("fonts/Nunito-OFL.txt", "Nunito's")}), from Google Fonts, served with the game so it plays offline.</li>
       <li><b>Voice:</b> recorded with ${a("https://huggingface.co/hexgrad/Kokoro-82M", "Kokoro-82M")} (Apache License 2.0).</li>
-      <li><b>Linking devices:</b> ${a("https://github.com/soldair/node-qrcode", "qrcode")} and ${a("https://github.com/tcort/dijkstrajs", "dijkstrajs")} (MIT: ${a("vendor/qrcode-LICENSE.txt", "license")}, ${a("vendor/dijkstrajs-LICENSE.txt", "license")}) draw the link code; ${a("https://github.com/cozmo/jsQR", "jsQR")} (Apache License 2.0: ${a("vendor/jsqr-LICENSE.txt", "license")}) reads it with the camera.</li>
+      <li><b>Linking devices:</b> ${a("https://github.com/soldair/node-qrcode", "qrcode")} and ${a("https://github.com/tcort/dijkstrajs", "dijkstrajs")} (MIT: ${a("vendor/qrcode-LICENSE.txt", "license")}, ${a("vendor/dijkstrajs-LICENSE.txt", "license")}) draw the link code and the share code; ${a("https://github.com/cozmo/jsQR", "jsQR")} (Apache License 2.0: ${a("vendor/jsqr-LICENSE.txt", "license")}) reads it with the camera.</li>
       <li><b>Coins:</b> the portraits are traced from public-domain photos of US Mint coins on Wikimedia Commons. The coin backs are drawn for the game.</li>
       <li><b>Dollar bills:</b> drawn for the game, with the coins' traced portraits of Washington and Lincoln, and Hamilton and Jackson traced from the Bureau of Engraving and Printing's public-domain engraved portraits on Wikimedia Commons.</li>
     </ul>
