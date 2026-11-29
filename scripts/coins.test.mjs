@@ -66,7 +66,11 @@ assert.equal(hintFor(dimeNickel3, false).say, "Count on from the biggest coin. T
 assert.equal(hintFor(dimeNickel3, true).say, "Count on from the biggest coin. Total = 18");
 assert.ok(hintFor(dimeNickel3, false).model.includes(">10<") && hintFor(dimeNickel3, false).model.includes(">15<") && !/>1[6-8]</.test(hintFor(dimeNickel3, false).model), "the running count partway, its last \"?\" until worked");
 assert.ok(hintFor(dimeNickel3, true).model.includes(">17<") && hintFor(dimeNickel3, true).model.includes(">18<"));
-assert.match(hintFor(coinFact({ q: 0, d: 1, n: 0, p: 0 }), false).say, /^Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢\. This coin = \?$/);
+// One coin: which it is and the guide's words for it, never its worth (a chart of the four values
+// was the answer to match), in the words or the drawing.
+const dime1 = hintFor(coinFact({ q: 0, d: 1, n: 0, p: 0 }), false);
+assert.equal(dime1.say, "This is a dime. A dime is small and silver. How many cents is it worth? This coin = ?");
+assert.ok(!/10|¢/.test(dime1.model.replace(/<[^>]*>/g, " ")), dime1.model);
 assert.equal(hintFor(q2, false).say, "A quarter is big and silver. Look for both sides! Quarters = ?");
 assert.equal(hintFor(dimeBack, true).say, "A dime is small and silver. It's worth 10¢. This coin = 10");
 console.log("✓ coins");

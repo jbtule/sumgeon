@@ -167,7 +167,10 @@ function coinHint(f, worked) {
   const vals = f.q.split(" + ").map(Number);
   if (vals.length === 1) {
     const t = COINS.find((c) => f.coins[c.k]);
-    if (!worked) return { model: coinsSvg(COINS.map((c) => ({ k: c.k, tails: !!f.tails })), { labels: true }), say: "Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢. This coin = ?", grownups };
+    // Before answering, which coin it is, both sides and the guide's words for it, but not its
+    // worth: a chart of all four coins' values was the answer to match (knowing each coin's value
+    // is 1st grade's 1.GM.C.9, and the K guide's too).
+    if (!worked) return { model: coinsSvg(both(t.k), { names: true }), say: `This is a ${t.name}. A ${t.name} is ${t.look}. How many cents is it worth? This coin = ?`, grownups };
     return { model: coinsSvg(both(t.k), { labels: true }), say: `A ${t.name} is ${t.look}. It's worth ${t.v}¢. This coin = ${t.v}`, grownups };
   }
   // Each coin's value under it, and the running count under that. Before answering the count goes

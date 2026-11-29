@@ -159,11 +159,18 @@ export function patternSvg(p, opt = {}) {
 export function patternHint(p, worked) {
   const step = p.nums[1] - p.nums[0], k = Math.abs(step), sign = step < 0 ? "−" : "+";
   const into = p.blank - 1, from = p.nums[p.blank - 1];
-  const labels = p.nums.slice(1).map((_, i) => (i === into && !worked ? `${sign}${k} = ?` : `${sign}${k}`));
+  // Counting on and back, and skip counting by 2s, 5s, 10s and 100s, is counting (the K and 1st
+  // grade guides count forward and back, and by 10s, as counting, not as "5 + 1 = ?"; adding tens
+  // is 1st grade). A pattern from a rule (4th grade, 3, 9, 15, …) asks the kid for the rule, so
+  // only its first hop is labeled.
+  const counting = [1, 2, 5, 10, 100].includes(k), asked = p.blank === p.nums.length - 1 ? "What comes next?" : "What's missing?";
+  const labels = p.nums.slice(1).map((_, i) => (worked || counting || i === 0 ? `${sign}${k}` : "?"));
   const strong = [into];
   const more = step < 0 ? `${k} less` : `${k} more`;
-  const sum = `${from} ${sign} ${k} = ${worked ? p.ans : "?"}`;
-  return { hops: { labels, strong }, say: `Each slime is ${more}. ${sum}` };
+  if (worked) return { hops: { labels, strong }, say: `Each slime is ${more}. ${from} ${sign} ${k} = ${p.ans}` };
+  const said = p.nums.slice(Math.max(0, p.blank - 3), p.blank).join(", ");
+  if (!counting) return { hops: { labels, strong }, say: `${p.nums[0]} to ${p.nums[1]} is ${sign}${k}. Is that the rule all along? ${asked}` };
+  return { hops: { labels, strong }, say: `Count ${step < 0 ? "back" : "on"}${k > 1 ? ` by ${k}s` : ""}: ${said ? said + ", " : ""}… ${asked}` };
 }
 
 /* ---------- odd and even (2.OA.C.3) ---------- */

@@ -170,7 +170,7 @@ function algorithmHint(f, worked) {
   s += txt(12, 52, sub ? "−" : "+", 17) + `<line x1="8" y1="60" x2="${w - 4}" y2="60" stroke="${C.ink}" stroke-width="2"/>`;
   return { model: svg(w, 88, s, `${a} ${sub ? "minus" : "plus"} ${b}, in columns`),
     say: (worked ? `${steps.join(" ")} ${f.x} ${sub ? "−" : "+"} ${f.y} = ${f.ans}` : start).replace(/\s+/g, " "),
-    grownups: "The standard algorithm (4th grade): add or subtract place by place from the ones. Ten in a place regroups to one of the next place; not enough in a place regroups one from the next place into ten. The words are the place values, not \"carry\" and \"borrow\"." };
+    grownups: "Adding and subtracting by place value (4th grade: \"use place value to add\" and to subtract, in columns): place by place from the ones. Ten in a place regroups to one of the next place; not enough in a place regroups one from the next place into ten. The words are the place values, not \"carry\" and \"borrow\"." };
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
