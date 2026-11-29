@@ -2309,7 +2309,10 @@ function pause(auto) {
   $("pExit").onclick = () => {
     const b = $("pExit");
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Exit? This run ends"; say("p", PHRASE.exitSure, true); return; }
+    // The run's place goes to the player's linked devices, to keep going there (shareRun).
+    const snap = G.floors && G.cur ? runSnap("problem") : null;
     G.paused = null; G.running = false; clearRun(); record(); refundArmed(); musicNow(); scratchClose(true);
+    if (snap) { snap.fx = {}; shareRun(snap); syncSoon(); }
     newRun(); loadMonster(0, true);
     menu();
   };
@@ -2477,7 +2480,14 @@ function redrawFight() {
    run clears it, and so does starting a new one. On the start screen, a run saved in the last
    RUN_KEEP_MS is offered as "Keep going?" (keepGoing), at the problem it was on. Anything in it
    that doesn't fit the game as it is now (an update, a dungeon version change) and it's dropped,
-   quietly, with its armed items back in the bag. */
+   quietly, with its armed items back in the bag.
+   Exit the dungeon shares the run with the player's linked devices ("shared", merge.js
+   newerRun): the same snapshot, stamped with the time and this device, its armed items left out
+   (they went back in the bag here), then a sync. Another device offers it as "Keep going?" when
+   it's newer than its own saved run; this one never does (it was exited here). Continuing a run
+   (either kind) or starting a new one, on any device, leaves a tombstone in its place, so an
+   exited run is never continued twice. A run closed without Exit stays this device's own, so a
+   kid playing on one device isn't offered their run on another mid-fight. */
 const RUN_V = 1, RUN_KEEP_MS = 4 * 3600e3, RUN_STAGES = ["problem", "next", "beaten", "chested", "floor"];
 let RUN_KEYS = null; // every fact key the game asks, made when first needed (checkRun)
 // A floor's monster by name (a look's own name, a boss's form by its depth), or a cursed digit.
@@ -2496,6 +2506,11 @@ function floorFrom(ref, w, depth) {
 function saveRun(stage, o = {}) {
   if (!G.running || !G.floors || !PID) return;
   G.stage = stage;
+  const s = runSnap(stage, o);
+  try { store.player(PID).set("run", s); } catch (e) { /* not saved: the run still plays */ }
+}
+// The run as saveRun keeps it (and Exit shares it), as plain JSON.
+function runSnap(stage, o = {}) {
   const working = stage === "problem" && G.cur;
   const s = { v: RUN_V, dungeon: DUNGEON_VERSION, at: Date.now(), stage, wing: wing().id, band: st.band, depth: G.depth,
     floors: G.floors.map(floorRef), floor: G.floor, hp: o.hp != null ? o.hp : G.hp, max: G.max, hearts: G.hearts,
@@ -2504,9 +2519,28 @@ function saveRun(stage, o = {}) {
     floorStreak: G.floorStreak || 0, floorSlow: !!G.floorSlow, barked: G.barked || {}, charged: !!G.charged, mr: MR, waitFrom: G.waitFrom || null,
     cur: working ? G.cur : null, hinted: working ? !!G.hinted : false,
     elapsed: working ? Math.max(0, Math.round((G.paused ? G.paused.at : performance.now()) - G.t0)) : 0 };
-  try { store.player(PID).set("run", JSON.parse(JSON.stringify(s))); } catch (e) { /* not saved: the run still plays */ }
+  return JSON.parse(JSON.stringify(s));
 }
 function clearRun() { if (PID) store.player(PID).clear("run"); G.stage = null; }
+// The run shared with linked devices: s (a snapshot) left with Exit, or none (a tombstone: a run
+// continued or a new one started here). Unlinked and with nothing shared, there's nothing to clear.
+function shareRun(s) {
+  if (!PID || (!s && !linkOf(PID) && !store.player(PID).get("shared", null))) return;
+  try { store.player(PID).set("shared", s ? { t: Date.now(), by: ME, s } : { t: Date.now(), by: ME }); } catch (e) { /* not shared */ }
+}
+// A run exited on another device and synced here: { s, floors, shared }, or null.
+function sharedRun() {
+  const x = PID ? store.player(PID).get("shared", null) : null;
+  if (!x || !x.s || typeof x.t !== "number" || x.by === ME) return null;
+  let ok = null;
+  try { ok = checkRun(x.s); } catch (e) { ok = null; }
+  return ok ? { ...ok, shared: x } : null;
+}
+// What "Keep going?" offers: this device's saved run, or one exited on another device, the newer.
+function keptRun() {
+  const mine = savedRun(), theirs = sharedRun();
+  return theirs && (!mine || theirs.shared.t > mine.s.at) ? theirs : mine;
+}
 // Dropped: armed items (a Shield never used) go back in the bag, as at a run's end.
 function dropRun(s) {
   const fx = s && typeof s === "object" && s.fx && typeof s.fx === "object" ? s.fx : {};
@@ -2554,6 +2588,14 @@ function checkRun(s) {
 // with its answer time so far; a hint that was open opens again.
 function keepGoing(R) {
   const s = R.s;
+  if (R.shared) {
+    // Another device's run: this device's own saved run gives way (its armed items back in the
+    // bag), and the shared one is taken, now, before anyone else can.
+    const old = store.player(PID).get("run", null);
+    if (old) dropRun(old);
+  }
+  shareRun(null);
+  if (R.shared) syncAll(); // the tombstone goes out as the run starts (the sync starts before it does)
   G.onMenu = false;
   if (st.band !== s.band) { st.band = s.band; saveSettings(); }
   hide(); hideScene(); stopSpeech();
@@ -2740,9 +2782,9 @@ function menu() {
     return;
   }
   // A run the app lost (iOS reloaded it in the background): "Keep going?" picks it up (keepGoing).
-  const kept = !G.running && hasCaptain() ? savedRun() : null;
+  const kept = !G.running && hasCaptain() ? keptRun() : null;
   G.askKeep = !!kept;
-  const keepNote = kept ? `${esc(WINGS.find((x) => x.id === kept.s.wing).name)} · ${kept.s.depth > 1 ? `Depth ${kept.s.depth} · ` : ""}${kept.floors[kept.s.floor + (kept.s.stage === "floor" ? 1 : 0)].boss ? "Boss floor" : `Floor ${kept.s.floor + (kept.s.stage === "floor" ? 2 : 1)} / ${kept.floors.length}`}` : "";
+  const keepNote = kept ? `${esc(WINGS.find((x) => x.id === kept.s.wing).name)} · ${kept.s.depth > 1 ? `Depth ${kept.s.depth} · ` : ""}${kept.floors[kept.s.floor + (kept.s.stage === "floor" ? 1 : 0)].boss ? "Boss floor" : `Floor ${kept.s.floor + (kept.s.stage === "floor" ? 2 : 1)} / ${kept.floors.length}`}${kept.shared ? " · from another device" : ""}` : "";
   show(`${head.replace('<div class="scene-gap" aria-hidden="true"></div>', '<div class="scene-gap"><button type="button" class="stall-tap" id="stallTap" tabindex="-1" aria-label="Trollar\'s shop" hidden></button></div>')}
   ${captainHTML()}
   ${lootRowHTML()}
@@ -4062,6 +4104,7 @@ function start(depth, enter, voiced, pause) {
   G.onMenu = false;
   const old = store.player(PID).get("run", null);
   if (old) dropRun(old); // a run left behind isn't picked up: its armed items go back in the bag
+  shareRun(null); // nor is one exited on another device
   hide(); hideScene();
   newRun(depth);
   G.waitFrom = waitFrom(PATHS[wing().id], stepsNow().window);
