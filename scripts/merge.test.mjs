@@ -181,6 +181,20 @@ test("wings: the Legend's depth and its trial only grow, and go once it's beaten
   assert.ok(!("legendAt" in a.data.wings.cellar) && !("legendFrom" in a.data.wings.cellar), "beaten: no depth to wait at");
 });
 
+test("wings: the Legendary Rift keeps the first win's depth and the best score", () => {
+  const a = device("a"), b = device("b");
+  a.data.wings.cellar = { boss: 1, best: 6, depth: 26, legend: now + 1, legendDepth: 25, riftBest: { r: 14, n: 18, t: now + 2 } };
+  b.data.wings.cellar = { boss: 1, best: 6, depth: 31, legend: now + 5, legendDepth: 30, riftBest: { r: 17, n: 18, t: now + 9 } };
+  let server = sync(a, null); server = sync(b, server); server = sync(a, server);
+  for (const d of [a, b]) {
+    assert.equal(d.data.wings.cellar.legendDepth, 25, "the first win's depth");
+    assert.deepEqual(d.data.wings.cellar.riftBest, { r: 17, n: 18, t: now + 9 }, "the better score");
+  }
+  const x = sync(device("x"), null);
+  assert.equal(canon(merge(server, x)), canon(merge(x, server)));
+  assert.equal(canon(merge(server, server)), canon(server));
+});
+
 test("bestiary: met keeps the earliest, beaten adds up", () => {
   const a = device("a"), b = device("b");
   a.data.bestiary.Plusquito = { met: now + 10, beaten: 2 };

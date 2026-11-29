@@ -257,3 +257,33 @@ console.log("✓ legend: when it's due, the exam, saving");
   assert.equal(examSize(cellar, { [f0.key]: { b: 3, n: 1, c: 1, ms: 1, t: 1 } }), 1, "only what's been seen, once anything has");
 }
 console.log("✓ legend: the exam's size, the score, the trial depths");
+
+// The Legendary Rift: where the Legend was beaten (legendDepth; the deepest for one beaten before
+// it was saved), its best score kept, the better one (more right of its questions, then more
+// asked, then the earlier).
+{
+  const { riftOf, riftBetter, riftScore } = await import("../js/wings.js");
+  const w = WINGS[0], progress = { cellar: { depth: 25, legendAt: 25 } };
+  assert.equal(riftOf(w, progress), null, "not beaten: no rift");
+  beatLegend(progress, "cellar", 5, 25);
+  assert.deepEqual(riftOf(w, progress), { depth: 25, best: null });
+  beatLegend(progress, "cellar", 9, 30);
+  assert.equal(progress.cellar.legendDepth, 25, "the first win's depth stays");
+  assert.deepEqual(riftOf(w, { cellar: { depth: 31, legend: 1 } }), { depth: 31, best: null }, "beaten before the depth was saved: the deepest");
+  assert.ok(riftBetter({ r: 15, n: 18 }, null) && !riftBetter(null, { r: 1, n: 2 }));
+  assert.ok(riftBetter({ r: 17, n: 18 }, { r: 15, n: 18 }) && !riftBetter({ r: 15, n: 18 }, { r: 17, n: 18 }));
+  assert.ok(riftBetter({ r: 18, n: 18 }, { r: 14, n: 14 }), "the same share: more asked");
+  assert.ok(riftBetter({ r: 9, n: 18, t: 1 }, { r: 9, n: 18, t: 2 }) && !riftBetter({ r: 9, n: 18, t: 2 }, { r: 9, n: 18, t: 1 }));
+  assert.equal(riftScore(progress, "cellar", 12, 18, 100), true, "the first score is the best");
+  assert.equal(riftScore(progress, "cellar", 10, 18, 200), false);
+  assert.equal(riftScore(progress, "cellar", 16, 18, 300), true);
+  assert.deepEqual(progress.cellar.riftBest, { r: 16, n: 18, t: 300 });
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/if \(!G\.running \|\| !G\.floors \|\| !PID \|\| G\.rift\) return;/.test(app), "a rift run isn't kept for Keep going");
+  assert.ok(/!chestDone && !G\.rift && \(chestAfter/.test(app), "no chest in the rift");
+  assert.ok(/if \(G\.rift\) return riftEnd\(win\);/.test(app), "its own end: nothing lost");
+  assert.ok(/G\.floors = rift \? \[bossAt\(wing\(\), G\.depth, true\)\]/.test(app), "one floor: the golden Legend");
+  assert.ok(/beatLegend\(progress, w\.id, Date\.now\(\), G\.depth\)/.test(app), "the depth it was beaten at is saved");
+  for (const t of [PHRASE.rift, PHRASE.riftBest]) assert.ok(spokenLines().some((l) => l.kind === "p" && l.text === t && l.file), t);
+}
+console.log("✓ legend: the Legendary Rift");

@@ -12,7 +12,7 @@
 // inline SVG in the house style (a dark outline, a color fill, a white sheen). No DOM: all of it
 // runs in Node for scripts/map.test.mjs.
 import { MON, svg, LOOKS, lookOf } from "./monsters.js";
-import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, chapterOf, wingOf, OPEN_AT } from "./wings.js";
+import { WINGS, PATHS, bossAt, bossStage, isMega, learnedShare, legendDue, legendBeaten, legendProgress, legendAt, legendTrial, riftOf, chapterOf, wingOf, OPEN_AT } from "./wings.js";
 import { chaptersOf } from "./learn.js";
 import { roster } from "./bestiary.js";
 
@@ -92,12 +92,17 @@ export function legendEstimate({ deepest, share, state, at }) {
 }
 
 // The depths a stratum's shaft shows, top to bottom: every depth to the last one, except that a run
-// of cleared depths longer than FOLD_LONG keeps its first 3 and last 5 and folds the middle.
+// of cleared depths longer than FOLD_LONG keeps its first 3 and last 5 and folds the middle. keep:
+// a depth never folded (the Legendary Rift's), which splits the fold around it.
 // [{ kind: "level", n } | { kind: "fold", from, to }]
-export function shaftDepths(deepest, last) {
+export function shaftDepths(deepest, last, keep) {
   const d = Math.max(1, deepest | 0), end = Math.max(d, last | 0);
   if (d - 1 <= FOLD_LONG) return range(1, end).map((n) => ({ kind: "level", n }));
-  return range(1, 3).map((n) => ({ kind: "level", n })).concat([{ kind: "fold", from: 4, to: d - 6 }], range(d - 5, end).map((n) => ({ kind: "level", n })));
+  const lo = 4, hi = d - 6, mid = [];
+  const fold = (a, b) => (b < a ? [] : a === b ? [{ kind: "level", n: a }] : [{ kind: "fold", from: a, to: b }]);
+  if (keep >= lo && keep <= hi) mid.push(...fold(lo, keep - 1), { kind: "level", n: keep }, ...fold(keep + 1, hi));
+  else mid.push(...fold(lo, hi));
+  return range(1, 3).map((n) => ({ kind: "level", n })).concat(mid, range(d - 5, end).map((n) => ({ kind: "level", n })));
 }
 
 // The boss at a depth, in words: "The Centipede", or "The Megapede, the mega boss 👑" every 5th.
@@ -151,7 +156,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
   S.deepest = deepest; S.legend = legend;
   pieces.push({ kind: "portal", h: PORTAL_H, open: true, golden: beaten, hits: [portalHit(S.label, `${w.name}: ${grade}, ${chap}, ${learned}`)] });
   const onRun = run && run.wing === w.id ? run : null;
-  for (const r of shaftDepths(deepest, last)) {
+  // The Legendary Rift (wings.js riftOf): the depth the Legend was beaten at.
+  const rift = beaten ? riftOf(w, progress) : null;
+  for (const r of shaftDepths(deepest, last, rift ? rift.depth : 0)) {
     if (r.kind === "fold") {
       const ns = range(r.from, r.to), stars = ns.reduce((t, n) => t + (dstars[n] || 0), 0), megas = ns.filter(isMega).length;
       const text = `Depths ${r.from}–${r.to}: all cleared${stars ? ` · ★ ${stars}` : ""}${megas ? ` · 👑 × ${megas}` : ""}`;
@@ -168,6 +175,11 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
     const what = st === "here" ? `You are here${lv.stars ? ` · ★ ${lv.stars} of ${max}` : ""}` : st === "dark" ? "Not explored yet" : `★ ${lv.stars} of ${max}`;
     const text = `Depth ${n}: ${what} · Boss: ${lv.boss}`;
     lv.hits = [Object.assign(levelBox(w.id, lv, "door"), { kind: "depth", n, label: text, text })];
+    if (rift && rift.depth === n) {
+      lv.rift = true;
+      const rt = `🌀 The Legendary Rift: ${legend.boss} was beaten here. ${rift.best ? `Best: ${rift.best.r} of ${rift.best.n}. ` : ""}Take its test again from the start screen.`;
+      lv.hits.push(Object.assign(riftBox(w.id, lv), { kind: "rift", n, label: rt, text: rt }));
+    }
     for (const f of floors) {
       const kind = f.kind === "boss" ? `the boss, ${lv.boss}` : f.kind === "rescue" ? "the rescue floor 🔑" : `floor ${f.i} of ${FLOORS}`;
       const t = `Depth ${n} · ${f.kind === "floor" ? kind : `Floor ${f.i}: ${kind}`} · ${STATE_WORD[f.state]}`;
@@ -220,7 +232,8 @@ function scatter(id, levels, monsters) {
     const from = (pickUnmet ? unmet : met).filter((m) => m.n !== last);
     if (!from.length) continue;
     const m = from[Math.floor(rnd() * from.length)];
-    const spots = SPOTS[id].filter((s) => !(s.busy && (lv.state === "here" || lv.stage === 3)) && !(s.here && lv.state === "here") && !(s.mega && lv.stage === 3));
+    const big = lv.stage === 3 || lv.rift; // the mega boss, or the Legendary Rift, in the middle
+    const spots = SPOTS[id].filter((s) => !(s.busy && (lv.state === "here" || big)) && !(s.here && lv.state === "here") && !(s.mega && big));
     const spot = spots[Math.floor(rnd() * spots.length)];
     if (!spot) continue;
     const looks = (LOOKS[m.n] || []).length;
@@ -248,6 +261,11 @@ const TOWER_HW = [118, 80];
 // Where a level's door and its floors' steps are, in the level's units (the stairs on the right on
 // odd depths, mirrored on even ones, so the way down zigzags).
 const mx = (lv, x) => (lv.right ? x : W - x);
+// The Legendary Rift's tap target, where figures draws it (the mega boss's place).
+function riftBox(id, lv) {
+  const x = id === "tower" ? mx(lv, 180 + Math.min(lv.hwTop || 118, lv.hwBot || 80) + 34) : mx(lv, 176), y = id === "tower" ? 62 : FLOOR_Y + 6;
+  return { x: x - 32, y: y - 64, w: 64, h: 64 };
+}
 function levelBox(id, lv, what) {
   if (id === "tower") return { x: mx(lv, 141) - 30, y: 20, w: 60, h: 90 };
   return { x: mx(lv, 64) - 44, y: 26, w: 88, h: 88 };
@@ -503,14 +521,15 @@ function floorMarks(S, lv) {
 function figures(S, lv, art) {
   let s = "";
   const tower = S.id === "tower", hw = tower ? Math.min(lv.hwTop, lv.hwBot) : 0;
-  if (lv.stage === 3) {
+  if (lv.stage === 3 || lv.rift) {
     let x = mx(lv, 176), y = FLOOR_Y + 2;
     if (tower) {
-      // The Tower's mega boss rides a turret hanging off its side.
+      // The Tower's mega boss (or rift) rides a turret hanging off its side.
       x = mx(lv, 180 + hw + 34); y = 62;
       s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
     }
-    s += use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
+    // The Legendary Rift takes the mega boss's place: the Legend was beaten here.
+    s += lv.rift ? use("map-rift", x, y + 4, 64) : use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
   }
   if (lv.state === "here" && S.current && art.captain !== false) {
     const x = tower ? mx(lv, 180 - hw - 22) : mx(lv, 132), y = tower ? 100 : FLOOR_Y + 1;
@@ -812,6 +831,15 @@ export function farSvg(S) {
    (<use>d by the pieces): every stratum's mega boss (by the door every 5th depth) and golden Legend
    boss, the monsters scattered, the captain. art: { captain: svg string }. */
 const inner = (svgStr) => { const m = /^<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svgStr); return m ? { vb: m[1], body: m[2] } : null; };
+// The Legendary Rift: a swirling portal, violet into gold, standing on the floor (its foot at the
+// bottom of the box), with a few sparks. Still: the map doesn't move.
+const RIFT_SYMBOL = `<symbol id="map-rift" viewBox="0 0 100 100"><defs><radialGradient id="mrift" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#fff4c2"/><stop offset=".25" stop-color="#ffc93c"/><stop offset=".6" stop-color="#8a3fd1"/><stop offset="1" stop-color="#2a1145"/></radialGradient></defs>
+  <ellipse cx="50" cy="94" rx="30" ry="5" fill="#000" opacity=".35"/>
+  <ellipse cx="50" cy="54" rx="34" ry="42" fill="#0c171c"/><ellipse cx="50" cy="54" rx="30" ry="38" fill="url(#mrift)"/>
+  <path d="M50 54c0-8 10-10 14-4s-2 18-14 18-20-12-16-24 20-18 30-10" fill="none" stroke="#fff4c2" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M50 54c0 6-8 8-11 3s2-13 11-13 15 9 12 18-15 14-23 8" fill="none" stroke="#ffc93c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+  <ellipse cx="50" cy="54" rx="30" ry="38" fill="none" stroke="#ffc93c" stroke-width="3"/>
+  <g fill="#ffd23f"><path d="M14 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M86 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/><path d="M84 80l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/></g></symbol>`;
 const symbol = (id, svgStr) => { const m = inner(svgStr); return m ? `<symbol id="${id}" viewBox="${m.vb}">${m.body}</symbol>` : ""; };
 export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <radialGradient id="mglow" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -834,6 +862,7 @@ export const SPRITE_DEFS = `<linearGradient id="msh" x1="0" y1="0" x2="0" y2="1"
 export function mapSprite(art = {}, strata = []) {
   let s = "";
   for (const w of WINGS) s += symbol(bossId(w.id, 3), svg(bossAt(w, MEGA_DEPTH))) + symbol(`map-legend-${w.id}`, svg(bossAt(w, 1, true)));
+  s += RIFT_SYMBOL;
   const looks = new Set();
   for (const S of strata) for (const P of S.pieces || []) if (P.figure && P.figure.met) looks.add(P.figure.n + "|" + P.figure.look);
   for (const k of looks) {
