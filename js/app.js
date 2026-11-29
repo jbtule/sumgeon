@@ -2668,7 +2668,7 @@ function keepGoing(R) {
   G.onMenu = false;
   if (st.band !== s.band) { st.band = s.band; saveSettings(); }
   hide(); hideScene(); stopSpeech();
-  document.body.dataset.stratum = wing().id; backdropUI();
+  document.body.dataset.stratum = wing().id; backdropUI(); farIn(); // the backdrop fades in, as start() does
   G.depth = s.depth; G.floors = R.floors;
   diveUI();
   spritesFor(wing(), legendNow());
