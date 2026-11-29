@@ -24,14 +24,15 @@ const learnedRec = { b: 3, n: 1, c: 1, ms: 1000, t: 0 };
   for (const path of Object.values(PATHS)) for (const s of path.filter((s) => s.review)) assert.ok(!s.priority && !s.ongoing, s.name);
 }
 // A band's levels come in its path's order, so skipping ahead (tiers, in level order) climbs the
-// path; and each path's chapters go in order, 3 or 4 new steps each.
+// path; and each path's chapters go in order, 3 or 4 new steps each (the last 2 to 4: the Tower's
+// lost × and ÷ 11 and 12, and moving a step between chapters would close it for some players).
 for (const [id, path] of Object.entries(PATHS)) {
   const last = {};
   path.forEach((s) => { if (s.review) return; for (const [b, L] of s.parts) { assert.ok(L > (last[b] ?? -1), `${id}: ${b} level ${L} comes after ${last[b]}`); last[b] = L; } });
   assert.ok(path.every((s, i) => !i || s.chapter >= path[i - 1].chapter), `${id}: chapters in order`);
   for (let c = 1; c <= chaptersOf(path); c++) {
     const n = path.filter((s) => s.chapter === c && !s.ongoing && !s.review).length;
-    assert.ok(n >= 3 && n <= 4, `${id} chapter ${c}: ${n} new steps`);
+    assert.ok(n >= (c === chaptersOf(path) ? 2 : 3) && n <= 4, `${id} chapter ${c}: ${n} new steps`);
   }
   assert.ok(path.every((s) => s.monsters.length && s.monsters.every((n) => MON.some((m) => m.n === n))), `${id}: every step has its monsters`);
   assert.ok(path.every((s) => stepFacts(s).length > 0), `${id}: every step has facts`);

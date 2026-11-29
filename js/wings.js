@@ -139,8 +139,10 @@ export const PATHS = {
     step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 2),
     CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs"], 3),
     step("Area and perimeter", [["third", "Area and perimeter"]], ["Starbot", "Divvy"], 3, P),
-    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3),
-    step("× and ÷ 11 and 12", [["third", "× and ÷ 11 and 12"]], ["Timesaur", "Divvy"], 3)
+    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3)
+    // × and ÷ 11 and 12 left the Tower (2026-11-29): the 3rd grade guide's tables are "products
+    // within 100", two one-digit numbers; 12 × 7 is 4th grade's × one digit (the Forge's area
+    // model), and ÷ by two digits is 5th grade. Their records stay.
   ],
   // The Fraction Forge (4th grade, DESIGN.md §4.4), in the order of the school's 4th grade guide's
   // units: base ten (numbers to a million, adding and subtracting, multiplying, dividing),

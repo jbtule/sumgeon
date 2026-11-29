@@ -5,7 +5,7 @@ import { catalog, award, MASTERY, rewardOf, rewardsOf, spokenLines, cardLines, f
   TRACKS, trackCounts, isComeback, dayNumber, keepDays, notePracticeDay, DAYS_KEPT, holidaysOn, hitSurprises, noteEvent, EVENT_IDS, quipHero } from "../js/achievements.js";
 import { QUIPS } from "../js/moments.js";
 import { fluentLimit } from "../js/progress.js";
-import { pool, BANDS } from "../js/learn.js";
+import { pool, BANDS, keyOf } from "../js/learn.js";
 import { WINGS, PATHS, legendFacts } from "../js/wings.js";
 import { clothesById, CLOTHES } from "../js/clothes.js";
 import { ITEMS } from "../js/loot.js";
@@ -16,7 +16,17 @@ const ids = new Set(ACHIEVEMENT_IDS);
 assert.equal(ids.size, ACHIEVEMENT_IDS.length, "ids are unique");
 
 // Each mastery kind's facts: never empty, every key a real fact of some band, no key twice.
-const allKeys = new Set(Object.keys(BANDS).flatMap((b) => pool(b).map((f) => f.key)));
+// Every key an achievement counts is a fact: in a pool, or (the 11s and the 12s, which left the
+// Tower, 2026-11-29) still in the Tower's own list of facts.
+const allKeys = new Set(Object.keys(BANDS).flatMap((b) => pool(b).map((f) => f.key)).concat(BANDS.third.facts().map(keyOf)));
+// The 11s and 12s aren't asked any more, so they're only earned by a player who mastered them before;
+// 0 to 10 are within the 10s, all asked.
+{
+  const tbl = (n) => MASTERY.find((a) => a.id === "master:table" + n).sets[0];
+  const asked = new Set(pool("third").map((f) => f.key));
+  for (let n = 0; n <= 10; n++) assert.ok(tbl(n).every((k) => asked.has(k)), `table ${n}`);
+  for (const n of [11, 12]) assert.ok(tbl(n).length >= 11 && tbl(n).every((k) => !asked.has(k) || k.includes(",0") || /×[01],/.test(k)), `table ${n}`);
+}
 for (const a of MASTERY) {
   assert.ok(a.sets.length >= 1, a.id);
   for (const s of a.sets) {
@@ -26,9 +36,10 @@ for (const a of MASTERY) {
     assert.ok(!s.some((k) => k.startsWith("◇draw:")), `${a.id}: drawn shapes need a touch screen`);
   }
 }
-// A table holds its own table's facts: × 7 has 7 × 7 and 3 × 7, not 3 × 4 or 7 × 30.
+// A table holds its own table's facts: × 7 has 7 × 7 and 3 × 7, not 3 × 4, 7 × 30 or 7 × 12 (the
+// Tower asks within the 10s).
 const t7 = MASTERY.find((a) => a.id === "master:table7").sets[0];
-assert.ok(t7.includes("×7,7") && t7.includes("×3,7") && t7.includes("×7,12") && !t7.includes("×3,4") && !t7.some((k) => /,[2-9]0$/.test(k)));
+assert.ok(t7.includes("×7,7") && t7.includes("×3,7") && !t7.includes("×7,12") && !t7.includes("×3,4") && !t7.some((k) => /,[2-9]0$/.test(k)));
 assert.ok(MASTERY.find((a) => a.id === "master:make10").sets[0].every((k) => { const [x, y] = k.slice(2).split(",").map(Number); return x + y === 10; }));
 assert.deepEqual([...MASTERY.find((a) => a.id === "master:doubles").sets[0]].sort(), ["+6,6", "+7,7", "+8,8", "+9,9", "-12,6", "-14,7", "-16,8", "-18,9"]);
 for (let n = 0; n <= 12; n++) assert.ok(ids.has("master:table" + n));
