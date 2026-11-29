@@ -2829,11 +2829,12 @@ function bossMark(n) {
 }
 // The depth map: the strata (wings.js WINGS) as rock layers under the surface, each in its own
 // texture, open or locked (and what opens it), with the deepest depth reached on the side.
-// Enter the dungeon waits for a stratum to be tapped, when more than one is open, so a run never
-// starts somewhere by accident (G.chose: the player who tapped one since the app opened). Until
-// then none shows as picked. With only one open, it's that one.
+// A player's first play: after the hero, a stratum. With more than one open and nothing played
+// yet, Enter the dungeon waits for one to be tapped (G.chose: the player who tapped one), none
+// showing as picked until then; picking the hero scrolls down to them. With one open, it's that
+// one, and once a run has been played, the last stratum stays picked as before.
 const strataOpen = () => openWings(progress, recs, st.start);
-const stratumChosen = () => G.chose === PID || strataOpen().length <= 1;
+const stratumChosen = () => G.chose === PID || strataOpen().length <= 1 || !fresh();
 function wingsHTML() {
   const open = strataOpen(), chosen = stratumChosen();
   return WINGS.map((w) => {
@@ -4101,6 +4102,8 @@ function wireCaptain() {
     if (sceneOn()) drawScene(); // the new captain by the door
     if ($("warn")) $("warn").textContent = "";
     pickOpen = false; redraw();
+    // First play: the strata next, scrolled to (gently) once the hero's line has started.
+    if (G.onMenu && !custom && !stratumChosen()) setTimeout(() => { const s = document.querySelector(".strata"); if (s && G.onMenu) (s.closest(".grp") || s).scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); }, 350);
   });
 }
 
