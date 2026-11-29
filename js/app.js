@@ -2143,10 +2143,10 @@ function takeLoot(C) {
     const L = legendLoot(wing().id, moneyOK());
     L.items.forEach((id) => gain(inv, id)); saveItems();
     if (L.cents) { wallet += L.cents; saveWallet(); sfx.coins(12); say("p", purseLine(L.cents)); }
-    if (L.cents) say("p", LOOT.legendItems); else say("p", LOOT.legendItems2);
+    if (!L.cents) say("p", LOOT.legendItems2); // with money, just the amount is said
     checkAchievements(); // a whole dollar in the purse (Piggy Bank)
     const icons = [...new Set(L.items)].map((id) => `<span class="ico" aria-hidden="true">${itemIcon(id)}</span>`).join("");
-    C.lootMsg = `<b class="loot-amt">${L.cents ? `+${billsOK() ? "$" + (L.cents / 100).toFixed(2) : L.cents + "¢"} and one` : "Two"} of every item!</b>${L.cents ? "Into your purse and your 🎒 items!" : "They're in your 🎒 items."}`;
+    C.lootMsg = L.cents ? `<b class="loot-amt">+${billsOK() ? "$" + (L.cents / 100).toFixed(2) : L.cents + "¢"}</b>And one of every item, in your 🎒 items!` : `<b class="loot-amt">Two of every item!</b>They're in your 🎒 items.`;
     return `${L.cents ? `<div class="loot-coins legend"><div class="wallet">${walletSvg(L.cents)}</div></div>` : ""}<div class="loot-item two legend">${icons}</div>`;
   }
   let what = contents(Math.random, wardrobe.owned, moneyOK(), C.big, wardrobe.plush);

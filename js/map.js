@@ -38,6 +38,8 @@ export const PARALLAX = 0.4;
 export const FAR_EXTRA = 1400;
 // The Legend's door, estimated: at most this deep (unless the deepest is already further down).
 export const LEGEND_CAP = 60;
+// In Endless (the Legend beaten), how many unexplored depths show below the deepest, fading to black.
+export const ENDLESS_AHEAD = 5;
 // A run of cleared depths longer than this folds its middle into one piece.
 export const FOLD_LONG = 24;
 const MEGA_DEPTH = 5; // a depth where the mega boss is (wings.js MEGA_EVERY), for its drawing
@@ -56,7 +58,9 @@ export function minimapOf(strata, earth = EARTH_H) {
       const mid = y + P.y + P.h / 2;
       if (P.kind === "level" && P.state === "here") marks.push({ kind: "here", id: S.id, y: mid, current: S.current });
       if ((P.kind === "level" && P.stage === 3) || (P.kind === "fold" && P.megas)) marks.push({ kind: "mega", id: S.id, y: mid });
-      if (P.kind === "legend") marks.push({ kind: "legend", id: S.id, y: y + P.y + 60, state: S.legend.state });
+      // A Legend's door (not one beaten: it's gone), or the Legendary Rift where it was beaten.
+      if (P.kind === "legend" && S.legend.state !== "beaten") marks.push({ kind: "legend", id: S.id, y: y + P.y + 60, state: S.legend.state });
+      if (P.kind === "level" && P.rift) marks.push({ kind: "legend", id: S.id, y: mid, state: "beaten" });
     }
     y += S.h;
   }
@@ -154,7 +158,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
   const legend = Object.assign({ state, share: lshare, boss: bossAt(w, 1, true).n, trial: due ? legendTrial(w, progress, recs) : null }, est);
   // Levels down to the depth above the door (an estimate, or where it waits), or the deepest
   // (beaten, or waiting there).
-  const last = Math.max(deepest, est.at - 1);
+  // Endless (its Legend beaten): no door at the bottom any more, just ENDLESS_AHEAD unexplored
+  // depths below the deepest, fading to black; the Legend stands at its rift.
+  const last = beaten ? deepest + ENDLESS_AHEAD : Math.max(deepest, est.at - 1);
   const chap = `Chapter ${chapter} of ${chapters}`, learned = `${Math.round(share * 100)}% learned`;
   S.label = `${w.name} · ${grade} · ${chap} · ${learned}`;
   S.deepest = deepest; S.legend = legend;
@@ -195,7 +201,9 @@ function stratum(w, { progress, recs, open, current, rescue, run, monsters, next
     : state === "open" ? (legend.trial ? `🌟 ${legend.boss} waits at depth ${legend.at}. Trial: ${legend.trial.done} of ${legend.trial.of} depths.` : `🌟 A legend awaits: ${legend.boss}, at depth ${legend.at}!`)
     : `🌟 The Legend waits far below. Master the ★ steps to reach it.`;
   const lh = LEGEND_H + (w.id === "tower" ? TOWER_TOP_H : 0);
-  pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
+  // Beaten: no door; the Tower still ends in its hanging top (drawn by the same piece, doorless).
+  if (!beaten) pieces.push({ kind: "legend", h: lh, hits: [{ kind: "legend", x: W / 2 - 44, y: 14, w: 88, h: 110, label: ltext, text: ltext }] });
+  else if (w.id === "tower") pieces.push({ kind: "legend", h: lh, endless: true, hits: [] });
   scatter(w.id, pieces.filter((x) => x.kind === "level"), monsters);
   pieces.push(...pass);
   S.monsters = monsters;
@@ -533,7 +541,7 @@ function figures(S, lv, art) {
       s += `<g${lv.right ? "" : ` transform="matrix(-1 0 0 1 ${W} 0)"`}>${turret(180 + hw + 34)}</g>`;
     }
     // The Legendary Rift takes the mega boss's place: the Legend was beaten here.
-    s += lv.rift ? use("map-rift", x, y + 4, 64) : use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
+    s += lv.rift ? use("map-rift", x, y + 4, 64) + use(`map-legend-${S.id}`, x, y + 2, 50) : use(bossId(S.id, 3), x, y, 58, lv.state === "dark");
   }
   if (lv.state === "here" && S.current && art.captain !== false) {
     const x = tower ? mx(lv, 180 - hw - 22) : mx(lv, 132), y = tower ? 100 : FLOOR_Y + 1;
@@ -781,6 +789,8 @@ function legendSvg(S, P, art) {
     s += `<path d="M${x} ${bot + 50} V${bot + 104}" stroke="${DK}" stroke-width="5"/><path d="M${x} ${bot + 50} V${bot + 104}" stroke="#c9b48a" stroke-width="2.5"/>`;
     s += ink(`<path d="M${x + 2} ${bot + 104} L${x + 44} ${bot + 92} L${x + 2} ${bot + 76}Z"/>`, "#ff5a4e", 1.5) + text(x + 17, bot + 95, "×", 13, "#fff", `transform="rotate(180 ${x + 17} ${bot + 91})"`);
   }
+  // Endless: only the Tower's top, in the dark, no door.
+  if (P.endless) return s + `<rect width="${W}" height="${P.h}" fill="#03060a" opacity="${DARK_MAX}"/>`;
   // The bottom of the stratum is dark: as dark as the last unexplored level (DARK_MAX) around a
   // locked door, or fading into it below a door that's due or beaten, so the pass under it rises
   // from the same dark (no jump in brightness).

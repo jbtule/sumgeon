@@ -324,9 +324,9 @@ export var LOOT = {
   chestShut: "Still locked. Maybe next time!",
   // After a mega boss (DESIGN.md §4.3): a big chest, with more coins or two items.
   bigChest: "A big treasure chest!",
-  // After the Legend (loot.js legendLoot): dollars and one of every item (two before money).
+  // After the Legend (loot.js legendLoot): dollars (said as the amount, purseLine) and one of every
+  // item, or two of every item before money.
   legendChest: "A legendary treasure chest!",
-  legendItems: "And one of every item!",
   legendItems2: "Two of every item!",
   purseEmpty: "Your purse is empty. Open chests to find coins!",
   itemsEmpty: "No items yet. Open chests to find some!",

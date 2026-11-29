@@ -413,3 +413,27 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
 }
 
 console.log("map ok");
+
+// Endless (the Legend beaten): no door at the bottom; ENDLESS_AHEAD unexplored depths below the
+// deepest, darker and darker to DARK_MAX; the golden Legend at its rift, the minimap's gold dot
+// there. The Tower keeps its hanging top, doorless.
+{
+  const { ENDLESS_AHEAD } = await import("../js/map.js");
+  assert.equal(ENDLESS_AHEAD, 5);
+  for (const id of ["cellar", "tower"]) {
+    const rp = { [id]: { boss: 30, best: 6, depth: 40, megas: 2, legend: 1, legendDepth: 25 } };
+    const S = mapLayout({ progress: rp, recs: {}, open: [id], current: id }).find((x) => x.id === id);
+    const lvls = S.pieces.filter((p) => p.kind === "level"), deepestN = Math.max(...lvls.map((p) => p.n));
+    assert.equal(deepestN, 40 + ENDLESS_AHEAD, `${id}: ${ENDLESS_AHEAD} unexplored depths, no more`);
+    assert.equal(level(S, 40 + ENDLESS_AHEAD).dark, DARK_MAX, `${id}: fading to black`);
+    assert.ok(level(S, 41).dark < level(S, 43).dark);
+    const legend = S.pieces.filter((p) => p.kind === "legend");
+    if (id === "tower") { assert.equal(legend.length, 1); assert.ok(legend[0].endless && !legend[0].hits.length, "the Tower's top, no door"); assert.ok(!pieceSvg(S, legend[0]).includes("map-legend-")); }
+    else assert.equal(legend.length, 0, `${id}: no door`);
+    const rift = level(S, 25);
+    assert.ok(rift.rift && pieceSvg(S, rift, {}).includes(`href="#map-legend-${id}"`) && pieceSvg(S, rift, {}).includes('href="#map-rift"'), `${id}: the golden Legend at its rift`);
+    const mm = minimapOf(mapLayout({ progress: rp, recs: {}, open: [id], current: id }));
+    assert.equal(mm.marks.filter((m) => m.kind === "legend").length, 1, `${id}: one gold dot, at the rift`);
+  }
+  console.log("map ok: endless");
+}
