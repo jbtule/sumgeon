@@ -508,8 +508,8 @@ export function countHint(p, worked) {
   if (p.kind === "sides") return { say: `${count("Count each side, going round")}${worked ? ` ${whose} ${p.n} sides.` : ""}` };
   if (p.kind === "corners") return { say: `${count("Count each corner, going round")}${worked ? ` ${whose} ${p.n} corners.` : ""}` };
   if (p.kind === "faces") return p.solid === "cube"
-    ? { say: `You can see 3 faces. 3 more hide on the back. 3 + 3 = ${worked ? 6 : "?"}` }
-    : { say: `4 triangles go round, and a square is on the bottom. 4 + 1 = ${worked ? 5 : "?"}` };
+    ? { say: worked ? "You can see 3 faces. 3 more hide on the back. 3 + 3 = 6" : "You can see 3 faces. Some hide on the back, one behind each. How many in all?" }
+    : { say: worked ? "4 triangles go round, and a square is on the bottom. 4 + 1 = 5" : "Count the triangles going round, then the bottom. How many?" };
   if (p.kind === "parts") return { say: `${count("Count the parts")}${worked ? ` ${p.n} equal parts.` : ""}` };
   if (p.kind === "unit") return { say: worked ? `Count the equal parts: ${nums}. Each part is 1/${p.n}.` : `Count the equal parts${upto ? `: ${nums}, …` : "."} Each part is 1/?` };
   // "Each row has 4: 4, 8, … How many in 3 rows?"; worked, "4 + 4 + 4 = 12".

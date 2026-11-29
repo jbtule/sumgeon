@@ -125,6 +125,9 @@ export function pvSvg(p, opt = {}) {
       label: tensHint ? (opt.worked ? `${p.h * 10 + p.t} tens` : "? tens") : p.kind === "odd" && hint ? `${p.t} tens` : p.t ? `${p.t * 10}` : "" },
     { name: "ones", g: cubes(p.o), label: p.o ? `${p.o}` : "" }
   ];
+  // Blocks to a number: counting the blocks is the skill, so before answering only the hundreds
+  // are labeled (the tens and ones "?"): 600, 80 and 3 under the mat were the answer read off.
+  if (p.kind === "blocks" && hint && !opt.worked) for (const c of cols.slice(1)) if (c.label) c.label = "?";
   const showLabels = hint || p.kind === "expanded";
   const pad = 12, top = 24, inner = Math.max(ROD_H, ...cols.map((c) => c.g.h)), bottom = showLabels ? 26 : 10;
   let x = 0, s = "";
@@ -158,7 +161,9 @@ export function pvHint(p, worked) {
     return { say: `Every 10 tens make a hundred: ${p.t} tens is ${Math.floor(p.t / 10)} hundred${Math.floor(p.t / 10) === 1 ? "" : "s"} and ${T} ten${T === 1 ? "" : "s"}. ${place(H, T, p.o)} = ${end}` };
   }
   if (p.kind === "expanded") return { say: `Each part is a place: ${place(p.h, p.t, p.o)} = ${end}` };
-  // A place with nothing in it adds nothing: 807 is 800 + 7.
+  // A place with nothing in it adds nothing: 807 is 800 + 7. Before answering, how to count the
+  // blocks, with the hundreds started.
+  if (!worked && (p.t || p.o)) return { say: `Count the hundreds by 100s${p.h ? `: ${p.h * 100}` : ""}. Then the tens by 10s, then the ones. Number = ?` };
   return { say: `${[p.h * 100, p.t * 10, p.o].filter((v) => v).join(" + ")} = ${end}` };
 }
 

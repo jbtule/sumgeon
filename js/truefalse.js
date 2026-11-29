@@ -118,7 +118,7 @@ export const tiltOf = (e) => { const [a, b] = eqValue(e); return Math.sign(b - a
 // with reduced motion).
 export function tfSvg(p, opt = {}) {
   const e = p.kind === "fix" && opt.value != null ? { ...p.eq, [p.eq.fix]: p.eq[p.eq.fix].slice(0, -1).concat(opt.value) } : p.kind === "fix" && opt.worked ? fixed(p) : p.eq, [a, b] = eqValue(e);
-  const W = 300, cx = W / 2, beamY = 96, showDots = p.kind === "fix" || opt.hint || opt.done;
+  const W = 300, cx = W / 2, beamY = 96, showDots = opt.hint || opt.done || opt.value != null; // fix it's dots wait for the hint too: with the □ alone on its side, the other pan's dots were the answer
   const tip = p.kind === "fix" || opt.done || (opt.hint && opt.worked), tilt = tip ? tiltOf(e) : 0, truth = p.sym || p.ans;
   // The swing, as an SVG animation of the beam's turn: from, past the new tilt and back, to rest.
   const turn = (deg) => `${f1(deg)} ${cx} ${beamY}`;

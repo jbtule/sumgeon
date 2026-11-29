@@ -54,6 +54,7 @@ assert.equal(spokenFact(c), "three plus four is less than eight");
 assert.equal(spokenProblem(b), "three plus four equals what plus five");
 assert.equal(spokenFact(b), "three plus four equals two plus five");
 assert.equal(hintFor(c, true).say, "3 + 4 is 7. Line them up. The mouth opens to the bigger number. 3 + 4 < 8");
-assert.equal(hintFor(b, false).say, "Both sides are the same. 3 + 4 = 7, so □ + 5 = 7. 7 − 5 = ?");
+assert.equal(hintFor(b, false).say, "Both sides are the same. Work out the side you know: 3 + 4. Then what makes □ + 5 match? □ = ?");
+assert.equal(hintFor(b, true).say, "Both sides are the same. 3 + 4 = 7, so □ + 5 = 7. 7 − 5 = 2");
 assert.match(hintFor(compareFact("43", "34"), false).say, /^Compare the tens first\. The mouth opens to the bigger number\. 43 \? 34$/);
 console.log("✓ balance");

@@ -29,7 +29,8 @@ assert.match(h("×", 9, 4).say, /minus one group/, "nines keep their own strateg
 assert.match(h("×", 8, 12).say, /^Break apart: 8 × 10 = 80\. Add 8 × 2\. 8 × 12 = \?$/, "past × 10, break apart at 10");
 assert.match(h("×", 9, 7).say, /minus one group/);
 assert.ok(!/finger/.test(h("×", 9, 7).say), "the finger trick isn't taught");
-assert.match(h("÷", 32, 8).say, /^Think multiplication: how many 8s make 32\? 32 ÷ 8 = \?$/, "one ? only");
+assert.match(h("÷", 32, 8).say, /^Some groups of 8 are ringed\. Ring the rest\. How many 8s make 32\? 32 ÷ 8 = \?$/, "groups counted partway");
+assert.match(hintFor({ op: "÷", x: 32, y: 8, ans: 4 }, true).say, /^Think multiplication: how many 8s make 32\? 32 ÷ 8 = 4$/);
 
 import { clockAnswer, digital } from "../js/clock.js";
 const TALKS = ["⌚", "◐"], BATCH2 = ["✓", "✎", "#", "$", "↔"];
@@ -133,7 +134,8 @@ assert.match(h("×", 12, 12).say, /^Break apart: 12 × 10 = 120\. Add 12 × 2\. 
 assert.match(h("×", 11, 6).say, /^Break apart: 6 × 10 = 60\. Add 6 × 1\. 11 × 6 = \?$/, "× 11 breaks apart at 10");
 assert.match(h("×", 8, 2).say, /^Doubles: 2 × 8 is 8 \+ 8/, "× 2 is a double");
 assert.match(h("+", 8, 8).say, /^Doubles: two rows of 8/, "doubles get the doubles strategy, not make 10");
-assert.match(h("-", 14, 4).say, /^14 is 10 and 4\. Take away the 4\./, "1n − n takes away the ones");
+assert.match(h("-", 14, 4).say, /^Cross out 4\. How many are left\? 14 − 4 = \?$/, "1n − n: not \"10\" before answering");
+assert.match(hintFor({ op: "-", x: 14, y: 4, ans: 10 }, true).say, /^14 is 10 and 4\. Take away the 4\./, "1n − n takes away the ones");
 assert.match(h("-", 14, 10).say, /^14 is a full ten and some more\. Take away the ten\. 14 − 10 = \?$/, "doesn't say the 4 it leaves");
 assert.match(h("-", 20, 1).say, /^20 is 10 and 10\. Take 1 from the 10: 10 − 1 = 9\. 10 \+ 9 = \?$/, "20 − 1 doesn't count up");
 assert.match(h("-", 13, 4).say, /^Back to 10 first: 13 − 3 = 10\. Then take away the rest of the 4\. 13 − 4 = \?$/, "taking a little across 10 counts back");
@@ -324,8 +326,9 @@ import { moreFact } from "../js/balance.js";
 {
   const w = (f) => hintFor(f, true), b = (f) => hintFor(f, false);
   // K: zero, make 10 on a ten-frame, number bonds, 10 and some more.
-  assert.match(b({ op: "-", x: 4, y: 4, ans: 0 }).say, /^Take away all of them: none are left\. 4 − 4 = \?$/);
-  assert.match(b({ op: "-", x: 4, y: 0, ans: 4 }).say, /^Take away none/);
+  assert.match(b({ op: "-", x: 4, y: 4, ans: 0 }).say, /^Take away 4\. How many are left\? 4 − 4 = \?$/, "not \"none are left\" before answering");
+  assert.match(w({ op: "-", x: 4, y: 4, ans: 0 }).say, /^Take away all of them: none are left\. 4 − 4 = 0$/);
+  assert.match(w({ op: "-", x: 4, y: 0, ans: 4 }).say, /^Take away none/);
   assert.match(b(hiddenFact("+", 7, 3)).model, /ten-frame: 7 and the empty spaces/);
   assert.match(b(hiddenFact("+", 4, 2)).model, /number bond: 6 is 4 and \?/);
   assert.equal(w(hiddenFact("+", 10, 4)).say, "14 is 10 and some more. 10 + □ = 14, □ = 4");
@@ -351,7 +354,9 @@ import { moreFact } from "../js/balance.js";
   assert.match(b({ op: "÷", x: 0, y: 1, ans: 0 }).model, /aria-label="1 empty group"/);
   assert.match(b(moreFact(1, 2)).model, /aria-label="1 dot and 2 dots"/);
   assert.match(w({ op: "×", x: 90, y: 7, ans: 630 }).say, /^7 × 9 tens is 63 tens, 630\. 90 × 7 = 630$/);
-  assert.match(b(fractionFact(1, 1, 4)).say, /Count the shaded fourths: □ = \?$/);
+  assert.match(b(fractionFact(1, 1, 4)).say, /^Shade the fourths up to the line\. How many\? □ = \?$/);
+  assert.ok(!/<rect[^>]*fill="var\(--coral\)"/.test(b(fractionFact(1, 2, 8)).model) && /stroke-dasharray/.test(b(fractionFact(1, 2, 8)).model), "the eighths aren't shaded before answering, a guide line is");
+  assert.match(b(roundFact(48, 10)).say, /^48 is between 40 and 50\. Halfway is 45\. Is 48 before or past halfway\? □ = \?$/, "not \"so it rounds up\" before answering");
   assert.match(w(roundFact(45, 10)).say, /45 is halfway, so it rounds up\. □ = 50$/);
   assert.match(w(roundFact(349, 100)).say, /^349 is between 300 and 400\. Halfway is 350, and 349 is before halfway, so it rounds down\. □ = 300$/);
   assert.match(b(rectFact("a", 5, 2)).model, /a rectangle 5 by 2/);
@@ -377,7 +382,7 @@ import { coinFact } from "../js/coins.js";
   const q2 = missingOf(F("+3,7", 0.9), "x"); // □ + 7 = 10
   assert.match(b(q2).model, /ten-frame: 7 and the empty spaces/);
   assert.equal((b(q2).model.match(/fill="var\(--gold\)"/g) || []).length, 7, "7 dots, 3 empty spaces");
-  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "Count up from 4: +6 to 10, then on to 14. □ = ?"); // □ + 4 = 14
+  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "14 is a full ten-frame and 4 more. How many in the full frame? □ + 4 = 14, □ = ?"); // □ + 4 = 14
   assert.equal(w(missingOf(F("+0,4", 0.9), "x")).say, "4 is 4 and how many more? □ + 4 = 4, □ = 0"); // □ + 4 = 4
   assert.equal(w(missingOf(F("-11,7"), "x")).say, "□ − 7 = 4 → 4 + 7 = 11");
   assert.equal(w(missingOf(F("×3,4", 0.9), "x")).say, "□ × 4 = 12 → 12 ÷ 4 = 3");
@@ -407,11 +412,13 @@ import { coinFact } from "../js/coins.js";
   assert.equal(b({ op: "+", x: 4, y: 10, ans: 14 }).say, "10 and some more: 4 + 10 = ?");
   assert.equal(b({ op: "+", x: 4, y: 13, ans: 17 }).say, "13 is 10 + 3. 4 + 10 + 3 = ?");
   assert.equal(b({ op: "+", x: 13, y: 4, ans: 17 }).say, "13 is 10 + 3. 10 + 3 + 4 = ?");
-  // Comparing: the bigger row ringed in gold (not a drawn mouth, which reads as a "<" or ">");
-  // the symbol itself only once worked.
+  // Comparing: the bigger row ringed in gold only once worked (before, the ring was the answer;
+  // never a drawn mouth, which reads as a "<" or ">"); the symbol itself only once worked.
   const cmp = compareFact("3 + 4", "8");
   assert.match(b(cmp).say, /The mouth opens to the bigger number\./);
-  assert.match(b(cmp).model, /<rect x="4" y="24" width="[\d.]+" height="20" rx="10" fill="none" stroke="var\(--gold\)"/, "the 8 row, below, is ringed");
+  assert.match(w(cmp).model, /<rect x="4" y="24" width="[\d.]+" height="20" rx="10" fill="none" stroke="var\(--gold\)"/, "the 8 row, below, is ringed once worked");
+  assert.ok(!/stroke="var\(--gold\)"/.test(b(cmp).model), "no ring before answering");
+  assert.ok(!/is 7/.test(b(cmp).say), "nor the sum worked");
   assert.ok(!b(cmp).model.includes("&lt;") && w(cmp).model.includes("&lt;"));
   // Fraction bars are labeled.
   assert.ok(b(fractionFact(1, 2, 4)).model.includes(">1/2<") && b(fractionFact(1, 2, 4)).model.includes(">□/4<"));
