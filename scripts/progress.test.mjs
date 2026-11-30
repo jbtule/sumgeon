@@ -228,6 +228,7 @@ console.log("✓ progress: step states, grids, needs work, fact details");
   const recs = Object.fromEntries(money.keys.slice(0, 8).map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
   const row = stepRows(mines, { mines: { depth: 30, megas: 2 } }, recs, 3).find((r) => r.name === "Money");
   assert.equal(row.mastered, row.total, "the money step: mastered as a class");
+  assert.ok(row.learned >= row.mastered, "learned is never under mastered");
   const seven = Object.fromEntries(money.keys.slice(0, 7).map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
   assert.equal(stepRows(mines, { mines: { depth: 30, megas: 2 } }, seven, 3).find((r) => r.name === "Money").mastered, 7);
   console.log("✓ progress: skills mastered by class");

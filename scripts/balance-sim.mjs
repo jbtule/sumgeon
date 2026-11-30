@@ -56,7 +56,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
     run++;
     let streak = 0;
     const o0 = keep(), depth = run, avail = stepMonsters(path, o0.open, !p.best), from = waitFrom(path, o0.window);
-    const floors = runFloors(wing, { captain: 5, rescued: [] }, rnd, depth, avail, false, FAVOR ? newMonsters(path, o0) : null);
+    const floors = runFloors(wing, { captain: 5, rescued: [] }, rnd, depth, avail, false, FAVOR ? newMonsters(path, o0, recs) : null);
     floors.forEach((m, i) => {
       const bk = bandOf(wing, m), B = BANDS[bk].fluentMs, f = flowOf(bk), kinds = asks(m), ch = Math.min(chaptersOf(path), 1 + p.megas);
       const lv = () => openLevels(path, keep().open, bk), reviews = bk === wing.band ? reviewFacts(path, bk) : null;

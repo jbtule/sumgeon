@@ -114,7 +114,8 @@ export function stepRows(wing, progress, recs, chapter) {
   const ms = masteredSet(path, recs);
   return path.map((s, i) => {
     const fs = stepFacts(s), count = (t) => fs.filter((f) => t(recs[f.key])).length;
-    const total = fs.length, nLearned = count(learned), share = total ? nLearned / total : 0;
+    // Learned: box 3 or more, or mastered as part of a class (so learned is never under mastered).
+    const total = fs.length, nLearned = s.review ? count(learned) : fs.filter((f) => learned(recs[f.key]) || ms.has(f.key)).length, share = total ? nLearned / total : 0;
     return {
       i, name: s.name, chapter: s.chapter, priority: s.priority, ongoing: s.ongoing, review: s.review,
       total, seen: count((r) => r && r.n), learned: nLearned, mastered: s.review ? count(topBox) : fs.filter((f) => ms.has(f.key)).length, share,

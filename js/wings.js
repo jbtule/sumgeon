@@ -4,7 +4,7 @@
 // for the tests.
 import { MON, LOOKS, lookOf, bossForm } from "./monsters.js";
 import { HEROES } from "./heroes.js";
-import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox, masteredSet } from "./learn.js";
+import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox, masteredSet, stepSeen } from "./learn.js";
 import { isDrawKey } from "./shapes.js";
 
 const mon = (n) => MON.find((m) => m.n === n);
@@ -235,7 +235,15 @@ export function stepMonsters(path, open, first) {
 }
 
 // The monsters of the steps still new (stepsOpen's window and its stuck steps): runFloors' favor.
-export const newMonsters = (path, o) => stepMonsters(path, [...o.window, ...(o.stuck || [])]);
+// recs given: also the monsters of any open step barely seen yet (under UNDER_SEEN of its facts
+// asked), ongoing ones too, so a step whose only monster visits from a big pool still comes up
+// (2026-11-29: at depth 20 in the Hall, Graphzilla came in about 30% of runs, and "Reading charts",
+// an ongoing step, had 3 of 48 seen). Not a review step (an earlier grade's).
+export const UNDER_SEEN = 0.25;
+export function newMonsters(path, o, recs) {
+  const thin = recs ? (o.open || []).filter((i) => !path[i].review && stepSeen(path[i], recs) < UNDER_SEEN) : [];
+  return stepMonsters(path, [...new Set([...o.window, ...(o.stuck || []), ...thin])]);
+}
 // On floors drawn at random (depth 2 and deeper), a monster of a new step comes up this many times
 // as often as the others. Drawn evenly, a step with one monster among many (Chompers' comparing in
 // the Hall) was barely asked.
