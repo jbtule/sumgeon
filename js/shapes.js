@@ -719,16 +719,18 @@ export function drawHintSvg(shape, worked) {
 }
 // The hint's words: "A triangle has 3 corners. Join the dots!"; worked, "A triangle has 3 sides
 // and 3 corners."
-// Before answering, words only: what the shape has (the guide's defining attributes), never its
-// outline or its corners laid out, which were the drawing itself (the user, 2026-11-30: the dots
-// to join and half the sides drawn gave too much). Worked, the shape (drawHintSvg).
-const HAS = { square: "4 straight sides, all the same length, and 4 square corners", rectangle: "4 straight sides and 4 square corners",
-  rhombus: "4 straight sides, all the same length", quadrilateral: "4 straight sides and 4 corners" };
+// Before answering, words only: how to start, with its corners as dots (make as many dots as it
+// has corners, then join them), and what its sides are like. Never its outline or the dots laid
+// out, which were the drawing itself (the user, 2026-11-30: the dots to join and half the sides
+// drawn gave too much; making the dots yourself was the user's idea). Worked, the shape
+// (drawHintSvg).
+const JOIN = { square: "join them with 4 sides, all the same length", rectangle: "join them: 2 long sides and 2 short sides",
+  rhombus: "join them with 4 sides, all the same length" };
 export function drawHint(shape, worked) {
-  if (shape === "circle") return { say: worked ? "A circle is round all the way, with no corners." : "A circle is round all the way, with no corners. Can you draw it?" };
+  if (shape === "circle") return { say: worked ? "A circle is round all the way, with no corners." : "A circle has no corners. Go round and round, back to where you started." };
   const n = SIDES[shape], A = cap(article(shape)) + shape;
   if (worked) return { say: shape === "square" || shape === "rhombus" ? `${A} has 4 sides, all the same length.` : `${A} has ${n} sides and ${n} corners.` };
-  return { say: `${A} has ${HAS[shape] || `${n} straight sides and ${n} corners`}. Can you draw it?` };
+  return { say: `${A} has ${n} corners. Make ${n} dots, then ${JOIN[shape] || "join them with straight lines"}.` };
 }
 // The clean shape to glow over a drawing (cleanShape), for the shape that answered: what they drew
 // when it counts (a square for "rectangle"), or the one asked (a rectangle for "quadrilateral").
