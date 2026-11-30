@@ -2416,7 +2416,9 @@ function shopCard(view) {
   const troll = MON.find((m) => m.n === "Trollar");
   const head = (msg) => `<div class="cardhead"><h2>Trollar's shop</h2></div>
   <div class="shop-top"><div class="shop-troll">${svg(troll)}</div><p class="bubble" id="shopSays">${msg}</p></div>`;
-  const back = () => { G.shopping = null; menu(); };
+  // Leaving the shop after buying something syncs a linked player soon: a purchase is made on the
+  // start screen, so it used to wait for the end of the next run to reach the other devices.
+  const back = () => { const bought = !!(G.shopping && G.shopping.bought); G.shopping = null; menu(); if (bought) syncSoon(); };
   if (!view || view === "stock") {
     const sale = forSale(shop, wardrobe.owned, wardrobe.plush);
     const tiles = sale.map((t, i) => {
@@ -2524,7 +2526,7 @@ function shopCard(view) {
       if (!r.ok) return; // never pays for you
       wallet = r.wallet; S.purse = r.purse; saveWallet();
       if (t.kind === "item") { gain(inv, t.id, r.n); saveItems(); } else if (t.kind === "plush") { addPlush(wardrobe, t.id); saveWardrobe(); checkAchievements(); } else { addPiece(wardrobe, t.id); saveWardrobe(); checkAchievements(); }
-      S.paid = r;
+      S.paid = r; S.bought = true;
       sfx.chestOpen();
       if (r.exact) { say("p", SHOP.exact, true); surprise("surprise:exact"); } else say("p", changeLine(r.change), true);
       say("p", SHOP.thanks);
@@ -4436,7 +4438,10 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   if (dev) store.device.set("devSync", dev);
   SYNC_AT = store.device.get("devSync", null) || SYNC_URL;
 }
-const SYNC_AGAIN_MS = 10 * 60e3;
+// Coming back to the app after this long away syncs again (2 minutes, from 10 on 2026-11-30: a
+// purchase on one device didn't show on the other one picked up a few minutes later). One fetch a
+// return, still well inside the shared quota.
+const SYNC_AGAIN_MS = 2 * 60e3;
 const linkOf = (id) => { const l = store.player(id).get("link", null); return l && isKey(l.key) ? l : null; };
 const net = (u, o) => fetch(u, o);
 let syncing = null, lastSync = 0, linkView = null, incoming = null, stopScan = null;
