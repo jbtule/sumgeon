@@ -630,6 +630,11 @@ function plotSvg(f, o) {
     s += text(g.x(u), g.y + 24, plotLabel(f, u), { size: whole ? 15 : 13, big: whole });
   }
   s += text(W / 2, Math.min(H - 12, g.y + 52), isLen(f) ? `${cap(OBJECTS[f.obj].one)} lengths (inches)` : `${cap(many(f.obj))} ${eachPlace(f.obj)}`, { size: 13, color: MUTED });
+  // The key, top left (the tallest stack, 6, still ends below it): what an X is, "✕ = 1 torch"
+  // with a torch drawn by it, or "✕ = 1 chest" for 4th grade's counts in places.
+  const keyWord = `= 1 ${isLen(f) ? OBJECTS[f.obj].one : PLACES[f.obj][0]}`;
+  s += X(26, 22) + text(39, 28, keyWord, { size: 16, color: INK, anchor: "start" });
+  if (isLen(f)) s += iconSvg(f.obj, 39 + 8.4 * keyWord.length + 14, 21, 24);
   // The median, crossing off one from each end: crossed[i] for the X at i.
   const pairs = (N - 1) / 2, cross = q.k === "me" && o.hint ? (o.worked ? pairs : Math.floor(pairs / 2)) : 0;
   xs.forEach((p, i) => { const off = i < cross || i >= N - cross; s += X(p.x, p.y, INK, off ? ".3" : null); if (off) over += chalk(`M${f1(p.x - 8)} ${f1(p.y + 7)} L${f1(p.x + 8)} ${f1(p.y - 7)}`, 2.5, CORAL); });
