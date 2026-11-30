@@ -1276,7 +1276,7 @@ label.switch-row:focus-within{outline-offset:-3px}
     /* Tall enough that the room above the problem can take a hint without the pad moving. */
     /* --top-extra: how much the header grows for the status bar (the Home Screen app on an iPad has
        a 24px safe area at the top; .top pads max(12px, it)), so the page doesn't scroll by it. */
-    min-height:max(560px,calc(var(--app-h,100dvh) - 150px - var(--top-extra)));
+    min-height:max(560px,calc(var(--app-h,100dvh) - var(--chrome,calc(150px + var(--top-extra)))));
     grid-template-areas:"stage . ." "stage hint hint" "stage prob ans" "stage pad pad" "stage you you"}
   .arena,.panel{display:contents}
   .game::before,.game::after{content:"";grid-row:1/-1;border-radius:22px;border:2px solid var(--line)}
@@ -1326,7 +1326,7 @@ label.switch-row:focus-within{outline-offset:-3px}
    height, so the page doesn't scroll. */
 @media (min-width: 760px) and (max-height: 820px) {
   body > .badges{display:none}
-  .game{min-height:max(500px,calc(var(--app-h,100dvh) - 76px - var(--top-extra)))}
+  .game{min-height:max(500px,calc(var(--app-h,100dvh) - var(--chrome,calc(76px + var(--top-extra)))))}
 }
 
 /* The descent (js/descent.js, DESIGN.md §8.3): tapping Enter, the start card falls away and the
