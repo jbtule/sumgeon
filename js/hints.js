@@ -811,7 +811,7 @@ function shapeHintFor(f, worked) {
   if (f.kind === "which") return { model: fitted(worked ? solid3Svg(f.solid) : allSolidsSvg(), 110, worked ? `a ${f.solid}` : "the four shapes"), say: solidHint("which", f.solid, worked).say, grownups: SHAPE_WHY.which };
   if (f.kind === "flat") return { model: fitted(solid3Svg(f.solid, { hint: true, worked }), 120, `a ${f.solid}, its flat faces in gold`), say: solidHint("flat", f.solid, worked).say, grownups: SHAPE_WHY.flat };
   if (f.kind === "draw") {
-    return { model: fitted(drawHintSvg(f.shape, worked), 130, worked ? `${f.shape}` : "dots to join"), say: drawHint(f.shape, worked).say, grownups: SHAPE_WHY.draw };
+    return { model: fitted(drawHintSvg(f.shape, worked), 130, worked ? `${f.shape}` : "its corners, counted"), say: drawHint(f.shape, worked).say, grownups: SHAPE_WHY.draw };
   }
   // A tall one (4 rows of 2 squares) is kept short, as every hint's drawing is.
   const pic = countSvg(f, { hint: true, worked }), [, , w, h] = pic.match(/viewBox="([-\d.]+ ){2}([\d.]+) ([\d.]+)"/).map(Number);
