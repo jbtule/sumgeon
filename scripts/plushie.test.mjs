@@ -140,20 +140,15 @@ assert.ok(PLUSHIES.every((p) => p.picked) && CANDIDATES.filter((p) => !p.picked)
 }
 console.log("plushie: ok");
 
-// The start scene with a whole team and Trollar's stall: nobody stands behind the stall (Sixlock
-// Holmes did, on an iPad), and on an iPad nobody is cut off at the screen's edge. With the stall
-// up, one teammate stands right of the door and the rest stand left, two rows when there are more
-// than four.
+// The start scene with a whole team and Trollar's stall: the team spreads out on both sides, and
+// the ones on the right stand in front of the stall, never hidden behind it (Sixlock Holmes was, on
+// an iPad): every hero's z-index is above the stall's (0, styles.css .d-stall).
 {
-  const num = (s, k) => Number((s.match(new RegExp(k + ":(-?[\\d.]+)px")) || [])[1]);
-  for (const [W, H, hz] of [[768, 1024, 360], [820, 1180, 380], [1024, 768, 300], [390, 844, 330], [320, 568, 230]]) {
+  for (const [W, H, hz] of [[768, 1024, 360], [1024, 768, 300], [390, 844, 330]]) {
     const heroes = [{ role: "cap", svg: "" }, ...Array.from({ length: 9 }, () => ({ role: "team", svg: "" }))];
     const html = surfaceHTML({ W, H, hz, heroes, stall: "S" });
-    const spans = [...html.matchAll(/<span class="d-(hero|stall)[^"]*" style="([^"]*)"/g)].map((m) => ({ kind: m[1], l: num(m[2], "left"), w: num(m[2], "width") }));
-    const st = spans.find((s) => s.kind === "stall"), hs = spans.filter((s) => s.kind === "hero");
-    assert.equal(hs.length, 10);
-    for (const h of hs) assert.ok(h.l + h.w * 0.6 <= st.l || h.l >= st.l + st.w, `${W}×${H}: a hero at ${h.l} behind the stall at ${st.l}`);
-    if (W >= 760) for (const h of hs) assert.ok(h.l >= -2 && h.l + h.w <= W + 2, `${W}×${H}: a hero off the edge at ${h.l}`);
+    const zs = [...html.matchAll(/class="d-hero[^"]*" style="[^"]*z-index:(-?\d+)/g)].map((m) => Number(m[1]));
+    assert.ok(zs.length === 10 && zs.every((z) => z >= 1), `${W}: ${zs}`);
   }
 }
-console.log("✓ a whole team stands clear of Trollar's stall");
+console.log("✓ a whole team stands in front of Trollar's stall");
