@@ -4438,10 +4438,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   if (dev) store.device.set("devSync", dev);
   SYNC_AT = store.device.get("devSync", null) || SYNC_URL;
 }
-// Coming back to the app after this long away syncs again (2 minutes, from 10 on 2026-11-30: a
-// purchase on one device didn't show on the other one picked up a few minutes later). One fetch a
-// return, still well inside the shared quota.
-const SYNC_AGAIN_MS = 2 * 60e3;
+const SYNC_AGAIN_MS = 10 * 60e3;
 const linkOf = (id) => { const l = store.player(id).get("link", null); return l && isKey(l.key) ? l : null; };
 const net = (u, o) => fetch(u, o);
 let syncing = null, lastSync = 0, linkView = null, incoming = null, stopScan = null;
