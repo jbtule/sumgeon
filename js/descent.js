@@ -57,22 +57,28 @@ export function surfaceHTML({ W, H, hz, heroes = [], stall = "", plush = "" }) {
     }
     return `<span class="d-hero ${h.role}" style="left:${Math.round(W / 2 + cx - w / 2)}px;top:${Math.round(feet - w * 1.02)}px;width:${w}px;z-index:${z};--d:${((i * 0.37) % 2.4).toFixed(2)}s">${h.svg}</span>`;
   };
+  // The stall: past the first hero on the right where there's room (iPad, desktop), so they stand
+  // by it rather than in front of it; on a phone, as far right as it fits.
+  let shop = "", st = null;
+  if (stall) {
+    const sw = Math.round(door * 0.95), sh = Math.round(sw * 220 / 212);
+    const cx = Math.min(W / 2 + doorW / 2 + (rest.length > 1 ? tW * 0.95 : 0) + sw * 0.6, W - sw / 2 - 4), top = Math.round(hz + bulge * 0.1 - sh * 0.97);
+    st = { l: cx - sw / 2 - W / 2, r: cx + sw / 2 - W / 2, base: top + sh };
+    shop = `<span class="d-stall" style="left:${Math.round(cx - sw / 2)}px;top:${top}px;width:${sw}px;height:${sh}px">${stall}</span>`;
+  }
+  // Where a hero's feet go (x from the door's middle): on the hill's curve (a half ellipse,
+  // .d-hill), a little into it, so a hero out at the side stands on the slope rather than floating
+  // over it; one in front of the stall stands on the grass just in front of its base.
+  const halfHill = hillW / 2, onHill = (x) => hz - bulge * Math.sqrt(Math.max(0, 1 - (x / halfHill) ** 2)) + bulge * 0.18;
+  const feetAt = (x, w) => (st && x + w * 0.3 > st.l && x - w * 0.3 < st.r ? st.base + Math.round(w * 0.06) : Math.round(onHill(x)));
   let figs = "";
   if (cap) figs += fig(cap, -(doorW / 2 + capW * 0.42), hz + Math.round(bulge * 0.15), capW, 5, 0);
   rest.forEach((h, i) => {
     // With the stall on the right, the team fills the left first, so Trollar shows.
     const right = i % 2 === (stall ? 1 : 0), k = Math.floor(i / 2), out = doorW / 2 + tW * 0.5 + k * tW * 0.72 + (right || !cap ? 4 : capW * 0.78);
-    figs += fig(h, right ? out : -out, hz - Math.round(bulge * 0.35) - k * 3, tW, 4 - k, i + 1);
+    figs += fig(h, right ? out : -out, feetAt(right ? out : -out, tW), tW, Math.max(1, 5 - k), i + 1); // always over the stall (z-index 0)
   });
   if (plush && !heroes.length) { const pw = Math.round(door * 0.4); toys += toy(plush, "", -(doorW / 2 + pw * 0.75), hz - Math.round(bulge * 0.3), pw); }
-  let shop = "";
-  if (stall) {
-    // Past the first hero on the right where there's room (iPad, desktop), so they stand by
-    // it rather than in front of it; on a phone, as far right as it fits.
-    const sw = Math.round(door * 0.95), sh = Math.round(sw * 220 / 212);
-    const cx = Math.min(W / 2 + doorW / 2 + (rest.length > 1 ? tW * 0.95 : 0) + sw * 0.6, W - sw / 2 - 4);
-    shop = `<span class="d-stall" style="left:${Math.round(cx - sw / 2)}px;top:${Math.round(hz + bulge * 0.1 - sh * 0.97)}px;width:${sw}px;height:${sh}px">${stall}</span>`;
-  }
   return `<div class="d-surface" style="height:${H}px;--t0:${-Math.round(performance.now())}ms">
     <div class="d-sky" style="height:${hz}px">${stars}</div>
     <div class="d-grass" style="height:${H - hz}px"></div>

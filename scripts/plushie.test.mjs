@@ -139,3 +139,16 @@ assert.ok(PLUSHIES.every((p) => p.picked) && CANDIDATES.filter((p) => !p.picked)
   for (const gone of ["ticktock", "evenstevens"]) assert.ok(!isPlush(gone) && !lines.some((l) => l.text.includes(plushById[gone].name + " plushie")), `${gone} isn't one of the ten`);
 }
 console.log("plushie: ok");
+
+// The start scene with a whole team and Trollar's stall: the team spreads out on both sides, and
+// the ones on the right stand in front of the stall, never hidden behind it (Sixlock Holmes was, on
+// an iPad): every hero's z-index is above the stall's (0, styles.css .d-stall).
+{
+  for (const [W, H, hz] of [[768, 1024, 360], [1024, 768, 300], [390, 844, 330]]) {
+    const heroes = [{ role: "cap", svg: "" }, ...Array.from({ length: 9 }, () => ({ role: "team", svg: "" }))];
+    const html = surfaceHTML({ W, H, hz, heroes, stall: "S" });
+    const zs = [...html.matchAll(/class="d-hero[^"]*" style="[^"]*z-index:(-?\d+)/g)].map((m) => Number(m[1]));
+    assert.ok(zs.length === 10 && zs.every((z) => z >= 1), `${W}: ${zs}`);
+  }
+}
+console.log("✓ a whole team stands in front of Trollar's stall");
