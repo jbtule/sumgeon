@@ -86,6 +86,7 @@ export function rectFact(kind, w, h) {
   return { op: "▭", kind, w, h, ans, q: (kind === "a" ? "Area" : "Perimeter") + " = □", key: "▭" + kind + w + "," + h };
 }
 export function rectFactOf(key) {
+  if ("dPc".includes(key[1])) return areaMoreOf(key);
   const [a, b] = key.slice(2).split(",").map(Number);
   if (key[1] === "s") return rectFact("s", a / b, b);
   if (key[1] === "q") return rectFact("q", a / 2 - b, b);
@@ -95,7 +96,127 @@ export function rectFacts() {
   const area = [], per = [];
   for (let w = 2; w <= 7; w++) for (let h = 2; h <= w; h++) area.push(rectFact("a", w, h));
   for (let w = 2; w <= 9; w++) for (let h = 1; h <= w; h++) per.push(rectFact("p", w, h));
-  return sample(area, 16, 6661).concat(sample(per, 16, 7771));
+  return sample(area, 16, 6661).concat(sample(per, 16, 7771), areaMoreFacts());
+}
+
+/* ---------- more area and perimeter (the guide's priority standards 3.GM.C–D) ----------
+   - Add areas (3.GM.C.14, "Add Areas"): "▭d4,5,2", a 4 by 7 rectangle split into 4 by 5 and 4 by
+     2, "Area = □" (28): the break-apart the times tables use.
+   - A side from the area (3.GM.C.13): 4th grade's "▭s12,3" (rectFact "s"), with small numbers.
+   - The perimeter of a polygon (3.GM.D.15): "▭Ptri:3,4,5", every side labeled, added; quad, pent,
+     hex, and "▭PL:6,5,2,3", an L: a 6 by 5 rectangle with a 2 by 3 corner cut away (its six sides
+     are 4, 3, 2, 2, 6, 5, adding up to the same as the whole rectangle's 22).
+   - Same perimeter, different area, on graph paper (3.GM.D.16): "▭c6,2,4,4:a", a 6 by 2 and a 4
+     by 4, both perimeter 16: how much more area has the bigger one (4)? ":p": the same area, how
+     much longer a perimeter. The squares are there to count, as the guide tiles them; the answer
+     is the difference, a number to type.
+   Every answer is a whole number; it hits for it. */
+const POLY = { tri: "triangle", quad: "quadrilateral", pent: "pentagon", hex: "hexagon", L: "shape" };
+export function areaMoreOf(key) {
+  const t = key[1];
+  if (t === "d") { const [h, a, b] = key.slice(2).split(",").map(Number); return { op: "▭", kind: "d", h, a, b, w: a + b, ans: h * (a + b), q: "Area = □", key }; }
+  if (t === "P") {
+    const [shape, list] = key.slice(2).split(":"), n = list.split(",").map(Number);
+    // An L's six sides, going round from the top left: the top, the cut's side down, its bottom
+    // across, the rest of the right side, the bottom, the left.
+    const sides = shape === "L" ? [n[0] - n[2], n[3], n[2], n[1] - n[3], n[0], n[1]] : n;
+    return { op: "▭", kind: "P", shape, name: POLY[shape], sides, dims: shape === "L" ? n : null, ans: sides.reduce((x, y) => x + y, 0), q: "Perimeter = □", key };
+  }
+  const [dims, ask] = key.slice(2).split(":"), [w1, h1, w2, h2] = dims.split(",").map(Number);
+  const A = [w1 * h1, w2 * h2], P = [2 * (w1 + h1), 2 * (w2 + h2)], same = ask === "a" ? P[0] : A[0], diff = ask === "a" ? Math.abs(A[0] - A[1]) : Math.abs(P[0] - P[1]);
+  return { op: "▭", kind: "c", ask, rects: [[w1, h1], [w2, h2]], areas: A, pers: P, same, ans: diff, q: ask === "a" ? "More area = □" : "Longer perimeter = □", key };
+}
+const AREA_MORE = [
+  // Add areas: one side split at 5 (or 10), each part an easy fact.
+  ..."3,5,2 4,5,2 4,5,3 6,5,3 7,5,2 3,5,4 5,5,3 6,5,4 7,5,3 4,10,3 4,10,2 6,10,3".split(" ").map((x) => "▭d" + x),
+  // A side from the area.
+  ..."12,3 10,2 20,4 24,3 14,2 24,6 27,3 25,5 32,4 18,6".split(" ").map((x) => "▭s" + x),
+  // Polygons' perimeters.
+  "▭Ptri:3,4,5", "▭Ptri:5,5,5", "▭Ptri:6,4,7", "▭Ptri:8,5,6", "▭Pquad:3,5,3,7", "▭Pquad:4,6,5,8", "▭Ppent:3,3,3,3,3", "▭Ppent:4,5,3,5,4",
+  "▭Phex:2,2,2,2,2,2", "▭Phex:4,3,5,4,3,5", "▭PL:6,5,2,3", "▭PL:8,6,3,4", "▭PL:7,4,4,2",
+  // Same perimeter, different areas; same area, different perimeters.
+  ..."6,2,4,4 5,1,3,3 7,1,4,4 5,3,4,4 6,1,5,2 5,2,4,3 7,2,5,4 8,1,5,4 6,3,5,4 6,2,5,3".split(" ").map((x) => `▭c${x}:a`),
+  ..."6,2,4,3 8,2,4,4 6,1,3,2 9,1,3,3 8,1,4,2 10,2,5,4".split(" ").map((x) => `▭c${x}:p`)
+];
+export function areaMoreFacts() { return AREA_MORE.map(rectFactOf); }
+export const isAreaMore = (f) => f.op === "▭" && "dPcs".includes(f.kind);
+
+// Spoken: asked and answered.
+export function spokenAreaMore(f, spoken) {
+  if (f.kind === "d") return `The rectangle is split in two. What is the area of the whole rectangle?`;
+  if (f.kind === "P") return f.shape === "L" ? "What is the perimeter of this shape?" : `What is the perimeter of this ${f.name}?`;
+  return f.ask === "a" ? `Both rectangles have a perimeter of ${spoken(f.same)}. How much more area does the bigger one have?` : `Both rectangles have an area of ${spoken(f.same)}. How much longer is the bigger perimeter?`;
+}
+export function spokenAreaMoreAnswer(f, spoken) {
+  if (f.kind === "d") return `${cap(spoken(f.h))} times ${spoken(f.a)} is ${spoken(f.h * f.a)}, and ${spoken(f.h)} times ${spoken(f.b)} is ${spoken(f.h * f.b)}. The area is ${spoken(f.ans)}.`;
+  if (f.kind === "P") return `The perimeter is ${spoken(f.ans)}.`;
+  const [big, small] = f.ask === "a" ? [Math.max(...f.areas), Math.min(...f.areas)] : [Math.max(...f.pers), Math.min(...f.pers)];
+  return `${cap(spoken(big))} minus ${spoken(small)} is ${spoken(f.ans)}.`;
+}
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+// The hint: add areas works its first part; a perimeter, every side to add ("= ?"); graph paper
+// says how (count or multiply each, then take away). Worked, everything.
+export function areaMoreHint(f, worked) {
+  if (f.kind === "d") return { say: worked ? `${f.h} × ${f.a} = ${f.h * f.a}. ${f.h} × ${f.b} = ${f.h * f.b}. ${f.h * f.a} + ${f.h * f.b} = ${f.ans}` : `Find each part: ${f.h} × ${f.a} = ${f.h * f.a}. Then ${f.h} × ${f.b}, and add the two parts. Area = ?` };
+  if (f.kind === "P") return { say: `Add every side${f.shape === "L" ? ", all the way around" : ""}: ${f.sides.join(" + ")} = ${worked ? f.ans : "?"}` };
+  const what = f.ask === "a" ? f.areas : f.pers, lo = what.indexOf(Math.min(...what)), [w, h] = f.rects[lo], [W, H] = f.rects[1 - lo];
+  const one = (w2, h2) => (f.ask === "a" ? `${h2} × ${w2} = ${w2 * h2}` : `${w2} + ${h2} + ${w2} + ${h2} = ${2 * (w2 + h2)}`);
+  if (worked) return { say: `${one(W, H)}. ${one(w, h)}. ${Math.max(...what)} − ${Math.min(...what)} = ${f.ans}` };
+  // Before answering, the strategy only: the rectangles' own numbers (a side of 2, an area of 6)
+  // can be the answer.
+  return { say: f.ask === "a" ? "Count each one's squares, or rows × columns. Take the smaller from the bigger. More area = ?" : "Add each one's sides, all the way round. Take the shorter from the longer. Longer perimeter = ?" };
+}
+
+// The pictures. Add areas: the rectangle to scale on its squares, its two parts gold and coral, a
+// dashed line between, the sides labeled. A polygon: its outline, each side labeled. Graph paper:
+// two rectangles on a grid, gold and coral, to count.
+const INK = "var(--ink, #f3efe4)", GOLD = "#ffc93c", CORAL = "#ff8a7f", txt = (x, y, t, c = INK, size = 15) => `<text x="${x}" y="${y}" text-anchor="middle" fill="${c}" font-family="Nunito,sans-serif" font-size="${size}" font-weight="900">${t}</text>`;
+const r1 = (n) => Math.round(n * 10) / 10;
+export function areaMoreSvg(f, opt = {}) {
+  if (f.kind === "d") {
+    const u = Math.min(20, Math.floor(190 / f.w)), x0 = 26, y0 = 8, W = f.w * u, H = f.h * u;
+    let s = `<rect x="${x0}" y="${y0}" width="${f.a * u}" height="${H}" fill="${GOLD}" fill-opacity=".35"/><rect x="${x0 + f.a * u}" y="${y0}" width="${f.b * u}" height="${H}" fill="${CORAL}" fill-opacity=".35"/>`;
+    for (let i = 1; i < f.w; i++) if (i !== f.a) s += `<line x1="${x0 + i * u}" y1="${y0}" x2="${x0 + i * u}" y2="${y0 + H}" stroke="${INK}" stroke-opacity=".35" stroke-width="1.2"/>`;
+    for (let i = 1; i < f.h; i++) s += `<line x1="${x0}" y1="${y0 + i * u}" x2="${x0 + W}" y2="${y0 + i * u}" stroke="${INK}" stroke-opacity=".35" stroke-width="1.2"/>`;
+    s += `<line x1="${x0 + f.a * u}" y1="${y0 - 4}" x2="${x0 + f.a * u}" y2="${y0 + H + 4}" stroke="${INK}" stroke-width="3" stroke-dasharray="5 4"/><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+    s += txt(x0 + f.a * u / 2, y0 + H + 18, f.a, GOLD) + txt(x0 + f.a * u + f.b * u / 2, y0 + H + 18, f.b, CORAL) + txt(x0 - 13, y0 + H / 2 + 5, f.h);
+    const vw = x0 + W + 10, vh = y0 + H + 24;
+    return `<svg class="rectfig" viewBox="0 0 ${vw} ${vh}" width="${Math.round(vw * 1.15)}" height="${Math.round(vh * 1.15)}" role="img" aria-label="a rectangle ${f.h} by ${f.w}, split into ${f.h} by ${f.a} and ${f.h} by ${f.b}">${s}</svg>`;
+  }
+  if (f.kind === "P") {
+    let pts;
+    if (f.shape === "L") {
+      // To scale: the outer w by h, the cut corner (cw by ch) at the top right.
+      const [w, h, cw, ch] = f.dims, u = Math.min(18, Math.floor(150 / Math.max(w, h)));
+      pts = [[0, 0], [(w - cw) * u, 0], [(w - cw) * u, ch * u], [w * u, ch * u], [w * u, h * u], [0, h * u]];
+      return polySvg(pts, f.sides, "an L-shaped figure with its sides labeled");
+    }
+    const n = f.sides.length, R = 70, rot = { 3: -90, 4: -45, 5: -90, 6: 0 }[n], squash = n === 4 ? [[0, 0], [130, 0], [110, 70], [20, 70]] : null;
+    pts = squash || Array.from({ length: n }, (_, i) => { const a = ((rot + i * 360 / n) * Math.PI) / 180; return [R + R * Math.cos(a), R + R * Math.sin(a)]; });
+    return polySvg(pts, f.sides, `a ${f.name} with its sides labeled`);
+  }
+  // Graph paper.
+  const [[w1, h1], [w2, h2]] = f.rects, u = Math.min(16, Math.floor(260 / (w1 + w2 + 4))), cols = w1 + w2 + 3, rows = Math.max(h1, h2) + 2;
+  let s = "";
+  for (let c = 0; c <= cols; c++) s += `<line x1="${c * u}" y1="0" x2="${c * u}" y2="${rows * u}" stroke="#5cc8ff" stroke-opacity=".3" stroke-width="1"/>`;
+  for (let r = 0; r <= rows; r++) s += `<line x1="0" y1="${r * u}" x2="${cols * u}" y2="${r * u}" stroke="#5cc8ff" stroke-opacity=".3" stroke-width="1"/>`;
+  const box = (x, y, w, h, c) => `<rect x="${x * u}" y="${y * u}" width="${w * u}" height="${h * u}" fill="${c}" fill-opacity=".45" stroke="${c}" stroke-width="3"/>`;
+  s += box(1, rows - 1 - h1, w1, h1, GOLD) + box(w1 + 2, rows - 1 - h2, w2, h2, CORAL);
+  return `<svg class="rectfig gridpaper" viewBox="-2 -2 ${cols * u + 4} ${rows * u + 4}" width="${Math.round((cols * u + 4) * 1.15)}" height="${Math.round((rows * u + 4) * 1.15)}" role="img" aria-label="two rectangles on graph paper, ${w1} by ${h1} and ${w2} by ${h2}">${s}</svg>`;
+}
+// A polygon, each side labeled just outside its middle.
+function polySvg(pts, labels, aria) {
+  const n = pts.length, pad = 22, turn = pts.reduce((t, a, i) => { const b = pts[(i + 1) % n]; return t + a[0] * b[1] - b[0] * a[1]; }, 0);
+  let s = `<path d="M${pts.map(([x, y]) => `${r1(x + pad)} ${r1(y + pad)}`).join(" L")} Z" fill="${GOLD}" fill-opacity=".3" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[1] - a[1], dy = a[0] - b[0], L = Math.hypot(dx, dy) || 1;
+    // The outward normal, from which way round the outline goes (the middle would put an L's
+    // inside corner's labels inside it).
+    const sgn = turn > 0 ? 1 : -1;
+    s += txt(r1(mx + pad + (sgn * dx / L) * 13), r1(my + pad + (sgn * dy / L) * 13 + 5), labels[i]);
+  });
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), vw = Math.max(...xs) + pad * 2, vh = Math.max(...ys) + pad * 2;
+  return `<svg class="rectfig" viewBox="0 0 ${r1(vw)} ${r1(vh)}" width="${Math.round(vw * 1.15)}" height="${Math.round(vh * 1.15)}" role="img" aria-label="${aria}">${s}</svg>`;
 }
 // The rectangle, drawn: unit squares for area (to count), the sides labeled for both. The
 // problem shows it with "Area = □"; the hint draws it again.

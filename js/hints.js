@@ -1,5 +1,5 @@
 import { coinsSvg, coinFact, findFact, coinOf, pileOf, COINS } from "./coins.js";
-import { unitName, fractionFact, roundFact, rectFact, fracCompareFact } from "./third.js";
+import { unitName, fractionFact, roundFact, rectFact, fracCompareFact, areaMoreSvg, areaMoreHint, rectFactOf } from "./third.js";
 import { hiddenFact } from "./missing.js";
 import { moreFact } from "./balance.js";
 import { threeFact, tenOf, tenPairOf, sumFact } from "./three.js";
@@ -676,6 +676,8 @@ function rectModel(f) {
   return svg(x0 + W + (per ? 26 : 8), y0 + H + 24, s, `a rectangle ${f.w} by ${f.h}`);
 }
 function rectHint(f, worked) {
+  if ("dPc".includes(f.kind)) return { model: fitted(areaMoreSvg(f, { hint: true, worked }), 130, f.kind === "c" ? "two rectangles on graph paper" : f.kind === "d" ? "a rectangle split in two" : "a shape with its sides labeled"), say: areaMoreHint(f, worked).say,
+    grownups: AREA_WHY[f.kind] };
   const end = worked ? f.ans : "?";
   if (f.kind === "a") return { model: rectModel(f), say: `Count the squares, or rows × columns: ${f.h} × ${f.w} = ${end}`,
     grownups: "Area: the squares that cover a shape. Kids count them, then see the rows and columns as multiplication." };
@@ -683,6 +685,11 @@ function rectHint(f, worked) {
     grownups: "Perimeter: the distance all the way around, every side added. A rectangle's opposite sides are the same." };
 }
 
+const AREA_WHY = {
+  d: "Add areas (3rd grade): a rectangle split into two smaller ones, each part's area worked (4 × 5 and 4 × 2), then added. It's the break-apart behind the times tables: 4 × 7 = 4 × 5 + 4 × 2.",
+  P: "Perimeter of any shape: the distance all the way around, every side added once. An L-shape has six sides.",
+  c: "Same perimeter, different area (3rd grade): rectangles with the same distance around can cover different numbers of squares, and the same squares can make different perimeters. Count or multiply each one, then take away."
+};
 // Three numbers (1st grade): find the two that make 10, then add the one left. Two ten-frames:
 // the ten (its two numbers in gold and coral), then the rest.
 function threeHint(f, worked) {
@@ -1120,6 +1127,8 @@ export const STRATEGIES = [
   { title: "Fractions on a number line", grade: "3rd", f: lineFactOf("↔3/4") },
   { title: "Equal parts", grade: "3rd", f: lineFactOf("↔p4") },
   { title: "Fractions of a shape", grade: "3rd", f: lineFactOf("↔s3/4:c") },
+  { title: "Add areas", grade: "3rd", f: rectFactOf("▭d4,5,2") },
+  { title: "Same perimeter, different area", grade: "3rd", f: rectFactOf("▭c6,2,4,4:a") },
   { title: "Drawing shapes", grade: "K–3rd", f: shapeFactOf("◇draw:tri") },
   { title: "Counting sides", grade: "K–2nd", f: shapeFactOf("◇sides:hex", () => 0) },
   { title: "Faces of a cube", grade: "2nd", f: shapeFactOf("◇faces:cube") },

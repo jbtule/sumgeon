@@ -137,7 +137,11 @@ export const BANDS = {
       // Halfling, on the < = > keys. The Tower's only comparisons.
       { name: "Compare fractions", has: is("○") },
       // Perimeter adds four sides: longer than a table fact.
-      { name: "Area and perimeter", has: is("▭"), fluentMs: 8000 }
+      { name: "Area and perimeter", has: (f) => f.op === "▭" && (f.kind === "a" || f.kind === "p"), fluentMs: 8000 },
+      // The guide's priority standards past a rectangle's area and perimeter (third.js
+      // areaMoreFacts): add areas, a side from the area, any polygon's perimeter, and the same
+      // perimeter with different areas on graph paper.
+      { name: "More area and perimeter", has: (f) => f.op === "▭" && "dPcs".includes(f.kind), fluentMs: 10000 }
       // × and ÷ 11 and 12 aren't asked (2026-11-29; wings.js PATHS.tower says why): their facts
       // are in no level, so not in the pool, and their records stay.
     ]

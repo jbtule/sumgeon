@@ -57,6 +57,9 @@ export function factText(key) {
   else if (f.op === "P") text = `${f.n} is ${f.sym === "P" ? "prime" : "composite"}`;
   else if (f.op === "▭" && (f.kind === "s" || f.kind === "q")) text = `${f.kind === "s" ? "Area " + f.area : "Perimeter " + f.per}, sides ${f.h} and ${a}`;
   else if (f.op === "∠" && f.name) text = `${fill(f.q, a)} (${f.name})`;
+  else if (f.op === "▭" && f.kind === "d") text = `Area of ${f.h} by ${f.a} + ${f.b}, split = ${a}`;
+  else if (f.op === "▭" && f.kind === "P") text = `Perimeter of a ${f.name}, ${f.sides.join(" + ")} = ${a}`;
+  else if (f.op === "▭" && f.kind === "c") text = `${f.rects.map(([w, h]) => w + " by " + h).join(" and ")}: ${f.ask === "a" ? "area" : "perimeter"} ${a} more`;
   else if (f.op === "▭") text = `${f.kind === "a" ? "Area" : "Perimeter"} of ${f.w} by ${f.h} = ${a}`;
   else if (f.op === "✓") text = `${f.q}: ${f.sym === "T" ? "true" : "false"}`;
   else if (f.op === "◇" && f.draw) text = f.q;

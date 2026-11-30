@@ -14,7 +14,7 @@ import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS 
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
 import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
-import { rectSvg } from "./third.js";
+import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
@@ -665,7 +665,7 @@ function probUI() {
   // lines: on an iPad mini the answer box ran past the right column.
   else if (p.op === "≈") box.innerHTML = `<span class="fline${p.n >= 1000 ? " wide4" : ""}">${esc(bigText(p.q)).replace("□", BLANK)}</span><small class="to">nearest ${bigText(p.to)}</small>`;
   // A rectangle, drawn: "Area = □".
-  else if (p.op === "▭") box.innerHTML = rectSvg(p) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
+  else if (p.op === "▭") box.innerHTML = ("dPc".includes(p.kind) ? areaMoreSvg(p) : rectSvg(p)) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
   // An array (Squaresquatch), drawn: rows of dots, and "5 + 5 + 5 = □" under them.
   else if (p.op === "▦") box.innerHTML = arraySvg(p) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
   // Three numbers (Triceraplus), a little smaller so "4 + 6 + 3 =" fits beside the buttons on a small phone.
@@ -934,6 +934,7 @@ function shownFact(p, ans) {
   if (p.blank || p.op === "=" || p.op === "/" || p.op === "≈" || p.op === "▦") return filled(p, ans);
   // A side to find (4th grade): "Area 48, sides 6 and 8".
   if (p.op === "▭" && (p.kind === "s" || p.kind === "q")) return `${p.kind === "s" ? "Area " + p.area : "Perimeter " + p.per}, sides ${p.h} and ${ans}`;
+  if (p.op === "▭" && "dPc".includes(p.kind)) return esc(p.q).replace("□", ans);
   if (p.op === "▭") return p.w + " by " + p.h + ": " + filled(p, ans);
   if (p.op === "more") return `${ans} is more`;
   if (p.op === "¢" && p.find) return `${ans} ${p.ans === 1 ? coinOf(p.find).name : p.q}`;

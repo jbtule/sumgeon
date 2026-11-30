@@ -395,7 +395,7 @@ export function isFourthHint(f) {
   if ("REFƒdu∠PD".includes(f.op)) return true;
   if (f.op === "○") return !!(f.big || f.dec || (f.frac && f.frac === "eq" && f.sym !== "=" && !(f.l === "2/4" || f.r === "2/4")) || (f.frac && /\/(5|9|10|12)\b/.test(f.l + "," + f.r)));
   if (f.op === "/") return [5, 9, 10, 12, 100].includes(f.d) || [5, 9, 10, 12, 100].includes(f.b);
-  if (f.op === "▭") return f.kind === "s" || f.kind === "q" || Math.max(f.w, f.h) > 9;
+  if (f.op === "▭") return !"dPc".includes(f.kind) && (f.kind === "s" || f.kind === "q" || Math.max(f.w, f.h) > 9);
   if (f.blank) return false;
   if (f.op === "+" || f.op === "-") return Math.max(f.x, f.y) >= 1000;
   if (f.op === "×") { const a = Math.min(f.x, f.y), b = Math.max(f.x, f.y); if (b <= 12) return false; return !(a < 10 && b < 100 && b % 10 === 0); }

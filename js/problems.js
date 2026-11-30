@@ -1,5 +1,5 @@
 import { coinWords, coinOf, isValue } from "./coins.js";
-import { fractionWords, unitName } from "./third.js";
+import { fractionWords, unitName, spokenAreaMore, spokenAreaMoreAnswer } from "./third.js";
 import { spokenClockFact, spokenClockAnswer } from "./clock.js";
 import { spokenPatternFact, spokenPatternFactAnswer } from "./patterns.js";
 import { spokenTF, spokenTFAnswer } from "./truefalse.js";
@@ -118,6 +118,8 @@ export function spokenProblem(p) {
   // An array (Squaresquatch): "Three rows of five. How many in all?"
   if (p.op === "▦") return capital(spoken(p.r)) + " rows of " + spoken(p.c) + ". How many in all?";
   if (p.op === "≈") return "Round " + spoken(p.n) + " to the nearest " + spoken(p.to).replace("one ", "") + ".";
+  // More area and perimeter (the Tower): add areas, a polygon's perimeter, graph paper.
+  if (p.op === "▭" && "dPc".includes(p.kind)) return spokenAreaMore(p, spoken);
   if (p.op === "▭") return "What is the " + (p.kind === "a" ? "area" : "perimeter") + " of a " + spoken(p.w) + " by " + spoken(p.h) + " rectangle?";
   // Comparing fractions (the Tower): "Compare three eighths and five eighths."
   if (p.op === "○" && p.frac) return "Compare " + spokenFrac(p.l) + " and " + spokenFrac(p.r) + ".";
@@ -149,6 +151,7 @@ export function spokenFact(p) {
   if (p.op === "/") return fractionWords(p.a, p.b, spoken) + " equals " + fractionWords(p.ans, p.d, spoken);
   if (p.op === "▦") return capital(spoken(p.r)) + " rows of " + spoken(p.c) + " make " + spoken(p.ans) + ".";
   if (p.op === "≈") return capital(spoken(p.n)) + " rounds to " + spoken(p.ans) + ".";
+  if (p.op === "▭" && "dPc".includes(p.kind)) return spokenAreaMoreAnswer(p, spoken);
   if (p.op === "▭") return "A " + spoken(p.w) + " by " + spoken(p.h) + " rectangle has " + (p.kind === "a" ? "an area" : "a perimeter") + " of " + spoken(p.ans) + ".";
   if (p.op === "○" && p.frac) return spokenFrac(p.l) + " " + CMP_WORDS[p.sym] + " " + spokenFrac(p.r);
   if (p.op === "○") return spokenSide(p.l) + " " + CMP_WORDS[p.sym] + " " + spokenSide(p.r);
