@@ -7,6 +7,8 @@ import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
+import { SOLID_IDS } from "./solids.js";
+import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
@@ -625,7 +627,7 @@ function probUI() {
   else if (p.op === "ℓ") box.innerHTML = lengthSvg(p, { hint: G.hinted }) + `<span class="find lenline">${lengthLine(p).map((x) => (x === null ? (p.sym ? '<span class="blank">?</span>' : BLANK) : esc(x))).join("")}</span>`;
   // Shapes (Polly-Gon): "Draw a triangle" over the drawing pad, or the shape to count over its
   // line ("Sides = □", "Each part = 1/□"), the hint drawn on the shape.
-  else if (p.op === "◇") box.innerHTML = shapeHTML(p);
+  else if (p.op === "◇") { box.innerHTML = shapeHTML(p); if (p.kind === "flat") solidView($("solidPic"), p.solid, { hint: G.hinted }); }
   // The dot flash (Pipsqueak): the dots for a moment, then face down with "Show me again" (once),
   // and "Dots = □" under them. The hint (or a miss) brings them back, grouped.
   else if (p.op === "⁙") box.innerHTML = flashHTML(p);
@@ -681,13 +683,13 @@ function probUI() {
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
   document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓ".includes(p.op));
-  padUI(p.spell ? "spell" : p.draw ? "draw" : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
+  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
-  document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw));
-  document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw);
+  document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
   document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓ".includes(p.op));
@@ -803,6 +805,8 @@ $("prob").addEventListener("click", markTap);
 // A shape problem (Polly-Gon): what to draw (the voice says it too; the body flashes it), or the
 // shape to count over its line, with the hint drawn on it once it's open.
 function shapeHTML(p) {
+  if (p.kind === "which") return `<span class="drawask">Tap the <b>${esc(p.solid)}</b></span>`;
+  if (p.kind === "flat") return `<div class="solidpic" id="solidPic"></div><span class="find">Flat faces = ${BLANK}</span>`;
   if (p.kind === "cut") return `<span class="drawask">Cut it into <b>${CUT_WORD[p.n]}</b></span>`;
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
   const pic = countSvg(p, { hint: G.hinted });
@@ -913,6 +917,8 @@ function shownFact(p, ans) {
   // "Each part = 1/4".
   if (p.op === "◇") {
     if (p.kind === "cut") return `${p.n} equal parts: ${b(CUT_WORD[p.n])}`;
+    if (p.kind === "which") return `This is the ${b(p.solid)}.`;
+    if (p.kind === "flat") return `A ${esc(p.solid)} has ${b(p.ans)} flat face${p.ans === 1 ? "" : "s"}`;
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
     if (p.shape) return `${esc(article(p.shape).trim().replace(/^a/, "A"))} ${esc(p.shape)} has ${b(p.ans)} ${p.shape === "circle" && p.kind === "sides" ? "straight sides" : p.kind}`;
@@ -1570,7 +1576,7 @@ function openHint() {
   // Time and patterns draw the hint on the problem's own picture (Tick-Tockus's clock, the
   // slimes), so only its words open here.
   // (A shape to count too; a shape to draw shows its dots to join in the hint.)
-  const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && !G.cur.draw);
+  const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && !G.cur.draw && G.cur.kind !== "which");
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
   if (inline) { probUI(); ansUI(); clockArt(h.layer); }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them
@@ -4992,7 +4998,7 @@ function press(k) {
   }
   if (G.cur && G.cur.slots && G.slot) return slotPress(k);
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
-  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym))) return tfPress(k);
+  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && G.cur.kind === "which"))) return tfPress(k);
   if (G.fix && !G.fix.swapped && k !== "go") fixSwap();
   if (k === "go") return submit();
   const cmp = !!(G.cur && G.cur.sym), sym = "<=>".includes(k);
@@ -5012,13 +5018,21 @@ function press(k) {
 // more taps, then it's answered.
 const TF_PRESS_MS = 160;
 function tfPress(k) {
-  if (!(G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF").includes(k) || k.length !== 1) return;
+  // A 3D shape: a tile, or 1 to 4 on a keyboard (the tiles in order).
+  if (G.cur.op === "◇" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
+  const keys = G.cur.op === "◇" ? SOLID_IDS : [...(G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
+  if (!keys.includes(k)) return;
   sfx.tick();
   G.input = k; G.busy = true;
   const pad = $("pad"), key = pad.querySelector(`[data-k="${k}"]`);
   if (key) key.classList.add("pressed");
   pad.classList.add("locked");
   setTimeout(() => { pad.classList.remove("locked"); if (key) key.classList.remove("pressed"); G.busy = false; submit(); }, TF_PRESS_MS);
+}
+// The four 3D shapes' tiles, in an order kept on the problem (so a redraw, the hint, keeps it).
+function pickOrder(p) {
+  if (!p.order) { const a = [...SOLID_IDS]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } p.order = a; }
+  return p.order;
 }
 // Fix it: the wrong number lifts out and the □ takes its place.
 const FIX_SWAP_MS = 1000;
@@ -5554,7 +5568,7 @@ const KEY_LABEL = { del: [DEL_ICON, "Delete"], go: ["Hit!", "Attack"], "<": ["<"
 function padUI(mode) {
   const pad = $("pad"), cmp = mode === "cmp", drawn = mode === "spell" || mode === "draw";
   if (pad.dataset.mode === mode) { if (drawn) sigilReset(); return; }
-  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc");
+  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc"); pad.classList.remove("pickpad");
   if (mode === "tf") {
     pad.innerHTML = `<button type="button" data-k="T" class="tfk yes" aria-label="True"><b>✓</b>True</button><button type="button" data-k="F" class="tfk no" aria-label="False"><b>✗</b>False</button>`;
     return;
@@ -5571,6 +5585,15 @@ function padUI(mode) {
     pad.classList.add("tfpad");
     const icon = { L: "▬▬", S: "▬", Y: "✓", N: "✗", M: "▮▮▮", F: "▮" }, word = { L: "Longer", S: "Shorter", Y: "Yes", N: "No", M: "More", F: "Fewer" };
     pad.innerHTML = [...mode.slice(4)].map((k, i) => `<button type="button" data-k="${k}" class="tfk ${k === "Y" ? "yes" : k === "N" ? "no" : "len" + (i ? " two" : "")}" aria-label="${word[k]}"><b>${icon[k]}</b>${word[k]}</button>`).join("");
+    return;
+  }
+  // Which 3D shape? Four tiles, each a shape turning (solidgl.js; a finger spins it, a tap picks
+  // it), in an order of their own each problem (pickOrder).
+  if (mode.startsWith("pick:")) {
+    pad.classList.add("pickpad");
+    const ids = mode.slice(5).split(",");
+    pad.innerHTML = ids.map((id, i) => `<button type="button" data-k="${id}" class="pick" aria-label="${["First", "Second", "Third", "Fourth"][i]} shape"><span class="pickview"></span></button>`).join("");
+    pad.querySelectorAll(".pickview").forEach((el, i) => solidView(el, ids[i], { yaw: 0.6 + i * 0.9 }));
     return;
   }
   if (drawn) {
