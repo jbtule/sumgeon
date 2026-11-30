@@ -105,9 +105,28 @@ document.addEventListener("visibilitychange", () => document.body.classList.togg
 function fitToScreen() {
   const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+  chromeUI();
   if (layoutProbe) layoutProbe();
 }
+// On an iPad and up, the game takes the screen's height less what's above and below it: the
+// header, "Playing as" (with more than one player) and the footer, measured (--chrome), not a
+// fixed 150 px, which the copyright line and "Playing as" outgrew (an iPad mini scrolled a little).
+function chromeUI() {
+  const g = document.querySelector(".game");
+  if (!g || innerWidth < 760) return;
+  let h = 0;
+  for (const el of document.body.children) {
+    const cs = getComputedStyle(el);
+    if (el === g) { h += parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); continue; }
+    if (cs.display === "none" || cs.position === "fixed" || cs.position === "absolute") continue;
+    h += el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+  }
+  const bs = getComputedStyle(document.body);
+  h += parseFloat(bs.paddingTop) + parseFloat(bs.paddingBottom);
+  document.documentElement.style.setProperty("--chrome", Math.ceil(h) + "px");
+}
 let layoutProbe = null;
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => chromeUI()); for (const sel of [".top", "#who", "footer.badges"]) { const el = document.querySelector(sel); if (el) ro.observe(el); } }
 // The monster's spotlight (the warm pool in its box, styles.css --spot-y): under the monster
 // wherever the layout puts it. At a fixed 76% it fell below the monster on an iPad in portrait,
 // where the box is tall and the monster sits mid-way. Kept as a share of the box (from the
