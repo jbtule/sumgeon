@@ -381,8 +381,9 @@ export function purseLine(c) {
 // sprite.
 var PAIRS = { glasses: true, sunglasses: true, starglasses: true, bunnyears: true };
 // How a piece's name is said, where Kokoro says it wrong: "bandana" is ban-DAH-na to it (espeak
-// bændˈɑːnə), and "bandanna", the other spelling, ban-DAN-a (bændˈænə).
-var PIECE_SAY = { bandana: "Bandanna" };
+// bændˈɑːnə), and "bandanna", the other spelling, ban-DAN-a (bændˈænə). "Monocle" is MAH-noh-kul
+// to it (mˈɑnOkᵊl); "monacle" is MAH-nuh-kul (mˈɑnəkᵊl).
+var PIECE_SAY = { bandana: "Bandanna", monocle: "Monacle" };
 function pieceWords(id) { var p = clothesById[id], n = PIECE_SAY[id] || p.name; return n[0] + n.slice(1).toLowerCase(); }
 export function clothingName(id) {
   if (clothesById[id].tier === "special") return "The " + clothesById[id].name + "!";
