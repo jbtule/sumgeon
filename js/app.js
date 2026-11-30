@@ -6,7 +6,7 @@ import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
-import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
+import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, drawGuide, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
 import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
@@ -1581,6 +1581,7 @@ function openHint() {
   // all gold, which pointed at it).
   const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && !G.cur.draw);
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
+  if (G.cur.draw && G.cur.shape) paintSigil(); // the dots to join, on the pad
   if (inline) { probUI(); ansUI(); clockArt(h.layer); }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them
   // An equation in their words doesn't break across lines ("35 + 2 = ?").
@@ -5125,6 +5126,8 @@ function paintSigil(extra, dim = 1) {
   // A shape to cut (cutting into equal parts): its outline, filled faintly, under the strokes.
   if (G.cur && G.cur.kind === "cut") paintCutShape(g, cutGuide(G.cur.whole, r.width, r.height));
   if (G.cur && G.cur.op === "⌚" && G.cur.draw) paintClockFace(g, clockGuide(r.width, r.height));
+  // A shape to draw, with the hint open: its dots to join, on the pad (the hint's words say so).
+  if (G.cur && G.cur.draw && G.cur.shape && G.hinted) paintDots(g, drawGuide(G.cur.shape, r.width, r.height));
   g.lineCap = g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#fff1b8"; g.shadowColor = "#ffc93c"; g.shadowBlur = 16;
   g.globalAlpha = dim;
   for (const s of strokes) {
@@ -5135,6 +5138,23 @@ function paintSigil(extra, dim = 1) {
   }
   g.globalAlpha = 1;
   if (extra) extra(g, r);
+}
+// The hint's dots to join, under the strokes: a faint dashed outline, gold dots numbered.
+function paintDots(g, d) {
+  g.save();
+  g.setLineDash([3, 10]); g.lineCap = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(243,239,228,.45)";
+  g.beginPath();
+  if (d.circle) g.arc(d.circle.cx, d.circle.cy, d.circle.r, 0, Math.PI * 2);
+  else d.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath(); g.stroke(); g.setLineDash([]);
+  const n = d.pts.length, cx = d.pts.reduce((t, p) => t + p[0], 0) / n, cy = d.pts.reduce((t, p) => t + p[1], 0) / n;
+  d.pts.forEach(([x, y], i) => {
+    g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fillStyle = "#ffc93c"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = "#0c171c"; g.stroke();
+    if (d.circle) return;
+    const dd = Math.hypot(x - cx, y - cy) || 1, tx = x + ((x - cx) / dd) * 17, ty = y + ((y - cy) / dd) * 17;
+    g.fillStyle = "#ffc93c"; g.font = "900 13px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), tx, ty);
+  });
+  g.restore();
 }
 // Drawing the hands: a clock face with its numbers and its middle, and no hands.
 function paintClockFace(g, c) {

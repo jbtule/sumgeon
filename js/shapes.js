@@ -713,6 +713,14 @@ export function drawHintSvg(shape, worked) {
 }
 // The hint's words: "A triangle has 3 corners. Join the dots!"; worked, "A triangle has 3 sides
 // and 3 corners."
+// The hint's dots on the drawing pad itself (app.js, once 💡 is open), so "Join the dots!" can be
+// done where the drawing goes: the shape's corners (as drawHintSvg has them) fitted into a w × h
+// pad, evenly scaled so a square stays square; a circle, its ring and where to start.
+export function drawGuide(shape, w, h) {
+  const k = (Math.min(w, h) * 0.8) / 200, ox = w / 2 - 100 * k, oy = h / 2 - 100 * k;
+  if (shape === "circle") return { circle: { cx: w / 2, cy: h / 2, r: 80 * k }, pts: [[w / 2, oy + 20 * k]] };
+  return { pts: namedPts(shape, () => 0).map(([x, y]) => [ox + x * k, oy + y * k]) };
+}
 export function drawHint(shape, worked) {
   if (shape === "circle") return { say: worked ? "A circle is round all the way, with no corners." : "A circle is round. Keep going all the way round!" };
   const n = SIDES[shape], A = cap(article(shape)) + shape;
