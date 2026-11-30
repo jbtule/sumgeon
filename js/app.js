@@ -402,6 +402,8 @@ function slotsUI() {
   const on = ["totem", "shield", "magnet"].filter((id) => G.fx[id]);
   $("armed").hidden = !on.length;
   $("armed").innerHTML = on.map((id) => `<i class="on-${id}" title="${esc(itemOf(id).name)}">${id === "totem" ? "×2" : itemOf(id).icon}</i>`).join("");
+  // An item armed mid-problem adds its badge to the problem's row: fit the problem again.
+  if (G.running && G.cur) requestAnimationFrame(fitProb);
   box.hidden = !any;
   if (!any) return;
   box.innerHTML = inv.slots.map((id, k) => !id
@@ -547,19 +549,31 @@ function fitLine() {
   for (let k = 0.95; out() && k >= 0.5; k -= 0.05) el.style.fontSize = (base * k).toFixed(1) + "px";
 }
 // The whole row (🔊, 💡 and the problem) inside the pad's width: a long sum ("37 + 11 =") on a phone,
-// or in an iPad's narrow right column, pushed the 🔊 past the left edge of its panel. The problem
-// shrinks until the row fits; nothing changes when it already does.
+// or in an iPad's narrow right column, pushed the 🔊 past the left edge of its panel; and the
+// problem's text inside its own box, not under the answer box. The problem shrinks until both
+// hold; nothing changes when they already do.
 function fitRow() {
   const box = $("prob"), row = box && box.parentElement, pad = document.querySelector(".pad");
   if (!row || !pad || !pad.offsetWidth) return;
   box.style.fontSize = "";
   const left = pad.getBoundingClientRect().left - 1;
-  const out = () => [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
+  // Out: a button past the pad's left edge, or the problem's own text wider than its box (it then
+  // spills right, under the answer box: "48 + 35 =" read "48 + 3" on a phone with the ⚡, an armed
+  // 🛡️ and the ✏️ all in the row, 2026-11-29).
+  const out = () => box.scrollWidth > box.clientWidth + 1 || [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
   if (!out()) return;
   const base = parseFloat(getComputedStyle(box).fontSize);
   for (let i = 1; out() && i <= 9; i++) box.style.fontSize = (base * (1 - i * 0.05)).toFixed(1) + "px";
 }
-function fitProb() { fitRow(); fitLine(); }
+// A badge by the problem (⚡ lightning, 🏈 fourth down, 🛡️ armor, a countdown, the Super Charge, an
+// armed item) stacks the row's buttons in one column (.badged, styles.css), so the problem keeps
+// its width: with the ⚡ and an armed 🛡️ beside 🔊, 💡 and ✏️ in two columns, an iPad's narrow
+// right column left "48 + 35 =" 46 px.
+function rowBadges() {
+  const row = $("prob").parentElement;
+  row.classList.toggle("badged", ["charge", "down", "armor", "cd", "superCharge", "armed"].some((id) => $(id) && !$(id).hidden));
+}
+function fitProb() { rowBadges(); fitRow(); fitLine(); }
 addEventListener("resize", () => requestAnimationFrame(fitProb));
 function probUI() {
   const p = G.cur, box = $("prob");
@@ -1093,7 +1107,7 @@ function fitName(m) {
 function superCharge(fresh) {
   const c = G.cur && G.cur.charge, el = $("superCharge");
   el.hidden = !c;
-  el.parentElement.classList.toggle("badged", !!c);
+  rowBadges();
   if (!c) return;
   el.classList.toggle("braced", !!c.down);
   el.innerHTML = c.up ? `<b>⚡</b><i>×${c.up.toLocaleString("en-US")}</i>` : `<b>🛡️</b><i>÷${c.down.toLocaleString("en-US")}</i>`;
