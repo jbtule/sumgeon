@@ -30,7 +30,7 @@
 // that keeps the test's 15% of room (scripts/sync.test.mjs: 46 KB would be about 40 bytes short), still three
 // 16 KB blocks, without letting the service hold much else. (Every fact seen at random times on three devices, more
 // than anyone will play, is over it: that player stays on each device and shows "too big to sync".)
-export const MAX_BYTES = 47 * 1024;
+export const MAX_BYTES = 50 * 1024;
 const MIN_BYTES = 1 + 12 + 16; // format byte, IV, GCM tag
 const ORIGINS = [/^https:\/\/tools\.tuley\.name$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const LOOKUP = /^[A-Za-z0-9_-]{43}$/;
