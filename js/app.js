@@ -1117,9 +1117,13 @@ function newProblem() {
   // The Legend's exam: every question asked, the score decides (examDone).
   if (G.exam && G.exam.used.length >= examTotal()) return examDone();
   G.retry.forEach((r) => r.after--);
-  const due = G.retry.find((r) => r.after <= 0);
-  if (due) G.retry.splice(G.retry.indexOf(due), 1);
   const m = G.floors[G.floor];
+  // A missed fact comes back when it's due, from a monster that asks its kind: a chart missed on
+  // Graphzilla's floor waits for one that asks charts, not the Quizard Queen, who'd hide nothing
+  // in it. (Not one asked on any floor of this run waits until the run ends; its record keeps it.)
+  const askable = (r) => { const f = factOf(r.key); return !!f && asks(m)(f.op, r.key); };
+  const due = G.retry.find((r) => r.after <= 0 && askable(r));
+  if (due) G.retry.splice(G.retry.indexOf(due), 1);
   // Skipping ahead: while you answer fluently, each problem is a probe from a tier above.
   // And not the same kind of problem with the same answer as the last two, when there's a choice.
   // Drawing a shape (Polly-Gon) needs a touch screen, as spells do: on a mouse or keyboard it's

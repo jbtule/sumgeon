@@ -38,7 +38,14 @@ const of = (id) => facts.filter((f) => f.set === id);
 for (const f of [...of("tally"), ...of("pic1")]) {
   assert.equal(f.cats.length, 3, "1st grade: three things");
   assert.ok(f.cats.reduce((s, c) => s + c[1], 0) <= 20, "1st grade: within 20");
-  assert.ok(["n", "m", "f", "a"].includes(f.ask.k));
+  // Read and compared (1.DS.A): never "in all", which is counting every picture.
+  assert.ok(["n", "m", "f", "x"].includes(f.ask.k), "1st grade: how many, more, fewer, the longest row");
+}
+// Each 1st grade data set asks both "how many more" and "how many fewer", and its longest row.
+for (const set of ["tally", "pic1"]) {
+  const bySet = {};
+  for (const f of of(set)) (bySet[f.key.replace(/:[^:]*$/, "")] ||= []).push(f.ask.k);
+  for (const ks of Object.values(bySet)) assert.ok(ks.includes("m") && ks.includes("f") && ks.includes("x"), `${set}: more, fewer and the longest row`);
 }
 for (const f of [...of("pic2"), ...of("bar2")]) {
   assert.ok(f.cats.length === 4 && f.scale === 1 && f.cats.every((c) => c[1] <= 9), "2nd grade: four things, scale 1");
@@ -73,8 +80,8 @@ for (const f of facts.filter((f) => f.ask.k === "mo")) {
 }
 for (const f of of("med5")) { assert.equal(f.vals.length % 2, 1, "an odd count, so the median is one of them"); assert.equal(f.ans, [...f.vals].sort((a, b) => a - b)[(f.vals.length - 1) / 2]); }
 for (const f of of("line5")) assert.ok(f.vals.length === 6 && f.vals.every((v) => v % f.scale === 0), "5th grade line graphs");
-// Every question kind comes up.
-for (const k of ["n", "m", "f", "t", "a", "x", "at", "mo", "ra", "me", "to", "v", "c"]) assert.ok(facts.some((f) => f.ask.k === k), k);
+// Every question kind comes up ("in all", "a", no longer: 1st grade dropped it, 2nd never had it).
+for (const k of ["n", "m", "f", "t", "x", "at", "mo", "ra", "me", "to", "v", "c"]) assert.ok(facts.some((f) => f.ask.k === k), k);
 
 // The drawings: clean, inside the chart, every word a label, and nothing given away.
 for (const f of facts) {

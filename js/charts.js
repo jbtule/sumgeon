@@ -240,10 +240,17 @@ export function chartFacts() {
   if (factCache) return factCache;
   const rnd = seeded(2027), out = [], seen = new Set();
   const add = (spec) => { const f = chartFact(spec); if (!seen.has(f.key) && f.ans > 0) { seen.add(f.key); out.push(f); } };
-  const cats = (n, make, qs) => { for (let i = 0; i < n; i++) { const d = make(i); for (const q of catQuestions(d, qs(i), rnd)) add({ ...d, ask: q }); } };
-  // 1st grade: three things, totals within 20.
-  cats(6, () => catData("T", 1, 3, 2, 10, 1, 20, rnd), (i) => ["n", "n", i % 2 ? "f" : "m", "a"]);
-  cats(6, () => catData("P", 1, 3, 1, 8, 1, 20, rnd), (i) => ["n", "n", i % 2 ? "f" : "m", "a"]);
+  const cats = (n, make, qs, swap) => { for (let i = 0; i < n; i++) { const d = make(i); for (const q0 of catQuestions(d, qs(i), rnd)) for (const q of swap ? swap(q0, d, i) : [q0]) add({ ...d, ask: q }); } };
+  // 1st grade: three things, totals within 20, read and compared (1.DS.A, the school's guide:
+  // "analyze and compare data", "draw conclusions"): how many of one, how many more, how many
+  // fewer, and how many in the longest row. Never "in all" (cut 2026-11-29, as in 2nd grade: with
+  // every picture shown it's counting them all, not reading the chart). The data and the first
+  // questions draw from the main seed as they always did (an "in all" drew nothing, so its place is
+  // the longest row now), and the second comparison from its own, so no other grade's keys move.
+  const rnd1 = seeded(2029);
+  const first = (make) => cats(6, make, (i) => ["n", "n", i % 2 ? "f" : "m", "a"], (q, d, i) => (q.k !== "a" ? [q] : [{ k: "x" }, ...catQuestions(d, [i % 2 ? "m" : "f"], rnd1)]));
+  first(() => catData("T", 1, 3, 2, 10, 1, 20, rnd));
+  first(() => catData("P", 1, 3, 1, 8, 1, 20, rnd));
   // 2nd grade: four things, scale 1, put together and compare (2.MD.D.10): two together, how many
   // more, how many fewer, and how many in the tallest bar (the longest row). Never "in all" (a
   // count of every picture, not reading the graph), and "how many" only on bar graphs, read off
