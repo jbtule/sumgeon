@@ -63,6 +63,7 @@ export function factText(key) {
   else if (f.op === "◇" && f.shape) text = `${fill(f.q, a)} (${f.shape})`;
   else if (f.op === "⁙") text = { d: `A die's ${a}`, f: `${a} on a five-frame`, o: `A domino, ${f.groups.join(" and ")}: ${a}`, s: `Dots in groups, ${f.groups.join(" + ")}: ${a}` }[f.kind] || fill(f.q, a);
   else if (f.op === "↔" && f.kind === "where") text = `${a}/${f.d} on a number line`;
+  else if (f.op === "↔" && f.kind === "shade") text = `${f.k}/${f.d} of a ${f.whole} shaded`;
   // Length: the answer said whole ("The pencil is longer than the crayon", "About six inches").
   else if (f.op === "ℓ") text = f.sym ? said.replace(/\.$/, "") : f.q.replace("□", a);
   else if ((f.q.match(/□/g) || []).length === 1 && f.op !== "✎" && f.op !== "◐") text = fill(f.q, a);

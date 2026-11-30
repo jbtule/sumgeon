@@ -128,6 +128,9 @@ export const BANDS = {
       // Fractions (3.NF.A): on a number line first (where's the dot, how many equal parts;
       // Halfling), then equal fractions, with the line from 0 to 2 (past 1, and 4/4 = 1) as
       // whole numbers as fractions.
+      // The guide's first fractions topic, "Understand What a Fraction Is" (3.NF.A.2): some
+      // parts of a shape shaded, the fraction typed top and bottom (numberline.js shadeFact).
+      { name: "Fractions of a shape", has: onLine("shade") },
       { name: "Fractions on a number line", has: onLine("where", "parts") },
       { name: "Equal fractions", has: any(is("/"), onLine("past1")) },
       // Comparing fractions (3.NF.A.3d, a priority standard): Chompers visiting the Tower, and

@@ -27,7 +27,7 @@ export const TRAITS = {
   "Triceraplus": { icon: "🦕", name: "Three horns", text: "Add three: find a ten" },
   "Margot-Rythm": { icon: "🔁", name: "Carry the One", text: "Regroup in one place: double hit" },
   "Squaresquatch": { icon: "🟩", name: "Arrays", text: "Add up the equal rows" },
-  "Halfling": { icon: "½", name: "Halves", text: "Fractions on a line, equal, compared" },
+  "Halfling": { icon: "½", name: "Halves", text: "Fractions: shaded, on a line, compared" },
   // Batch 1 of the strands (time and patterns): each asks only its own strand.
   "Tick-Tockus": { icon: "🕒", name: "Tick Tock", text: "Asks the time" },
   "Slimelipsis": { icon: "🫧", name: "What's Next", text: "Counts in patterns" },

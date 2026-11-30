@@ -449,9 +449,11 @@ function solidSvg(solid, hint) {
 // worked, that part says 1/n.
 function partsSvg(p, hint, worked) {
   let s = "";
-  const unit = p.kind === "unit";
-  const shade = (i) => (unit ? (i === 0 ? GOLD : null) : hint && labelOf(i, p.n, worked) != null && labelOf(i, p.n, worked) !== "?" ? (i % 2 ? "#ff8a7f" : GOLD) : null);
-  const label = (i) => (unit && worked && i === 0 ? `1/${p.n}` : labelOf(i, p.n, worked));
+  const unit = p.kind === "unit", some = p.kind === "shade";
+  // Some parts shaded (Halfling's fractions of a shape, p.k of them): shaded all along, and
+  // numbered only worked (numbered partway, the count would show how many are shaded).
+  const shade = (i) => (some ? (i < p.k ? GOLD : null) : unit ? (i === 0 ? GOLD : null) : hint && labelOf(i, p.n, worked) != null && labelOf(i, p.n, worked) !== "?" ? (i % 2 ? "#ff8a7f" : GOLD) : null);
+  const label = (i) => (some ? (worked ? i + 1 : null) : unit && worked && i === 0 ? `1/${p.n}` : labelOf(i, p.n, worked));
   const tag = (x, y, i) => { const l = label(i); if (!hint || l == null) return ""; return String(l).includes("/") ? fracBadge(x, y, l) : badge(x, y, l, i === p.n - 1); };
   if (p.whole === "circle") {
     const c = 100, r = 85;
@@ -483,6 +485,8 @@ function partsSvg(p, hint, worked) {
   parts.forEach((q, i) => { const cx = q.reduce((t, v) => t + v[0], 0) / q.length, cy = q.reduce((t, v) => t + v[1], 0) / q.length; s += tag(cx, cy, i); });
   return svgBox(W, H, s, `a rectangle in ${p.n} equal parts`);
 }
+// A circle or a rectangle in n equal parts with k of them shaded (Halfling, numberline.js).
+export const shadeSvg = (whole, n, cut, k, opt = {}) => partsSvg({ kind: "shade", whole, n, cut, k }, !!opt.hint, !!opt.worked);
 // "1/4" in a gold rounded tag, for the shaded part of a unit fraction, worked.
 function fracBadge(x, y, label) {
   return `<rect x="${f1(x - 22)}" y="${f1(y - 14)}" width="44" height="28" rx="10" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/><text x="${f1(x)}" y="${f1(y)}" dy=".35em" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="16" fill="${DK}">${label}</text>`;

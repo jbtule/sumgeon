@@ -7,7 +7,7 @@ import { arrayFact } from "./arrays.js";
 import { clockSvg, clockFact, clockFactHint, elapsedSvg, inHour } from "./clock.js";
 import { patternSvg, patternFact, patternFactHint, oddEvenSvg, oddEvenFact } from "./patterns.js";
 import { tfSvg, tfHint, tfFactOf } from "./truefalse.js";
-import { lineSvg, lineHint, lineFactOf } from "./numberline.js";
+import { lineSvg, lineHint, lineFactOf, shadeSvgOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
@@ -770,6 +770,8 @@ function tfHintFor(f, worked) {
 // The number line (Halfling): jumps of 1/4 from 0 to the dot, counted partway before answering;
 // how many equal parts, counted to halfway.
 function lineHintFor(f, worked) {
+  if (f.kind === "shade") return { model: fitted(shadeSvgOf(f, { hint: true, worked }), 120, `a ${f.whole} in ${f.d} equal parts, some shaded`), say: lineHint(f, worked).say,
+    grownups: "What fraction is shaded: count all the equal parts, the whole, for the bottom number (the denominator), and the shaded parts for the top (the numerator). 3 of 4 equal parts is 3/4: three parts the size of 1/4." };
   return { model: fitted(lineSvg(f, { hint: true, worked }), 120, f.kind === "parts" ? "a number line in equal parts" : "a number line with a dot"), say: lineHint(f, worked).say,
     grownups: f.kind === "parts"
       ? "Equal parts: 0 to 1 on a number line is one whole, cut into equal parts. The number of parts is the bottom number of the fraction."
@@ -1117,6 +1119,7 @@ export const STRATEGIES = [
   { title: "Dollars and cents", grade: "2nd", f: dollarFactOf("$10,1+1,1,0,2") },
   { title: "Fractions on a number line", grade: "3rd", f: lineFactOf("↔3/4") },
   { title: "Equal parts", grade: "3rd", f: lineFactOf("↔p4") },
+  { title: "Fractions of a shape", grade: "3rd", f: lineFactOf("↔s3/4:c") },
   { title: "Drawing shapes", grade: "K–3rd", f: shapeFactOf("◇draw:tri") },
   { title: "Counting sides", grade: "K–2nd", f: shapeFactOf("◇sides:hex", () => 0) },
   { title: "Faces of a cube", grade: "2nd", f: shapeFactOf("◇faces:cube") },

@@ -60,6 +60,7 @@ export var PHRASE = {
   // number's numerator after its whole (fourth.js).
   nowRemainder: "Now the remainder!",
   nowNumerator: "Now the numerator!",
+  nowDenominator: "Now the denominator, the bottom number!",
   // True or false (the Equal Twins): the two big keys, the first couple of times.
   tfHow: "Is it true? Tap True or False!",
   // Measuring length (Rulerpillar): its two big keys, the first couple of times.

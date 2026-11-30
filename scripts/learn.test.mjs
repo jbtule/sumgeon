@@ -33,7 +33,7 @@ assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
-assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter"]);
+assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter"]);
 // K: + and − to 20, with zero, make 10 and number bonds as □ problems.
 assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");
@@ -66,9 +66,11 @@ assert.ok(at("second", 2).every((f) => f.kind === "blocks" || f.kind === "expand
 assert.ok(pool("third").every((p) => "×÷/≈▭↔○".includes(p.op)), "the Tower is × and ÷, no + or −");
 // Its only comparisons are fractions (Chompers visiting, and Halfling).
 assert.ok(pool("third").filter((p) => p.op === "○").every((p) => p.key.includes("/")) && pool("third").filter((p) => p.op === "○").length === 24);
-// The number line (batch 2) before equal fractions, its 0 to 2 line with them.
-assert.ok(at("third", 8).every((f) => f.op === "↔" && f.wholes === 1) && at("third", 8).length === 23, "where's the dot, and equal parts");
-assert.ok(at("third", 9).some((f) => f.op === "/") && at("third", 9).filter((f) => f.op === "↔").length === 12 && at("third", 9).filter((f) => f.op === "↔").every((f) => f.wholes === 2), "past 1 with equal fractions");
+// Fractions of a shape first (the guide's "Understand What a Fraction Is"), then the number line
+// (batch 2) before equal fractions, its 0 to 2 line with them.
+assert.ok(at("third", 8).every((f) => f.op === "↔" && f.kind === "shade" && f.slots[0] === f.ans && f.slots[1] === f.d) && at("third", 8).length === 18, "fractions of a shape: some parts shaded, typed top and bottom");
+assert.ok(at("third", 9).every((f) => f.op === "↔" && f.wholes === 1 && f.kind !== "shade") && at("third", 9).length === 23, "where's the dot, and equal parts");
+assert.ok(at("third", 10).some((f) => f.op === "/") && at("third", 10).filter((f) => f.op === "↔").length === 12 && at("third", 10).filter((f) => f.op === "↔").every((f) => f.wholes === 2), "past 1 with equal fractions");
 assert.ok([0, 1, 2].every((L) => at("third", L).every((f) => f.op === "×")) && [3, 4, 5].every((L) => at("third", L).every((f) => f.op === "÷")), "all of × before ÷");
 assert.ok(at("third", 0).some((f) => f.x === 0 || f.y === 0) && at("third", 0).some((f) => f.x === 1 || f.y === 1), "× 0 and × 1 come first");
 assert.ok(!pool("third").some((p) => { const f = factOf(p.key); return (f.op === "×" && Math.max(f.x, f.y) > 10 && Math.max(f.x, f.y) < 20) || (f.op === "÷" && (f.y > 10 || f.ans > 10)); }), "no × or ÷ 11 and 12: 3rd grade's tables are within 100 (2026-11-29)");

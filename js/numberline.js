@@ -8,6 +8,7 @@
 // - past 1: the line runs 0 to 2, with fractions past 1 (5/4) and whole numbers as fractions
 //   (4/4 at the 1).
 import { fractionWords } from "./third.js";
+import { shadeSvg } from "./shapes.js";
 import { spoken } from "./problems.js";
 
 const DK = "#0c171c", GOLD = "#ffc93c", INK = "#f3efe4", MUTED = "#a9bec1", CORAL = "#ff5a4e";
@@ -32,9 +33,9 @@ export function lineProblem(id, rnd = Math.random) {
   const d = pick(DENOMS, rnd), n = 1 + Math.floor(rnd() * (d - 1));
   return { kind: "where", d, n, wholes: 1, ans: n };
 }
-export const spokenLine = (p) => (p.kind === "parts" ? "How many equal parts from zero to one?" : `Where is the dot? What ${fractionWords(2, p.d, spoken).replace(/^two /, "")}?`);
+export const spokenLine = (p) => (p.kind === "shade" ? spokenShade() : p.kind === "parts" ? "How many equal parts from zero to one?" : `Where is the dot? What ${fractionWords(2, p.d, spoken).replace(/^two /, "")}?`);
 export const sayFraction = (n, d) => fractionWords(n, d, spoken);
-export const spokenLineAnswer = (p) => (p.kind === "parts" ? `${cap(spoken(p.d))} equal parts.` : `It's ${sayFraction(p.n, p.d)}.`);
+export const spokenLineAnswer = (p) => (p.kind === "shade" ? spokenShadeAnswer(p) : p.kind === "parts" ? `${cap(spoken(p.d))} equal parts.` : `It's ${sayFraction(p.n, p.d)}.`);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 // The line: W wide in the drawing, from 0 to wholes, a tick at every 1/d, 0, 1 (and 2) labeled.
@@ -89,6 +90,7 @@ export function lineSvg(p, opt = {}) {
   return `<svg viewBox="0 0 ${x0 * 2 + w} ${y + 46}" class="nl" role="img" aria-label="a number line from 0 to ${p.wholes} in ${p.kind === "parts" ? "equal parts" : `${p.d * p.wholes} parts, a dot on one`}">${s}</svg>`;
 }
 export function lineHint(p, worked) {
+  if (p.kind === "shade") return shadeHint(p, worked);
   if (p.kind === "parts") {
     const count = (n) => Array.from({ length: n }, (_, i) => i + 1).join(", ");
     if (worked) return { say: `${count(p.d)}. ${p.d} equal parts: ${fractionWords(2, p.d, spoken).replace(/^two /, "")}.` };
@@ -114,10 +116,39 @@ export function lineFact(set, kind, d, n, wholes) {
   return { op: "↔", set, kind, d, n, wholes, ans: n, key: "↔" + n + "/" + d + (wholes > 1 ? ",2" : ""), q: "□/" + d };
 }
 export function lineFactOf(key) {
+  if (key[1] === "s") { const m = /^↔s(\d+)\/(\d+):([cr])$/.exec(key); return shadeFact(Number(m[1]), Number(m[2]), m[3]); }
   if (key[1] === "p") return lineFact("parts", "parts", Number(key.slice(2)), 1, 1);
   const [fr, w] = key.slice(1).split(","), [n, d] = fr.split("/").map(Number);
   return w ? lineFact("past1", "where", d, n, 2) : lineFact("where", "where", d, n, 1);
 }
+
+/* ---------- fractions of a shape (3.NF.A.2: a/b is a parts of size 1/b) ----------
+   The 3rd grade guide's first fractions topic, "Understand What a Fraction Is": "I can partition
+   a shape into equal parts and correctly identify the numerator and denominator". A circle or a
+   rectangle in d equal parts, k of them shaded: "What fraction is shaded?", typed in two slots,
+   the numerator then the denominator, stacked. Keys "↔s3/4:c" (a circle) and "↔s3/4:r" (a
+   rectangle, cut down for 2–4 parts, in 2 rows for 6 and 8). It hits for the numerator. */
+export function shadeFact(k, d, shape) {
+  const whole = shape === "c" ? "circle" : "rectangle", cut = whole === "circle" ? "slices" : d > 4 ? "grid" : "down";
+  return { op: "↔", set: "shade", kind: "shade", d, n: k, k, wholes: 1, whole, cut, ans: k, slots: [k, d], slotNames: ["Top", "Bottom"], slotMax: [1, 1], slotSay: "nowDenominator",
+    key: `↔s${k}/${d}:${shape}`, q: "□/□" };
+}
+export const shadeSvgOf = (p, opt = {}) => shadeSvg(p.whole, p.d, p.cut, p.k, opt);
+export const spokenShade = () => "What fraction is shaded?";
+export const spokenShadeAnswer = (p) => `${cap(sayFraction(p.k, p.d))} is shaded.`;
+// The hint: what each number counts, in words (the guide's "the numerator as the pieces being
+// considered, the denominator as the pieces that make the whole"); worked, both counted.
+export function shadeHint(p, worked) {
+  if (worked) return { say: `${p.d} equal parts in all: the bottom is ${p.d}. ${p.k} shaded: the top is ${p.k}. It's ${p.k}/${p.d}.` };
+  return { say: "Count all the equal parts: that's the bottom number. Count the shaded parts: that's the top. What fraction?" };
+}
+// Every one: 1 to d − 1 shaded of 2, 3, 4, 6 and 8 equal parts (18), circles and rectangles in turn.
+function shadeFacts() {
+  const out = [];
+  for (const d of DENOMS) for (let k = 1; k < d; k++) out.push(shadeFact(k, d, (k + d) % 2 ? "c" : "r"));
+  return out;
+}
+
 let factCache = null;
 export function lineFacts() {
   if (factCache) return factCache;
@@ -125,5 +156,6 @@ export function lineFacts() {
   for (const d of DENOMS) for (let n = 1; n < d; n++) out.push(lineFact("where", "where", d, n, 1));
   for (const d of DENOMS) out.push(lineFact("parts", "parts", d, 1, 1));
   for (const d of [2, 3, 4]) for (let n = d; n <= 2 * d; n++) out.push(lineFact("past1", "where", d, n, 2));
+  out.push(...shadeFacts());
   return (factCache = out);
 }
