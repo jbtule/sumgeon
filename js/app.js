@@ -2416,7 +2416,9 @@ function shopCard(view) {
   const troll = MON.find((m) => m.n === "Trollar");
   const head = (msg) => `<div class="cardhead"><h2>Trollar's shop</h2></div>
   <div class="shop-top"><div class="shop-troll">${svg(troll)}</div><p class="bubble" id="shopSays">${msg}</p></div>`;
-  const back = () => { G.shopping = null; menu(); };
+  // Leaving the shop after buying something syncs a linked player soon: a purchase is made on the
+  // start screen, so it used to wait for the end of the next run to reach the other devices.
+  const back = () => { const bought = !!(G.shopping && G.shopping.bought); G.shopping = null; menu(); if (bought) syncSoon(); };
   if (!view || view === "stock") {
     const sale = forSale(shop, wardrobe.owned, wardrobe.plush);
     const tiles = sale.map((t, i) => {
@@ -2524,7 +2526,7 @@ function shopCard(view) {
       if (!r.ok) return; // never pays for you
       wallet = r.wallet; S.purse = r.purse; saveWallet();
       if (t.kind === "item") { gain(inv, t.id, r.n); saveItems(); } else if (t.kind === "plush") { addPlush(wardrobe, t.id); saveWardrobe(); checkAchievements(); } else { addPiece(wardrobe, t.id); saveWardrobe(); checkAchievements(); }
-      S.paid = r;
+      S.paid = r; S.bought = true;
       sfx.chestOpen();
       if (r.exact) { say("p", SHOP.exact, true); surprise("surprise:exact"); } else say("p", changeLine(r.change), true);
       say("p", SHOP.thanks);
