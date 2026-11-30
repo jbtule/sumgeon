@@ -71,6 +71,9 @@ export var PHRASE = {
   // Drawing a shape (Polly-Gon), the first few times; and when a drawing can't be read twice,
   // a counting problem takes its place.
   drawHow: "Draw the shape with your finger, then tap Cast!",
+  cutHow: "Draw straight lines to cut it, then tap Cast!",
+  cutSame: "Try again! Make the parts the same size.",
+  cutStraight: "Try again! Draw straight lines.",
   countInstead: "Let's count instead!",
   // The dot flash (Pipsqueak): the first time, before "How many dots?" is said by itself.
   flashHow: "Look quick! How many dots?",

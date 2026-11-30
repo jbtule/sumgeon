@@ -157,8 +157,8 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
     ["Sides and corners", "Halves and fourths"],
     ["Sides, corners and faces", "Equal shares", "Rows and columns of squares"],
     ["Quadrilaterals", "Unit fractions"]]);
-  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 8], [17, 11, 12], [12, 11]]);
-  assert.equal(shapeFacts().length, 66, "each fact once, though strands share some");
+  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 12], [17, 11, 12], [12, 11]]);
+  assert.equal(shapeFacts().length, 70, "each fact once, though strands share some");
   assert.equal(new Set(shapeFacts().map((f) => f.key)).size, shapeFacts().length);
   for (const b of STRANDS) {
     assert.ok(BANDS[b].strand, `${b} is a strand`);
@@ -172,7 +172,7 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
     for (const f of pool(b)) {
       const g = factOf(f.key, () => 0.3);
       assert.equal(g.key, f.key, `${f.key} round-trips`);
-      assert.ok(g.op === "◇" && /^◇(draw|sides|corners|faces|parts|squares|unit):/.test(f.key), f.key);
+      assert.ok(g.op === "◇" && /^◇(draw|cut|sides|corners|faces|parts|squares|unit):/.test(f.key), f.key);
       assert.ok(Number.isInteger(g.ans) && g.ans >= 0, `${f.key}: a whole number`);
       if (!g.draw) assert.ok(g.shape === "circle" ? g.ans === 0 : g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`); // a circle: 0 straight sides, 0 corners
       // Asked and answered in words, recorded (lines.test checks the plan has them).
@@ -242,3 +242,33 @@ console.log("✓ shapes in the game: keys, strands, levels, hints, Polly-Gon");
   assert.ok(SHAPE_STRANDS.shapesK[0].keys.includes("◇sides:circle") && SHAPE_STRANDS.shapesK[0].keys.includes("◇corners:circle"));
 }
 console.log("✓ a circle's straight sides and corners");
+
+// Cutting into equal parts (1st grade, 1.GM.A.4: "partition circles and rectangles into two or four
+// equal shares"): any straight cut that makes as many parts as asked, all about the same size.
+import { judgeCut, cutGuide, standardCut, cutSegment, isCutKey } from "../js/shapes.js";
+{
+  const line = (x1, y1, x2, y2) => Array.from({ length: 21 }, (_, i) => [x1 + (x2 - x1) * i / 20, y1 + (y2 - y1) * i / 20]);
+  for (const [w, h] of [[274, 167], [366, 124], [610, 234]]) {
+    const c = cutGuide("circle", w, h), r = cutGuide("rectangle", w, h);
+    const down = line(w / 2, 2, w / 2, h - 2), across = line(4, h / 2, w - 4, h / 2);
+    assert.equal(judgeCut([down], c, 2).outcome, "right", "a circle in halves");
+    assert.equal(judgeCut([down, across], c, 4).outcome, "right", "a circle in fourths");
+    assert.equal(judgeCut([down, across], c, 2).outcome, "wrong", "fourths for halves: wrong");
+    assert.equal(judgeCut([down], c, 4).outcome, "wrong", "halves for fourths: wrong");
+    assert.equal(judgeCut([line(w / 2 - c.r * 0.6, 2, w / 2 - c.r * 0.6, h - 2)], c, 2).why, "same", "off to the side: not the same size, try again");
+    assert.equal(judgeCut([line(r.x, r.y, r.x + r.w, r.y + r.h)], r, 2).outcome, "right", "a rectangle corner to corner");
+    assert.equal(judgeCut([0.25, 0.5, 0.75].map((f) => line(r.x + r.w * f, 2, r.x + r.w * f, h - 2)), r, 4).outcome, "right", "four strips are fourths");
+    const bent = Array.from({ length: 21 }, (_, i) => [w / 2 + c.r * 0.5 * Math.sin(i / 3), 2 + (h - 4) * i / 20]);
+    assert.equal(judgeCut([bent], c, 2).why, "straight", "a bent line: try again");
+    assert.equal(judgeCut([[[w / 2, h / 2]]], c, 2).outcome, "retry", "a dot cuts nothing");
+    for (const g of [c, r]) for (const n of [2, 4]) assert.equal(standardCut(g, n).filter(Boolean).length, n === 4 ? 2 : 1);
+  }
+  for (const k of ["◇cut:circle2", "◇cut:circle4", "◇cut:rect2", "◇cut:rect4"]) {
+    const f = shapeFactOf(k);
+    assert.ok(isCutKey(k) && isDrawKey(k) && f.draw && f.kind === "cut" && (f.n === 2 || f.n === 4), k);
+    assert.match(spokenShape(f), /^Cut the (circle|rectangle) into (halves|fourths)!$/);
+    assert.match(spokenShapeAnswer(f), /^(Two|Four) equal parts: (halves|fourths)\.$/);
+  }
+  assert.ok(SHAPE_STRANDS.shapesH[1].keys.filter(isCutKey).length === 4, "the Hall's halves and fourths are cut too");
+}
+console.log("✓ cutting into halves and fourths");
