@@ -874,7 +874,13 @@ export function choose(bandKey, recs, opts) {
   const due = open.filter((f) => { const r = recs[f.key]; return r && r.b >= 3 && now - r.t >= DUE_MS[r.b]; });
   // Deeper in a Wing (opts.depth), more of the newest problems: 15% at depth 1, up to 35%.
   const freshShare = 0.15 + Math.min(0.2, 0.05 * ((opts.depth || 1) - 1));
-  const groups = [[learning, 0.6], [due, 0.25], [fresh, freshShare]].filter(([g]) => g.length);
+  // Review time (opts.reviewTime: the stratum's open steps mostly learned, reviewTimeOf): due
+  // reviews get half the problems instead of about a quarter, learned facts (box 3) before
+  // mastered ones' re-checks, so a fluent player's hundreds of learned facts get mastered and the
+  // Legend comes within a night's play. Each is still mastered only by being answered right.
+  const boost = !!opts.reviewTime && due.length > 0;
+  const dueShare = boost ? Math.max(0.25, (learning.length ? 0.6 : 0) + (fresh.length ? freshShare : 0)) : 0.25;
+  const groups = [[learning, 0.6], [due, dueShare], [fresh, freshShare]].filter(([g]) => g.length);
   if (!groups.length) return open[Math.floor(rnd() * open.length)].key; // all learned and not due: anything open
   let roll = rnd() * groups.reduce((s, [, w]) => s + w, 0), pick = groups[0][0];
   for (const [g, w] of groups) { if (roll < w) { pick = g; break; } roll -= w; }
@@ -886,8 +892,28 @@ export function choose(bandKey, recs, opts) {
     w.sort((a, b) => b.w - a.w || recs[a.f.key].t - recs[b.f.key].t);
     return w[Math.floor(rnd() * Math.min(3, w.length))].f.key;
   }
-  due.sort((a, b) => recs[a.key].t - recs[b.key].t);
-  return due[0].key;
+  const learnedOnly = boost ? due.filter((f) => recs[f.key].b === 3) : [];
+  const from = learnedOnly.length ? learnedOnly : due;
+  from.sort((a, b) => recs[a.key].t - recs[b.key].t);
+  return from[0].key;
+}
+// Review time for a stratum (choose's opts.reviewTime, wings.js newMonsters): its open steps (not
+// the review steps, an earlier grade's) have at least REVIEW_AT of their facts learned (box 3+),
+// so there's little left to learn and mastering is what's left. A fluent player in the Balance
+// Hall at depth 31 had the Legend at 47% of its facts mastered against the 80% it needs, about 400
+// learned (box 3, most placed by skipping ahead), with reviews a quarter of the problems and the
+// last of them only asked by monsters that rarely came (2026-11-29). Judged on the whole stratum,
+// not one floor: on a floor of one kind (a strand all seen) a learner's misses would then fall
+// on reviews instead of new facts, and balance-sim's Forge learner took 32 runs instead of 23.
+export const REVIEW_AT = 0.85;
+export function reviewTimeOf(path, open, recs) {
+  const fs = [...new Set(open || [])].filter((i) => path[i] && !path[i].review).flatMap((i) => stepFacts(path[i]));
+  return fs.length > 0 && fs.filter((f) => learned(recs[f.key])).length / fs.length >= REVIEW_AT;
+}
+// The share of a step's facts mastered (topBox, now or ever).
+export function stepTop(step, recs) {
+  const fs = stepFacts(step);
+  return fs.length ? fs.filter((f) => topBox(recs[f.key])).length / fs.length : 1;
 }
 
 // A fact for a spell (app.js): learned, with a one-digit answer, from the open levels and not
