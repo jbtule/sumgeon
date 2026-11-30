@@ -274,11 +274,18 @@ export function keyOf(f) {
 // decides, so it's easy to tune:
 // - 4th grade's paper-work sets (fourth.js): adding and subtracting to a million, × one digit,
 //   two-digit × two-digit, dividing by one digit, remainders, and multi-step problems;
+// - any + or − with a three-digit number (100 or more), regrouping or not: 2nd grade's guide asks
+//   for three-digit adding and subtracting "with and without regrouping using at least one
+//   strategy" and to "justify answers by ... drawn, or written means" (2.NBT.B.8, a priority
+//   standard; 2026-11-29: 157 + 831 had no ✏️);
 // - any + or − of two numbers of 10 or more that regroups in some place (traits.js regroups, the
 //   same test as Margot-Rythm's Carry the One), in any band: the Hall's two-digit adding with
-//   regrouping, the Mines' two- and three-digit work, the Tower's within 1000;
+//   regrouping;
+// - but never 10 or 100 more or less (345 + 100, 405 − 10): the guide has those done mentally
+//   (2.NBT.B.10), even when they regroup (395 + 10);
 // - sums of several numbers of 10 or more (Triceraplus in the Mines), stacked or not.
-// Never a one-digit fact, nor a + or − that doesn't regroup. p: a problem, or a fact's key.
+// Never a one-digit fact, nor a two-digit + or − that doesn't regroup (fluency within 100,
+// 2.NBT.B.6). p: a problem, or a fact's key.
 export const SCRATCH_SETS = ["addsub4", "x1", "x2", "div1", "rem", "expr"];
 let scratchCache = null;
 export function scratchable(p) {
@@ -287,7 +294,13 @@ export function scratchable(p) {
   if (!scratchCache) scratchCache = new Set(BANDS.fourth.facts().filter((f) => SCRATCH_SETS.includes(f.set)).map(keyOf));
   if (p.key && scratchCache.has(p.key)) return true;
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
-  return (p.op === "+" || p.op === "-") && Math.min(p.x, p.y) >= 10 && regroups(p);
+  if (p.op !== "+" && p.op !== "-") return false;
+  // 10 or 100 more or less, mental: adding 10 or 100 (either addend), or taking 10 or 100 away (not
+  // 100 − 77, which regroups across the zeros).
+  const ten = (n) => n === 10 || n === 100;
+  if (p.op === "+" ? ten(p.x) || ten(p.y) : ten(p.y)) return false;
+  if (Math.max(p.x, p.y) >= 100) return true; // within 1000: worked, regrouping or not
+  return Math.min(p.x, p.y) >= 10 && regroups(p);
 }
 // The scratch pad's frame (DESIGN.md §5.3, the 4th grade guide's area model): for × one digit and
 // two-digit × two-digit, the rectangle cut by place, its sides labeled (884 × 6: 800 | 80 | 4 by
