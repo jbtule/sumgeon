@@ -207,6 +207,18 @@ for (const [id, path] of Object.entries(PATHS)) {
   assert.ok(u.open.includes(cmp), "and stays open");
   assert.equal(u.joined, o.joined + 1);
   assert.ok(newMonsters(hall, u).includes("Chompers") && newMonsters(hall, u).includes("Polly-Gon"), "a stuck step's monsters still come up more");
+  // An open step barely seen (under UNDER_SEEN), ongoing too: its monsters come up more; seen
+  // enough, they don't (unless new).
+  {
+    const { UNDER_SEEN } = await import("../js/wings.js");
+    const { stepFacts } = await import("../js/learn.js");
+    const ci = hall.findIndex((st) => st.name === "Reading charts"), o = { open: [ci], window: [], stuck: [] };
+    assert.ok(hall[ci].ongoing && UNDER_SEEN === 0.25);
+    assert.ok(newMonsters(hall, o, {}).includes("Graphzilla"), "charts barely seen: Graphzilla favored");
+    assert.ok(!newMonsters(hall, o).includes("Graphzilla"), "without records, only the window as before");
+    const seen = Object.fromEntries(stepFacts(hall[ci]).slice(0, Math.ceil(stepFacts(hall[ci]).length / 4)).map((f) => [f.key, { b: 1, n: 1, c: 1, ms: 1, t: 1 }]));
+    assert.ok(!newMonsters(hall, o, seen).includes("Graphzilla"), "a quarter seen: no longer favored");
+  }
   // Once it's JOIN_AT learned it's simply done, stuck or not.
   const r2 = Object.assign({}, r);
   for (const f of stepFacts(hall[cmp])) r2[f.key] = learnedRec;

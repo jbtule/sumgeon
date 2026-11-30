@@ -929,7 +929,7 @@ function newRun(depth, rift) {
   const legend = rift || legendNow();
   if (legend && !rift && !LEGEND_TEST && !(progress[wing().id] || {}).legendAt) { openLegend(progress, wing().id, G.depth); store.player(PID).set("wings", progress); }
   const path = PATHS[wing().id], s = stepsNow();
-  G.floors = rift ? [bossAt(wing(), G.depth, true)] : runFloors(wing(), team, null, G.depth, stepMonsters(path, s.open, !(progress[wing().id] || {}).best), legend, newMonsters(path, s));
+  G.floors = rift ? [bossAt(wing(), G.depth, true)] : runFloors(wing(), team, null, G.depth, stepMonsters(path, s.open, !(progress[wing().id] || {}).best), legend, newMonsters(path, s, recs));
   // The steps new when the run began: at its end, one whose monsters didn't come up has waited a
   // run (learn.js waitRun). Set by start(), not a menu's preview of the floors.
   G.waitFrom = null;
