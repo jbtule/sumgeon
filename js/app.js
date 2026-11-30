@@ -3067,7 +3067,7 @@ function wingsHTML() {
     // again from here, any time, with its best score.
     const rf = isOpen ? riftOf(w, progress) : null;
     const riftBtn = rf ? `<button type="button" class="rift-btn" data-rift="${w.id}"><b>🌀 Legendary Rift</b><small>${rf.best ? `Best: ${rf.best.r} of ${rf.best.n}` : `Depth ${rf.depth} · take the Legend's test again`}</small></button>` : "";
-    return `<label class="wing ${w.id}${here ? " here" : ""}${isOpen ? "" : " locked"}${isOpen && legendBeaten(w, progress) ? " golden" : ""}"><input type="radio" name="wing" value="${w.id}" ${here ? "checked" : ""} ${isOpen ? "" : "disabled"}>
+    return `<label class="wing ${w.id}${here ? " here" : ""}${isOpen ? "" : " locked"}"><input type="radio" name="wing" value="${w.id}" ${here ? "checked" : ""} ${isOpen ? "" : "disabled"}>
       <span><b>${w.name}${isOpen && endlessOn(w) ? ' <i class="endless-mark" title="Endless" aria-label="Endless">∞</i>' : ""}</b><small>${b.label}</small><em>${note}</em>${here ? `<em class="level" id="levelLine">${levelLine()}</em>` : ""}
       ${isOpen ? depthTrack(w, d) : ""}${toLegend}${riftBtn}</span></label>`;
   }).join("");
