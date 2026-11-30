@@ -1582,7 +1582,8 @@ function openHint() {
   // A shape to draw: words only too (its dots to join gave the drawing away).
   const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
-  if (inline) { probUI(); ansUI(); clockArt(h.layer); }
+  // Redrawing the problem resets a drawing pad: what's drawn so far is kept.
+  if (inline) { const kept = strokes; probUI(); ansUI(); clockArt(h.layer); if (G.cur.draw || G.cur.spell) { strokes = kept; paintSigil(); } }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them
   // An equation in their words doesn't break across lines ("35 + 2 = ?").
   box.innerHTML = (inline ? "" : `<div class="model">${h.model}</div>`) + `<p class="hsay">${esc(bigText(inline ? h.say.replace(/ ([=+−→]) /g, "\u00a0$1\u00a0") : h.say.replace(/ \? (\S+)$/, "\u00a0?\u00a0$1")))}</p>`; // nor a comparison ("2/3 ? 2/6")
