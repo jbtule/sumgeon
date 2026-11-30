@@ -139,3 +139,21 @@ assert.ok(PLUSHIES.every((p) => p.picked) && CANDIDATES.filter((p) => !p.picked)
   for (const gone of ["ticktock", "evenstevens"]) assert.ok(!isPlush(gone) && !lines.some((l) => l.text.includes(plushById[gone].name + " plushie")), `${gone} isn't one of the ten`);
 }
 console.log("plushie: ok");
+
+// The start scene with a whole team and Trollar's stall: nobody stands behind the stall (Sixlock
+// Holmes did, on an iPad), and on an iPad nobody is cut off at the screen's edge. With the stall
+// up, one teammate stands right of the door and the rest stand left, two rows when there are more
+// than four.
+{
+  const num = (s, k) => Number((s.match(new RegExp(k + ":(-?[\\d.]+)px")) || [])[1]);
+  for (const [W, H, hz] of [[768, 1024, 360], [820, 1180, 380], [1024, 768, 300], [390, 844, 330], [320, 568, 230]]) {
+    const heroes = [{ role: "cap", svg: "" }, ...Array.from({ length: 9 }, () => ({ role: "team", svg: "" }))];
+    const html = surfaceHTML({ W, H, hz, heroes, stall: "S" });
+    const spans = [...html.matchAll(/<span class="d-(hero|stall)[^"]*" style="([^"]*)"/g)].map((m) => ({ kind: m[1], l: num(m[2], "left"), w: num(m[2], "width") }));
+    const st = spans.find((s) => s.kind === "stall"), hs = spans.filter((s) => s.kind === "hero");
+    assert.equal(hs.length, 10);
+    for (const h of hs) assert.ok(h.l + h.w * 0.6 <= st.l || h.l >= st.l + st.w, `${W}×${H}: a hero at ${h.l} behind the stall at ${st.l}`);
+    if (W >= 760) for (const h of hs) assert.ok(h.l >= -2 && h.l + h.w <= W + 2, `${W}×${H}: a hero off the edge at ${h.l}`);
+  }
+}
+console.log("✓ a whole team stands clear of Trollar's stall");

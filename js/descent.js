@@ -42,8 +42,20 @@ export function surfaceHTML({ W, H, hz, heroes = [], stall = "", plush = "" }) {
   const stars = STARS.map(([x, y, r, d]) => `<i class="d-star" style="left:${x}%;top:${y}%;width:${r * 2}px;height:${r * 2}px;--d:${d}s"></i>`).join("");
   const cap = heroes.find((h) => h.role === "cap"), rest = heroes.filter((h) => h !== cap);
   const capW = Math.round(door * 0.92), side = (W - doorW) / 2 - 6;
-  const perSide = Math.ceil(rest.length / 2) || 1, room = side - (cap ? capW * 0.9 : 0);
-  const tW = Math.round(Math.max(26, Math.min(door * 0.62, (room / perSide) * 1.35)));
+  // Who stands where: without the stall, the team alternates sides. With it, the stall stands past
+  // the first hero on the right, so only that one goes right and the rest stand left (a full team
+  // used to run on behind the stall, hiding Sixlock Holmes and the others).
+  const L = [], R = [];
+  rest.forEach((h, i) => (stall ? (i === 1 && W >= 600 ? R : L) : i % 2 === 0 ? R : L).push(h)); // a phone has no room between the door and the stall
+  const perSide = Math.max(L.length, R.length) || 1, room = side - (cap ? capW * 0.9 : 0);
+  // Small enough that the left side fits the screen: its heroes overlap by 0.72 of a width, past
+  // the captain.
+  // More than four on the left stand in two rows, the back one a little higher and set between
+  // the front ones, so a whole team still fits a phone.
+  // (Without the stall, the sides share them as before.)
+  const rows = stall && L.length > 4 ? 2 : 1, perRow = Math.ceil(L.length / rows);
+  const leftRoom = W / 2 - doorW / 2 - (cap ? capW * 0.78 : 4) - 4, fitL = stall && L.length ? leftRoom / (1 + 0.72 * (perRow - 1) + (rows - 1) * 0.36) : Infinity;
+  const tW = Math.round(Math.max(stall ? 24 : 26, Math.min(door * 0.62, (room / Math.max(perRow, R.length, 1)) * 1.35, fitL)));
   let toys = "";
   // A toy, so no bob: it sits still, leaning a little, and only squishes when squeezed. About half
   // the hero's width, at their feet on the door's side (cx is the hero's middle from the door's).
@@ -60,9 +72,10 @@ export function surfaceHTML({ W, H, hz, heroes = [], stall = "", plush = "" }) {
   let figs = "";
   if (cap) figs += fig(cap, -(doorW / 2 + capW * 0.42), hz + Math.round(bulge * 0.15), capW, 5, 0);
   rest.forEach((h, i) => {
-    // With the stall on the right, the team fills the left first, so Trollar shows.
-    const right = i % 2 === (stall ? 1 : 0), k = Math.floor(i / 2), out = doorW / 2 + tW * 0.5 + k * tW * 0.72 + (right || !cap ? 4 : capW * 0.78);
-    figs += fig(h, right ? out : -out, hz - Math.round(bulge * 0.35) - k * 3, tW, 4 - k, i + 1);
+    const right = R.includes(h), j = (right ? R : L).indexOf(h);
+    const two = !right && rows === 2, back = two && j % 2 === 1, k = two ? Math.floor(j / 2) : j;
+    const out = doorW / 2 + tW * 0.5 + k * tW * 0.72 + (back ? tW * 0.36 : 0) + (right || !cap ? 4 : capW * 0.78);
+    figs += fig(h, right ? out : -out, hz - Math.round(bulge * 0.35) - k * 3 - (back ? Math.round(tW * 0.5) : 0), tW, back ? 1 : Math.max(2, 4 - k), i + 1);
   });
   if (plush && !heroes.length) { const pw = Math.round(door * 0.4); toys += toy(plush, "", -(doorW / 2 + pw * 0.75), hz - Math.round(bulge * 0.3), pw); }
   let shop = "";
@@ -70,7 +83,7 @@ export function surfaceHTML({ W, H, hz, heroes = [], stall = "", plush = "" }) {
     // Past the first hero on the right where there's room (iPad, desktop), so they stand by
     // it rather than in front of it; on a phone, as far right as it fits.
     const sw = Math.round(door * 0.95), sh = Math.round(sw * 220 / 212);
-    const cx = Math.min(W / 2 + doorW / 2 + (rest.length > 1 ? tW * 0.95 : 0) + sw * 0.6, W - sw / 2 - 4);
+    const cx = Math.min(W / 2 + doorW / 2 + (R.length ? tW * 0.95 : 0) + sw * 0.6, W - sw / 2 - 4);
     shop = `<span class="d-stall" style="left:${Math.round(cx - sw / 2)}px;top:${Math.round(hz + bulge * 0.1 - sh * 0.97)}px;width:${sw}px;height:${sh}px">${stall}</span>`;
   }
   return `<div class="d-surface" style="height:${H}px;--t0:${-Math.round(performance.now())}ms">
