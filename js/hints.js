@@ -11,6 +11,7 @@ import { lineSvg, lineHint, lineFactOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
+import { solidSvg as solid3Svg, thingSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
 import { chartSvg, chartHint, chartFactOf } from "./charts.js";
@@ -795,6 +796,8 @@ const SHAPE_WHY = {
   draw: "Drawing shapes: kids name a shape by its sides and corners (a triangle has 3 of each), whatever its size or which way it's turned. A square is a rectangle too, so it counts for one.",
   sides: "Sides and corners: go round the shape with a finger, counting each side (or corner) once, starting at the top. The count names it: 3 is a triangle, 5 a pentagon, 6 a hexagon.",
   faces: "Faces of a solid: count the flat faces you can see, then the ones hiding at the back (a cube has 3 you can see and 3 behind).",
+  which: "3D shapes (1st grade): a cube, a cone, a cylinder and a sphere, known from any side. Kids match each to things they know: a block, an ice cream cone, a can, a ball. A finger turns the shapes to see them from every side.",
+  flat: "Flat faces: the flat parts of a 3D shape, where it could sit on a table. Turn it to find the ones at the back: a cube has 6, a cylinder 2 (its ends), a cone 1 (its bottom), a sphere none.",
   cut: "Cutting into equal shares (1st grade): one straight line through the middle makes halves; a second across it makes fourths. Any cut counts if the parts are the same size: a rectangle in four strips is fourths too.",
   parts: "Equal shares: a whole cut into same-size parts. 2 equal parts are halves, 3 thirds, 4 fourths (or quarters); more parts make each one smaller.",
   squares: "Rows and columns: a rectangle cut into same-size squares. Kids count a row, then count on by rows (4, 8, 12), the start of area and multiplication.",
@@ -802,6 +805,11 @@ const SHAPE_WHY = {
 };
 function shapeHintFor(f, worked) {
   if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };
+  // A 3D shape: which one is it? Before answering, the everyday thing it's like (never the shape
+  // itself, or which tile); worked, the shape. Its flat faces: lit gold (on the turning shape in a
+  // fight; here the flat drawing), counted partway.
+  if (f.kind === "which") return { model: fitted(worked ? solid3Svg(f.solid) : thingSvg(f.solid), 110, worked ? `a ${f.solid}` : "a thing it's like"), say: solidHint("which", f.solid, worked).say, grownups: SHAPE_WHY.which };
+  if (f.kind === "flat") return { model: fitted(solid3Svg(f.solid, { hint: true, worked }), 120, `a ${f.solid}, its flat faces in gold`), say: solidHint("flat", f.solid, worked).say, grownups: SHAPE_WHY.flat };
   if (f.kind === "draw") {
     return { model: fitted(drawHintSvg(f.shape, worked), 130, worked ? `${f.shape}` : "dots to join"), say: drawHint(f.shape, worked).say, grownups: SHAPE_WHY.draw };
   }

@@ -104,7 +104,7 @@ export const PATHS = {
     // Mines' first levels; the same keys).
     step("Add two-digit numbers", [["first", "Add two-digit numbers"], ["first", "Add two-digit numbers, regrouping"]], ["Haberhasher", "Plusquito"], 2, P),
     CHARTS("chartsH", ["Tally charts", "Picture charts"], 3),
-    step("Shapes", [["shapesH", "Sides and corners"], ["shapesH", "Halves and fourths"]], ["Polly-Gon"], 3, P),
+    step("Shapes", [["shapesH", "Sides and corners"], ["shapesH", "Halves and fourths"], ["shapesH", "3D shapes"]], ["Polly-Gon"], 3, P),
     step("Time to the hour and half hour", [["timeH", "Hours"], ["timeH", "Half hours"]], ["Tick-Tockus"], 3, P),
     // Coin values (1.GM.C.9, new in the Hall): Trollar visits with the Cellar's "each coin".
     step("Coin values", [["coinsH", "Each coin"]], ["Trollar"], 3, P),

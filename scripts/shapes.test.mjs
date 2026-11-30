@@ -154,11 +154,11 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
   const levels = (b) => BANDS[b].levels.map((l) => l.name), sizes = (b) => BANDS[b].levels.map((_, i) => pool(b).filter((f) => f.level === i).length);
   assert.deepEqual(STRANDS.map(levels), [
     ["Circles, squares, triangles, rectangles", "Hexagons, sides and corners"],
-    ["Sides and corners", "Halves and fourths"],
+    ["Sides and corners", "Halves and fourths", "3D shapes"],
     ["Sides, corners and faces", "Equal shares", "Rows and columns of squares"],
     ["Quadrilaterals", "Unit fractions"]]);
-  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 12], [17, 11, 12], [12, 11]]);
-  assert.equal(shapeFacts().length, 70, "each fact once, though strands share some");
+  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 12, 8], [17, 11, 12], [12, 11]]);
+  assert.equal(shapeFacts().length, 78, "each fact once, though strands share some");
   assert.equal(new Set(shapeFacts().map((f) => f.key)).size, shapeFacts().length);
   for (const b of STRANDS) {
     assert.ok(BANDS[b].strand, `${b} is a strand`);
@@ -172,18 +172,18 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
     for (const f of pool(b)) {
       const g = factOf(f.key, () => 0.3);
       assert.equal(g.key, f.key, `${f.key} round-trips`);
-      assert.ok(g.op === "◇" && /^◇(draw|cut|sides|corners|faces|parts|squares|unit):/.test(f.key), f.key);
+      assert.ok(g.op === "◇" && /^◇(draw|cut|sides|corners|faces|parts|squares|unit|which|flat):/.test(f.key), f.key);
       assert.ok(Number.isInteger(g.ans) && g.ans >= 0, `${f.key}: a whole number`);
-      if (!g.draw) assert.ok(g.shape === "circle" ? g.ans === 0 : g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`); // a circle: 0 straight sides, 0 corners
+      if (!g.draw) assert.ok(g.kind === "flat" ? g.ans === { cube: 6, cylinder: 2, cone: 1, sphere: 0 }[g.solid] : g.kind === "which" ? g.sym === g.solid && g.ans === 4 : g.shape === "circle" ? g.ans === 0 : g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`); // a circle: 0 straight sides, 0 corners
       // Asked and answered in words, recorded (lines.test checks the plan has them).
       assert.ok(spokenProblem(g) === spokenShape(g) && spokenFact(g) === spokenShapeAnswer(g) && !/\d|undefined/.test(spokenProblem(g) + spokenFact(g)), `${f.key}: ${spokenProblem(g)} / ${spokenFact(g)}`);
       assert.ok(/^Squawk! /.test(squawkLine(g)) && squawkLine(g).split(" ").length <= 6, squawkLine(g));
       // A hint never gives the count away before answering, and says it worked.
-      if (!g.draw) {
+      if (!g.draw && g.kind !== "which") {
         const before = hintFor(g, false), after = hintFor(g, true);
         assert.ok(!new RegExp(`\\b${g.ans}\\b`).test(before.say.replace(/1\/\?/, "")), `${f.key}: ${before.say}`);
         assert.ok(![...before.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans)), `${f.key}: the drawing doesn't count to ${g.ans}`);
-        assert.ok([...after.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans) || m[1] === `1/${g.ans}`) || g.kind === "faces" || g.shape === "circle", `${f.key}: worked, it counts to ${g.ans}`);
+        assert.ok([...after.model.matchAll(/>([^<]*)<\/text>/g)].some((m) => m[1] === String(g.ans) || m[1] === `1/${g.ans}`) || g.kind === "faces" || g.kind === "flat" || g.shape === "circle", `${f.key}: worked, it counts to ${g.ans}`);
       }
     }
   }

@@ -13,6 +13,7 @@
 import { cloud, cloudMatch } from "./sigil.js";
 import { spoken } from "./problems.js";
 import { fractionWords, unitName } from "./third.js";
+import { SOLID_IDS, SOLIDS, sayWhich, sayFlat, answerWhich, answerFlat } from "./solids.js";
 
 const DK = "#0c171c", GOLD = "#ffc93c", CORAL = "#ff5a4e", CREAM = "#f3efe4";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -540,6 +541,8 @@ export function countHint(p, worked) {
      (d), corner to corner (x), or in a grid of 2 rows (g).
    - "◇squares:3,4": 3 rows of 4 squares, how many in all?
    - "◇unit:circle4", "◇unit:rect6g": one of the equal parts shaded, "each part is 1/□" (3rd grade).
+   - "◇which:cone": "Tap the cone!", four 3D shapes turning in the pad's place (solids.js); its sym
+     is the shape's id. "◇flat:cylinder": how many flat faces (cube 6, cylinder 2, cone 1, sphere 0).
    A fact: { op: "◇", kind, key, q, ans, … }. A drawing's ans here is its sides (a circle's 0); in
    a fight it hits for the strand's typical answer instead (learn.js drawHit). */
 export const SHAPE_CODE = { circle: "circle", tri: "triangle", sq: "square", rect: "rectangle", rhom: "rhombus", pent: "pentagon", hex: "hexagon", quad: "quadrilateral" };
@@ -572,6 +575,10 @@ export function shapeFactOf(key, rnd = Math.random) {
     return Object.assign(base, { shape, n, pts: shape ? namedPts(shape, rnd) : irregular(n, rnd), ans: n, q: `${cap(kind)} = □` });
   }
   if (kind === "faces") return Object.assign(base, { solid: arg, ans: arg === "cube" ? 6 : 5, q: "Faces = □" });
+  // A 3D shape (1st grade): its name is a choice (a hit for 4, a shape's typical count), its flat
+  // faces typed.
+  if (kind === "which") return Object.assign(base, { solid: arg, sym: arg, ans: 4, q: `Tap the ${arg}` });
+  if (kind === "flat") return Object.assign(base, { solid: arg, ans: SOLIDS[arg].flat, q: "Flat faces = □" });
   if (kind === "squares") { const [rows, cols] = arg.split(",").map(Number); return Object.assign(base, { rows, cols, ans: rows * cols, q: "Squares = □" }); }
   const m = PARTS.exec(arg), n = Number(m[2]), whole = m[1] === "circle" ? "circle" : "rectangle";
   return Object.assign(base, { whole, n, cut: whole === "circle" ? "slices" : CUT[m[3]], ans: n, q: kind === "unit" ? "1/□" : "Equal parts = □" });
@@ -594,7 +601,10 @@ export const SHAPE_STRANDS = {
     { name: "Sides and corners", keys: [...K("draw", ["circle", "tri", "sq", "rect", "hex"]), ...K("sides", ["tri", "sq", "rect", "hex", 3, 4, 5, 6]), ...K("corners", [3, 4, 5, 6])] },
     // Halves and fourths: count them, and cut them (1.GM.A.4: "partition circles and rectangles
     // into two or four equal shares"; cutting is drawing, so touch screens only).
-    { name: "Halves and fourths", keys: [...K("parts", ["circle2", "circle4", "rect2a", "rect2d", "rect2x", "rect4a", "rect4d", "rect4g"]), ...K("cut", ["circle2", "circle4", "rect2", "rect4"])] }
+    { name: "Halves and fourths", keys: [...K("parts", ["circle2", "circle4", "rect2a", "rect2d", "rect2x", "rect4a", "rect4d", "rect4g"]), ...K("cut", ["circle2", "circle4", "rect2", "rect4"])] },
+    // The guide's 3D shapes (cube, cone, cylinder, sphere), "from different perspectives and
+    // orientations": which one is it (turning, and a finger turns it more), and its flat faces.
+    { name: "3D shapes", keys: [...K("which", SOLID_IDS), ...K("flat", SOLID_IDS)] }
   ],
   // 2nd (2.GM.A.1–3): shapes with a given number of sides or angles (triangles, quadrilaterals,
   // pentagons, hexagons) and a cube's faces; equal shares of circles and rectangles in 2, 3 or 4
@@ -626,11 +636,13 @@ export function shapeFacts() {
 // Kokoro says "hexagon" HEK-sag-un and "pentagon" PEN-tag-un (espeak: hˈɛksæɡən); spelled
 // "hexa-gon" and "penta-gon" it says HEK-suh-gon and PEN-tuh-gon, as a teacher does. Only in what's
 // spoken: the screen keeps the words.
-export const sayShapes = (t) => t.replace(/([Hh])exagon/g, "$1exa-gon").replace(/([Pp])entagon/g, "$1enta-gon");
+export const sayShapes = (t) => t.replace(/\b3D\b/g, "three-D").replace(/([Hh])exagon/g, "$1exa-gon").replace(/([Pp])entagon/g, "$1enta-gon");
 export function spokenShape(p) { return sayShapes(spokenShapeText(p)); }
 export function spokenShapeAnswer(p) { return sayShapes(spokenShapeAnswerText(p)); }
 export function squawkLine(p) { return sayShapes(squawkLineText(p)); }
 function spokenShapeText(p) {
+  if (p.kind === "which") return sayWhich(p.solid);
+  if (p.kind === "flat") return sayFlat(p.solid);
   if (p.kind === "cut") return `Cut the ${p.whole} into ${CUT_WORD[p.n]}!`;
   if (p.kind === "draw") return spokenDraw(p.shape);
   if (p.shape === "circle" && p.kind === "sides") return "How many straight sides does this circle have?";
@@ -652,6 +664,8 @@ function spokenShapeAnswerText(p) {
   if (p.shape === "circle") return p.kind === "sides" ? "A circle has no straight sides. It's round all the way." : "A circle has no corners. It's round all the way.";
   if (p.kind === "sides" || p.kind === "corners") return `${p.shape ? cap(article(p.shape)) + p.shape : "It"} has ${spoken(p.n)} ${p.kind}.`;
   if (p.kind === "faces") return p.solid === "cube" ? "A cube has six faces." : "A square pyramid has five faces.";
+  if (p.kind === "which") return answerWhich(p.solid);
+  if (p.kind === "flat") return answerFlat(p.solid);
   if (p.kind === "parts") return `${cap(spoken(p.n))} equal parts: ${unitName(p.n)}.`;
   if (p.kind === "squares") return `${cap(spoken(p.rows))} rows of ${spoken(p.cols)} make ${spoken(p.ans)} squares.`;
   return `Each part is ${fractionWords(1, p.n, spoken)}.`;
@@ -663,6 +677,7 @@ function squawkLineText(p) {
   if (p.kind === "draw") return `Squawk! Polly want ${article(p.shape)}${p.shape}!`;
   if (p.shape) return `Squawk! ${cap(p.shape)}!`;
   if (p.kind === "faces") return p.solid === "cube" ? "Squawk! Cube!" : "Squawk! Pyramid!";
+  if (p.kind === "which" || p.kind === "flat") return "Squawk! 3D shapes!";
   if (p.kind === "parts" || p.kind === "unit") return "Squawk! Equal parts!";
   if (p.kind === "squares") return "Squawk! Squares!";
   return "Squawk! Count with me!";
