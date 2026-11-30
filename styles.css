@@ -723,7 +723,9 @@ body[data-stratum="forge"] .game,.wing.forge,.d-layer.forge{--wall:var(--wall-fo
 
 /* The dive (diveUI): this stratum's depths down the side of the monster's box. It scrolls, with
    the line drawn per row so it runs the whole way, and fades at the ends. */
-.dive{list-style:none;margin:0;padding:6px 0;display:flex;flex-direction:column;position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;
+/* contain:size: the list adds nothing to its grid row's height (it stretches to the monster's box and
+   scrolls inside it); a deep stratum's long list used to grow the row past the screen on an iPad. */
+.dive{list-style:none;margin:0;padding:6px 0;display:flex;flex-direction:column;position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;contain:size;
   -webkit-mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000)}
 .dive::-webkit-scrollbar{display:none}
 .dive li{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:26px;padding-left:4px}
