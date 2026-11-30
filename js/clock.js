@@ -262,7 +262,8 @@ export function clockSvg(h, m, opt = {}) {
   // The hands: the long minute hand under the short hour hand, so the hour is never hidden.
   // opt.hands: "arrow" (straight, an arrow tip) or "tentacle" (tapered, a gentle bend, a round tip
   // on the exact minute).
-  if (opt.hands === "tentacle") {
+  if (opt.noHands) { /* drawing the hands: the face only */ }
+  else if (opt.hands === "tentacle") {
     s += tentacleHand(minute, CLOCK.minLen, 11, 6, CLOCK_COLORS.minute, hint.glow === "minute", 7);
     s += tentacleHand(hour, CLOCK.hourLen, 17, 10, CLOCK_COLORS.hour, hint.glow === "hour", -5);
   } else {
@@ -476,6 +477,9 @@ export const readTime = (hour, minutes) => ({ h: Number(hour), m: Number(minutes
 const pad2 = (m) => String(m).padStart(2, "0");
 export function clockFact(set, kind, h, m, extra = {}) {
   const base = { op: "⌚", set, kind, h, m };
+  // Drawing the hands for a digital time (touch screens): its ans is replaced by the strand's
+  // typical hit in a fight, as a drawn shape's is (learn.js drawHit).
+  if (kind === "draw") return Object.assign(base, { draw: true, ans: m || h, key: "⌚d" + digital(h, m), q: `Draw ${digital(h, m)}` });
   if (kind === "hour") return Object.assign(base, { ask: "hour", ans: h, key: "⌚h" + h + (m ? ":" + pad2(m) : ""), q: m ? "half past □" : "□ o'clock" });
   if (kind === "time") return Object.assign(base, { ask: "time", ans: m || h, slots: [h, m], key: "⌚t" + digital(h, m), q: "□:□□" });
   if (kind === "minutes") return Object.assign(base, { ask: "minutes", ans: m, key: "⌚m" + digital(h, m), q: `${h}:□` });
@@ -489,6 +493,7 @@ export function clockFactOf(key) {
   const t = key[1], rest = key.slice(2);
   const hm = (s) => { const [h, m] = s.split(":").map(Number); return [h, m || 0]; };
   if (t === "h") { const [h, m] = hm(rest); return clockFact(m ? "half" : "hours", "hour", h, m); }
+  if (t === "d") { const [h, m] = hm(rest); return clockFact(m ? "half" : "hours", "draw", h, m); }
   if (t === "t") { const [h, m] = hm(rest); return clockFact(m % 30 ? "fivetime" : "half", "time", h, m); }
   if (t === "m") { const [h, m] = hm(rest); return clockFact(m % 5 ? "minute" : "five", "minutes", h, m); }
   const [a, b] = rest.split(","), [h, m] = hm(a);
@@ -543,6 +548,10 @@ export function clockFacts() {
   const inside = (m, d) => d >= 10 && m + d <= 55, across = (m, d) => m >= 30 && m + d > 60;
   sample("longA", "long", inside, 101); sample("addA", "add", inside, 202);
   sample("longB", "long", across, 303); sample("addB", "add", across, 404);
+  // 1st grade's digital to analog: draw the hands for 6 hours and 8 half pasts (a third or less of
+  // each level, so a mouse or a keyboard, which never draws, can still learn it).
+  shuffled(H, 911).slice(0, 6).forEach((h) => out.push(clockFact("hours", "draw", h, 0)));
+  shuffled(H, 912).slice(0, 8).forEach((h) => out.push(clockFact("half", "draw", h, 30)));
   return (factCache = out);
 }
 // The problem line in parts (text, with null for each slot): "□ o'clock", "half past □",
@@ -555,6 +564,7 @@ export function clockFactLine(f) {
 // What the voice says: "What hour is it?", "What time is it? Half past what?", "What time is
 // it?", "What time is it? How many minutes past three?", and elapsed time's.
 export function spokenClockFact(f) {
+  if (f.kind === "draw") return `Draw the hands for ${timeWords(f.h, f.m)}!`;
   if (f.kind === "time") return "What time is it?";
   if (f.kind === "long" || f.kind === "add") return spokenElapsed(f);
   return spokenClock(f);
@@ -593,6 +603,7 @@ export function timeHint(f, worked) {
 }
 // The hint for any clock fact: { layer (for the clock, when it's drawn on one), say }.
 export function clockFactHint(f, worked) {
+  if (f.kind === "draw") return { layer: worked ? { glow: "minute" } : {}, say: handsHint(f, worked).say };
   if (f.kind === "long" || f.kind === "add") return elapsedHint(f, worked);
   if (f.kind === "time") return timeHint(f, worked);
   return clockHint(f, worked);
@@ -608,4 +619,51 @@ export function clockMonster(c, at) {
   const inner = clockSvg(t.h, t.m, { hint: t.layer, reach: { side: 50, below: 40 }, label: "Tick-Tockus" })
     .replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").split(TENTACLE).join(c);
   return `<g transform="translate(${cx} ${cy}) scale(${s}) translate(${-CLOCK.c} ${-CLOCK.c})">${inner}</g>`;
+}
+
+/* ---------- drawing the hands (1st grade, 1.GM.C.8: "tell and write time ... using analog and
+   digital clocks") ----------
+   A digital time ("3:30") and a clock face with no hands on the drawing pad (touch screens, like
+   drawing a shape): the kid draws the two hands from the middle. Keys "⌚d3:00", "⌚d3:30".
+   judgeHands reads each stroke as a hand: how far its far end reaches from the middle (the longer
+   is the minute hand), and which way it points. Right: the minute hand at the 12 (on the hour) or
+   the 6 (half past), the hour hand at the hour, or between it and the next at half past (pointing
+   straight at the 3 for 3:30 is the classic slip, and counts as wrong). Two hands clearly read
+   but wrong: wrong. One hand, or two the same length: try again. */
+// The face on a pad w × h (CSS px): its middle and radius, the numbers at num.
+export function clockGuide(w, h) { const r = Math.min(w, h) * 0.45; return { cx: w / 2, cy: h / 2, r, num: r * 0.78 }; }
+export const HAND_MINUTE = 25, HAND_HOUR = 13, HAND_SAME = 0.85;
+const angleDiff = (a, b) => { const d = Math.abs(((a - b) % 360) + 360) % 360; return Math.min(d, 360 - d); };
+// Each stroke as a hand: its far end from the middle ({ len, angle } in clock degrees, 0 at the 12).
+function handsOf(strokes, g) {
+  const out = [];
+  for (const st of strokes) {
+    let far = null, dist = -1;
+    for (const [x, y] of st) { const d = Math.hypot(x - g.cx, y - g.cy); if (d > dist) { dist = d; far = [x, y]; } }
+    if (!far || dist < g.r * 0.22) continue;
+    out.push({ len: dist, angle: ((Math.atan2(far[0] - g.cx, -(far[1] - g.cy)) * 180) / Math.PI + 360) % 360 });
+  }
+  return out.sort((a, b) => b.len - a.len).slice(0, 2);
+}
+// { outcome: "right" | "wrong" | "retry", why: "two" | "same", read: { h, m } (what the hands show,
+// when wrong) }.
+export function judgeHands(strokes, g, h, m) {
+  const hs = handsOf(strokes, g);
+  if (hs.length < 2) return { outcome: "retry", why: "two" };
+  const [min, hr] = hs;
+  if (hr.len > min.len * HAND_SAME) return { outcome: "retry", why: "same" };
+  const okMin = angleDiff(min.angle, m * 6) <= HAND_MINUTE, okHr = angleDiff(hr.angle, (h % 12) * 30 + m * 0.5) <= HAND_HOUR;
+  if (okMin && okHr) return { outcome: "right" };
+  const rm = Math.round(min.angle / 30) % 12 * 5, rh = Math.round(((hr.angle - rm * 0.5) + 360) % 360 / 30) % 12 || 12;
+  return { outcome: "wrong", read: { h: rh, m: rm } };
+}
+// The hands as drawn lines (for showing the right ones over the drawing): [[x, y], [x, y]] × 2.
+export function handSegments(g, h, m) {
+  const at = (deg, len) => [g.cx + Math.sin((deg * Math.PI) / 180) * len, g.cy - Math.cos((deg * Math.PI) / 180) * len];
+  return [[[g.cx, g.cy], at(m * 6, g.r * 0.8)], [[g.cx, g.cy], at((h % 12) * 30 + m * 0.5, g.r * 0.5)]];
+}
+// The hint: the rule, in the guide's words, never where the hands go; worked, the time read off.
+export function handsHint(p, worked) {
+  if (worked) return { say: p.m ? `It's ${digital(p.h, p.m)}, half past ${p.h}: the long hand points to the 6, the short hand just past the ${p.h}.` : `It's ${p.h} o'clock: the long hand points to the 12, the short hand to the ${p.h}.` };
+  return { say: p.m ? "Half past: the long hand points to the 6. The short hand is just past the hour." : "On the hour, the long hand points to the 12. The short hand points to the hour." };
 }

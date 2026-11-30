@@ -545,7 +545,7 @@ export function countHint(p, worked) {
 export const SHAPE_CODE = { circle: "circle", tri: "triangle", sq: "square", rect: "rectangle", rhom: "rhombus", pent: "pentagon", hex: "hexagon", quad: "quadrilateral" };
 const SIDES = { circle: 0, triangle: 3, square: 4, rectangle: 4, rhombus: 4, pentagon: 5, hexagon: 6, quadrilateral: 4 };
 // A drawing (on the pad, touch screens only): a shape to draw, or one to cut into equal parts.
-export const isDrawKey = (key) => String(key).startsWith("◇draw:") || String(key).startsWith("◇cut:");
+export const isDrawKey = (key) => String(key).startsWith("◇draw:") || String(key).startsWith("◇cut:") || String(key).startsWith("⌚d");
 const x2 = (pts) => pts.map(([x, y]) => [f1(x * 2), f1(y * 2)]);
 // A named shape's corners in a 200 box, turned one of the ways it's met: a triangle point up or
 // down, a square upright or on its corner, a rectangle wide or tall, a rhombus as a diamond or

@@ -726,6 +726,7 @@ function fitted(inner, maxH, label, view) {
 // sweep (in the hour) or the open number line (across it). In a fight the drawing goes on
 // Tick-Tockus's own clock (app.js); this one is for the Oops card and the grown-ups' page.
 const TIME_WHY = {
+  draw: "Drawing the hands (1st grade: \"using analog and digital clocks\"): from a digital time, the long hand goes to the 12 on the hour or the 6 at half past, and the short hand to the hour, or just past it at half past, since it's on its way to the next.",
   hours: "Telling time: the short hand shows the hour and the long hand the minutes. On the hour, the long hand points straight up at the 12: o'clock.",
   half: "Half past: the long hand is on the 6, halfway round, and the short hand is halfway between two numbers, just past the hour it's half past.",
   time: "Writing the time: the hour from the short hand, then the minutes from the long hand, counted by 5s from the 12 (3:35). Kids write it the way a digital clock shows it.",
@@ -740,7 +741,7 @@ function timeHintFor(f, worked) {
     return { model: fitted(elapsedSvg(f, { hint: true, worked }), 150, f.kind === "long" ? `from ${f.q.replace(" → ", " to ")}` : f.q), say: h.say, grownups: inHour(f) ? TIME_WHY.sweep : TIME_WHY.line };
   }
   const why = f.kind === "time" ? TIME_WHY.time : f.kind === "hour" ? (f.m ? TIME_WHY.half : TIME_WHY.hours) : f.m % 5 ? TIME_WHY.minute : TIME_WHY.five;
-  return { model: fitted(clockSvg(f.h, f.m, { monster: false, hint: h.layer, label: "the clock" }), 150, "the clock, with the hint on it", "-16 -16 272 272"), say: h.say, grownups: why, layer: h.layer };
+  return { model: fitted(clockSvg(f.h, f.m, { monster: false, hint: h.layer, label: "the clock", noHands: f.kind === "draw" && !worked }), 150, "the clock, with the hint on it", "-16 -16 272 272"), say: h.say, grownups: f.kind === "draw" ? TIME_WHY.draw : why, layer: h.layer };
 }
 // What comes next (Slimelipsis, js/patterns.js): the hops from slime to slime, each the step;
 // odd and even, each number's dots in pairs. In a fight they're drawn on the problem's own slimes.

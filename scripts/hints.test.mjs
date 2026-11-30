@@ -480,6 +480,9 @@ import { patternFacts } from "../js/patterns.js";
     const b = hintFor(f, false), w = hintFor(f, true);
     assert.ok(saysAnswer(f, w.say), `${f.key}: ${w.say}`);
     if (f.kind === "long" || f.kind === "add") continue;
+    // Drawing the hands: the rule in words, the face with no hands before answering (the hands
+    // would be the answer).
+    if (f.kind === "draw") { assert.ok(/long hand/.test(b.say) && !/\d/.test(b.say.replace(/the (12|6)\b/g, "")) && !/<g transform="rotate\(/.test(hintFor(f, false).model), `${f.key}: ${b.say}`); continue; }
     assert.ok(b.layer, `${f.key} draws on the clock`);
     // Half past is the long hand on the 6 (1st grade), not a count by 5s.
     if (f.kind === "time" && f.m === 30) assert.ok(!b.layer.fives && !/30/.test(b.say), `${f.key}: ${b.say}`);
