@@ -9,6 +9,7 @@ import { meshOf, SOLIDS, solidSvg } from "./solids.js";
 let gl = null, glCanvas = null, prog = null, buffers = {}, failed = false;
 const views = new Set();
 let raf = 0, last = 0;
+const NOD = 0.75;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const VS = `attribute vec3 p; attribute vec3 n; attribute float f; attribute vec3 o;
@@ -28,6 +29,8 @@ void main() {
   float l = dot(n, normalize(vec3(-0.45, 0.7, 0.55)));
   float band = l > 0.55 ? 1.0 : l > 0.1 ? 0.82 : 0.64;
   vec3 c = mix(col, vec3(1.0, 0.79, 0.24), glow * vf) * band;
+  // The sphere's seams, faint, like a ball's: without a mark it looks still however it turns.
+  if (shape > 2.5) { vec3 u = normalize(vp); float seam = min(abs(u.x), abs(u.z)); c *= mix(0.78, 1.0, smoothstep(0.03, 0.07, seam)); }
   float rim = pow(max(0.0, dot(n, normalize(vec3(-0.3, 0.6, 0.75)))), 24.0);
   gl_FragColor = vec4(c + rim * 0.35, 1.0); }`;
 
@@ -83,7 +86,9 @@ function tick(t) {
   const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
   for (const v of [...views]) {
     if (!v.canvas.isConnected) { views.delete(v); continue; }
-    if (!v.drag && !reduced()) v.yaw += dt * 0.6;
+    // Turning by itself: round about, and nodding forward and back, so a cylinder's ends and a
+    // cone's bottom come and go (round about alone, only the cube looked as if it moved).
+    if (!v.drag && !reduced()) { v.t += dt; v.yaw += dt * 0.6; v.pitch = v.pitch0 + NOD * Math.sin(v.t * 0.8 + v.phase); }
     render(v);
   }
   if (views.size) raf = requestAnimationFrame(tick);
@@ -95,7 +100,8 @@ export function solidView(el, id, opts = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "solid3d"; canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none"; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `a ${id}`);
   el.innerHTML = ""; el.appendChild(canvas);
-  const v = { id, canvas, yaw: opts.yaw != null ? opts.yaw : 0.6, pitch: opts.pitch != null ? opts.pitch : 0.42, hint: !!opts.hint, zoom: opts.zoom, drag: null };
+  const v = { id, canvas, yaw: opts.yaw != null ? opts.yaw : 0.6, pitch: opts.pitch != null ? opts.pitch : 0.42, hint: !!opts.hint, zoom: opts.zoom, drag: null, t: 0, phase: (opts.yaw || 0) * 1.7 };
+  v.pitch0 = v.pitch;
   const size = () => { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(r.width * d)); canvas.height = Math.max(1, Math.round(r.height * d)); };
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(el);
@@ -109,7 +115,8 @@ export function solidView(el, id, opts = {}) {
     v.yaw = d.yaw + dx * 0.012; v.pitch = Math.max(-1.3, Math.min(1.3, d.pitch + dy * 0.012));
     if (!raf) raf = requestAnimationFrame(tick);
   });
-  canvas.addEventListener("pointerup", () => { v.dragged = !!(v.drag && v.drag.moved); v.drag = null; });
+  // Let go, it nods on from where the finger left it.
+  canvas.addEventListener("pointerup", () => { v.dragged = !!(v.drag && v.drag.moved); v.drag = null; v.pitch0 = v.pitch - NOD * Math.sin(v.t * 0.8 + v.phase); });
   canvas.addEventListener("pointercancel", () => (v.drag = null));
   // A drag that moved isn't a tap on the tile under it.
   canvas.addEventListener("click", (e) => { if (v.dragged) { e.stopPropagation(); e.preventDefault(); } v.dragged = false; }, true);
