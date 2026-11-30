@@ -134,8 +134,9 @@ const LOOK_FOR = {
 // flat faces, where to look, counted partway.
 export function solidHint(kind, id, worked) {
   const S = SOLIDS[id];
-  if (kind === "which") return { say: worked ? `${S.look} This is a ${id}.` : `${LOOK_FOR[id]} Which one is it?` };
+  if (kind === "which") return { say: worked ? `${S.look} This is a ${id}.` : `${LOOK_FOR[id]} Drag them to see every side. Which one is it?` };
   const n = S.flat;
   if (worked) return { say: n ? `A ${id} has ${n} flat face${n === 1 ? "" : "s"}.` : `A ${id} has no flat faces: 0. It's round all over.` };
-  return { say: id === "sphere" ? "Turn it all the way round. Is any part flat? How many?" : "A flat face is flat like a table. Turn it to see the back too. How many?" };
+  // The shape turns by itself, but slowly: dragging it is how to see every side.
+  return { say: id === "sphere" ? "Drag it with your finger to see every side. Is any part flat? How many?" : "A flat face is flat like a table. Drag the shape with your finger to see every side. How many?" };
 }
