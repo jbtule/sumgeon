@@ -4,7 +4,7 @@
 // for the tests.
 import { MON, LOOKS, lookOf, bossForm } from "./monsters.js";
 import { HEROES } from "./heroes.js";
-import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox, masteredSet, stepSeen } from "./learn.js";
+import { BANDS, pool, learned, stepFacts, openSteps, chaptersOf, topBox, masteredSet, stepSeen, reviewTimeOf, stepTop } from "./learn.js";
 import { isDrawKey } from "./shapes.js";
 
 const mon = (n) => MON.find((m) => m.n === n);
@@ -240,9 +240,13 @@ export function stepMonsters(path, open, first) {
 // (2026-11-29: at depth 20 in the Hall, Graphzilla came in about 30% of runs, and "Reading charts",
 // an ongoing step, had 3 of 48 seen). Not a review step (an earlier grade's).
 export const UNDER_SEEN = 0.25;
+// In review time (learn.js reviewTimeOf), also the monsters of the priority steps not yet mastered
+// to LEGEND_AT (stepTop): the last facts to master in the Hall were the equal sign's, comparing's,
+// the clock's and measuring's, each asked by one monster that came up in about one run in two.
 export function newMonsters(path, o, recs) {
   const thin = recs ? (o.open || []).filter((i) => !path[i].review && stepSeen(path[i], recs) < UNDER_SEEN) : [];
-  return stepMonsters(path, [...new Set([...o.window, ...(o.stuck || []), ...thin])]);
+  const ripe = recs && reviewTimeOf(path, o.open, recs) ? (o.open || []).filter((i) => !path[i].review && path[i].priority && stepTop(path[i], recs) < LEGEND_AT) : [];
+  return stepMonsters(path, [...new Set([...o.window, ...(o.stuck || []), ...thin, ...ripe])]);
 }
 // On floors drawn at random (depth 2 and deeper), a monster of a new step comes up this many times
 // as often as the others. Drawn evenly, a step with one monster among many (Chompers' comparing in

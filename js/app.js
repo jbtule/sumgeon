@@ -4,7 +4,7 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
@@ -1059,6 +1059,10 @@ function loadMonster(i, quiet) {
   // HP and the floor's typical hit come from what the fight asks, as choose takes it (newProblem):
   // the open levels, the review levels, and an earlier grade's reviews once seen (learn.js fightFacts).
   const bk = strandOf(m), lv = levelsFor(bk), asking = { review: lv.review, reviews: bk === wing().band ? reviewFacts(PATHS[wing().id], bk) : null, now: Date.now(), depth: G.depth };
+  // Review time (learn.js reviewTimeOf): the HP counts the boosted due share and the borrowed
+  // problems (borrowFacts) of a monster asking the stratum's band.
+  asking.reviewTime = reviewTimeOf(PATHS[wing().id], stepsNow().open, recs);
+  if (asking.reviewTime && bk === wing().band && m.form !== "legend") asking.borrow = borrowFacts(PATHS[wing().id], recs, m, asking.now, stepsNow().open);
   G.max = G.hp = Math.round(monsterHP(m, bk, recs, lv.levels, asking) * depthScale(i, G.floors.length) * depthHP(G.depth) * BOSS_HP[stage]);
   // The floor's typical hit, what its HP is built on: each problem's Super Charge puts its hit on
   // this scale (charge.js, superCharge).
@@ -1194,9 +1198,16 @@ function newProblem() {
   // The captain's digit: held back in the first fight, then about a third of problems lean to it
   // until the captain's first moment has happened (captainLean).
   const lean = { digit: team.captain, digitShare: captainLean() ? CAPTAIN_BIAS : 0, avoidDigitShare: firstFight() ? CAPTAIN_HOLD : 0 };
-  const key = forced || (exam && exam.key) || spell || probe
+  // Review time (learn.js reviewTimeOf): due reviews get about half of choose's problems, and a
+  // monster asking the stratum's band borrows BORROW_SHARE of its problems from the priority steps
+  // it never asks (borrowFacts), asked and recorded in their own band (G.examBand, curBand).
+  const reviewTime = reviewTimeOf(PATHS[wing().id], stepsNow().open, recs);
+  const borrowed = reviewTime && !forced && !exam && !due && !spell && !probe && !endless && bk === wing().band && m.form !== "legend" && Math.random() < BORROW_SHARE
+    ? borrowKey(borrowFacts(PATHS[wing().id], recs, m, Date.now(), stepsNow().open), G.recent, avoidAns) : null;
+  if (borrowed) G.examBand = borrowed.band;
+  const key = forced || (exam && exam.key) || spell || probe || (borrowed && borrowed.key)
     || (endless && endlessKey(PATHS[wing().id], bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, asks: kinds, like: prefers(m), avoidAns }, lean)))
-    || choose(bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, op, asks: kinds, like: prefers(m), depth: G.depth, avoidAns, open: lv.levels, review: lv.review, steps: lv.steps, reviews }, lean));
+    || choose(bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, op, asks: kinds, like: prefers(m), depth: G.depth, avoidAns, open: lv.levels, review: lv.review, steps: lv.steps, reviews, reviewTime }, lean));
   // Fourth down (Quarterjack): every 4th problem on the floor, counted as a charge is; a right
   // answer on it is a touchdown (traits.js hitBy, from the problem's down).
   const down = fourthDown(m, G.onFloor);
