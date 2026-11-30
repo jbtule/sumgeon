@@ -11,7 +11,7 @@ import { lineSvg, lineHint, lineFactOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
-import { solidSvg as solid3Svg, thingSvg, solidHint } from "./solids.js";
+import { solidSvg as solid3Svg, allSolidsSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
 import { chartSvg, chartHint, chartFactOf } from "./charts.js";
@@ -805,10 +805,10 @@ const SHAPE_WHY = {
 };
 function shapeHintFor(f, worked) {
   if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };
-  // A 3D shape: which one is it? Before answering, the everyday thing it's like (never the shape
-  // itself, or which tile); worked, the shape. Its flat faces: lit gold (on the turning shape in a
+  // A 3D shape: which one is it? Before answering, what to look for (in a fight, only the words
+  // open, by the tiles); worked, the shape. Its flat faces: lit gold (on the turning shape in a
   // fight; here the flat drawing), counted partway.
-  if (f.kind === "which") return { model: fitted(worked ? solid3Svg(f.solid) : thingSvg(f.solid), 110, worked ? `a ${f.solid}` : "a thing it's like"), say: solidHint("which", f.solid, worked).say, grownups: SHAPE_WHY.which };
+  if (f.kind === "which") return { model: fitted(worked ? solid3Svg(f.solid) : allSolidsSvg(), 110, worked ? `a ${f.solid}` : "the four shapes"), say: solidHint("which", f.solid, worked).say, grownups: SHAPE_WHY.which };
   if (f.kind === "flat") return { model: fitted(solid3Svg(f.solid, { hint: true, worked }), 120, `a ${f.solid}, its flat faces in gold`), say: solidHint("flat", f.solid, worked).say, grownups: SHAPE_WHY.flat };
   if (f.kind === "draw") {
     return { model: fitted(drawHintSvg(f.shape, worked), 130, worked ? `${f.shape}` : "dots to join"), say: drawHint(f.shape, worked).say, grownups: SHAPE_WHY.draw };
