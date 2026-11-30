@@ -575,11 +575,17 @@ function fitRow() {
   const box = $("prob"), row = box && box.parentElement, pad = document.querySelector(".pad");
   if (!row || !pad || !pad.offsetWidth) return;
   box.style.fontSize = "";
-  const left = pad.getBoundingClientRect().left - 1;
-  // Out: a button past the pad's left edge, or the problem's own text wider than its box (it then
-  // spills right, under the answer box: "48 + 35 =" read "48 + 3" on a phone with the ⚡, an armed
-  // 🛡️ and the ✏️ all in the row, 2026-11-29).
-  const out = () => box.scrollWidth > box.clientWidth + 1 || [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
+  const pr = pad.getBoundingClientRect(), left = pr.left - 1, ans = $("ans");
+  // Out: a button past the pad's left edge, or the problem's text running right past the answer
+  // box beside it, or the pad's right edge ("48 + 35 =" read "48 + 3" under the answer box on a
+  // phone with the ⚡, an armed 🛡️ and the ✏️ in the row, 2026-11-29). By where its text ends, not
+  // its box: a stacked problem's answer cells sit a little past its box on purpose, and that alone
+  // shrank every stacked sum to the smallest size on an iPad.
+  const tooFar = () => {
+    const r = box.getBoundingClientRect(), end = r.left + box.scrollWidth, ar = ans && ans.offsetWidth ? ans.getBoundingClientRect() : null;
+    return end > Math.min(pr.right, ar && ar.left > r.left ? ar.left - 2 : Infinity) + 1;
+  };
+  const out = () => tooFar() || [...row.children].some((c) => c.offsetWidth && c.getBoundingClientRect().left < left);
   if (!out()) return;
   const base = parseFloat(getComputedStyle(box).fontSize);
   for (let i = 1; out() && i <= 9; i++) box.style.fontSize = (base * (1 - i * 0.05)).toFixed(1) + "px";
