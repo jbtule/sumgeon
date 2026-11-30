@@ -6,7 +6,7 @@ import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
-import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article } from "./shapes.js";
+import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
@@ -354,6 +354,7 @@ $("sayProb").onclick = () => {
   else say("q", spokenProblem(G.cur), true);
   // A spell or a shape to draw: what to do, every time it's asked for.
   if (G.cur.spell) say("p", PHRASE.spellHow);
+  else if ((G.cur.kind === "cut")) say("p", PHRASE.cutHow);
   else if (G.cur.draw) say("p", PHRASE.drawHow);
 };
 
@@ -761,6 +762,7 @@ $("prob").addEventListener("click", markTap);
 // A shape problem (Polly-Gon): what to draw (the voice says it too; the body flashes it), or the
 // shape to count over its line, with the hint drawn on it once it's open.
 function shapeHTML(p) {
+  if (p.kind === "cut") return `<span class="drawask">Cut it into <b>${CUT_WORD[p.n]}</b></span>`;
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
   const pic = countSvg(p, { hint: G.hinted });
   if (p.kind === "unit") return pic + `<span class="find">Each part = <span class="frac"><span>1</span><span>${BLANK}</span></span></span>`;
@@ -868,6 +870,7 @@ function shownFact(p, ans) {
   // Shapes: "Here's a triangle." (a drawing), "A hexagon has 6 sides", "Corners = 5",
   // "Each part = 1/4".
   if (p.op === "◇") {
+    if (p.kind === "cut") return `${p.n} equal parts: ${b(CUT_WORD[p.n])}`;
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
     if (p.shape) return `${esc(article(p.shape).trim().replace(/^a/, "A"))} ${esc(p.shape)} has ${b(p.ans)} ${p.shape === "circle" && p.kind === "sides" ? "straight sides" : p.kind}`;
@@ -1241,7 +1244,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", PHRASE.diceAll, false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
-  if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
+  if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
+  else if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
   if (G.cur.op === "P" && once("prime", 2)) say("p", PHRASE.primeHow, false, asked(G.cur));
@@ -1729,6 +1733,7 @@ function submit() {
     // Chompers snaps at the picked side, clacks, and turns to the right way, then the usual miss.
     const pose = chompFor(G.cur, G.input);
     // A drawing read clearly as another shape: "That looks like a square!"
+    if ((G.cur.kind === "cut") && G.drawRead) return miss(`That's ${G.drawRead} equal parts!`);
     if (G.cur.draw && G.drawRead) return miss(`That looks like ${article(G.drawRead)}${G.drawRead}!`);
     if (!pose) return miss("Oops!");
     G.busy = true;
@@ -5038,6 +5043,8 @@ function paintSigil(extra, dim = 1) {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
+  // A shape to cut (cutting into equal parts): its outline, filled faintly, under the strokes.
+  if (G.cur && G.cur.kind === "cut") paintCutShape(g, cutGuide(G.cur.whole, r.width, r.height));
   g.lineCap = g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#fff1b8"; g.shadowColor = "#ffc93c"; g.shadowBlur = 16;
   g.globalAlpha = dim;
   for (const s of strokes) {
@@ -5048,6 +5055,11 @@ function paintSigil(extra, dim = 1) {
   }
   g.globalAlpha = 1;
   if (extra) extra(g, r);
+}
+function paintCutShape(g, c) {
+  g.save(); g.beginPath();
+  if (c.kind === "circle") g.arc(c.cx, c.cy, c.r, 0, Math.PI * 2); else g.rect(c.x, c.y, c.w, c.h);
+  g.fillStyle = "rgba(92,200,255,.22)"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#5cc8ff"; g.stroke(); g.restore();
 }
 // After a reversal: the digit the right way round, glowing, with an arrow.
 function showRightWay(d) {
@@ -5180,12 +5192,13 @@ const drawable = (kinds) => (canSpell() ? kinds : (o, key) => kinds(o, key) && !
 function countFor(p, bk) {
   const code = Object.keys(SHAPE_CODE).find((c) => SHAPE_CODE[c] === p.shape), lv = levelsFor(bk).levels;
   const counts = pool(bk).filter((f) => f.op === "◇" && !isDrawKey(f.key)), open = counts.filter((f) => lv.includes(f.level));
-  const own = open.filter((f) => f.key === "◇sides:" + code || f.key === "◇corners:" + code);
+  const own = open.filter((f) => (p.kind === "cut" ? f.key.startsWith(`◇parts:${p.whole === "circle" ? "circle" : "rect"}${p.n}`) : f.key === "◇sides:" + code || f.key === "◇corners:" + code));
   const list = own.length ? own : open.length ? open : counts.length ? counts : pool("shapesK").filter((f) => !isDrawKey(f.key));
   return list[Math.floor(Math.random() * list.length)].key;
 }
 function castShape() {
   if (G.busy || !strokes.length) return;
+  if ((G.cur.kind === "cut")) return castCut();
   const p = G.cur, strict = !!(BANDS[curBand()] || {}).strict;
   const r = readShape(strokes, { strict }), j = judgeShape(r, p.shape, strict, sigilOffEdge());
   if (j.outcome === "retry") {
@@ -5209,6 +5222,31 @@ function castShape() {
   }, 0.35);
   G.drawn = j.outcome === "wrong" ? "wrong" : "right";
   G.drawRead = j.outcome === "wrong" ? r.shape : null;
+  G.input = "◇";
+  submit();
+}
+// Cutting a shape into equal parts (shapes.js judgeCut): right, the clean cut glows along their
+// lines; equal parts but the wrong number, a miss, the usual cut shown; anything else, try again
+// (a bent line, parts not the same size), and after two, counting its parts instead.
+function castCut() {
+  const p = G.cur, r = $("sigil").getBoundingClientRect(), guide = cutGuide(p.whole, r.width, r.height), j = judgeCut(strokes, guide, p.n);
+  if (j.outcome === "retry") {
+    G.drawFails++;
+    sfx.crack();
+    if (G.drawFails >= 2) return drawToCount();
+    if (j.why === "straight") { setMsg("Draw straight lines! Try again.", "bad"); say("p", PHRASE.cutStraight, true); }
+    else if (j.why === "same") { setMsg("Make the parts the same size! Try again.", "bad"); say("p", PHRASE.cutSame, true); }
+    else { setMsg("Cut all the way across! Try again.", "bad"); say("p", PHRASE.spellAgain, true); }
+    sigilReset();
+    return;
+  }
+  const segs = j.outcome === "right" ? j.lines.map((L) => cutSegment(guide, L)).filter(Boolean) : standardCut(guide, p.n);
+  paintSigil((g) => {
+    g.shadowColor = "#7fdc8a"; g.shadowBlur = 20; g.strokeStyle = "#e8ffe9"; g.lineWidth = 7; g.lineCap = "round";
+    for (const [[x1, y1], [x2, y2]] of segs) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  }, 0.35);
+  G.drawn = j.outcome === "wrong" ? "wrong" : "right";
+  G.drawRead = j.outcome === "wrong" ? j.parts : null;
   G.input = "◇";
   submit();
 }

@@ -544,7 +544,8 @@ export function countHint(p, worked) {
    a fight it hits for the strand's typical answer instead (learn.js drawHit). */
 export const SHAPE_CODE = { circle: "circle", tri: "triangle", sq: "square", rect: "rectangle", rhom: "rhombus", pent: "pentagon", hex: "hexagon", quad: "quadrilateral" };
 const SIDES = { circle: 0, triangle: 3, square: 4, rectangle: 4, rhombus: 4, pentagon: 5, hexagon: 6, quadrilateral: 4 };
-export const isDrawKey = (key) => String(key).startsWith("◇draw:");
+// A drawing (on the pad, touch screens only): a shape to draw, or one to cut into equal parts.
+export const isDrawKey = (key) => String(key).startsWith("◇draw:") || String(key).startsWith("◇cut:");
 const x2 = (pts) => pts.map(([x, y]) => [f1(x * 2), f1(y * 2)]);
 // A named shape's corners in a 200 box, turned one of the ways it's met: a triangle point up or
 // down, a square upright or on its corner, a rectangle wide or tall, a rhombus as a diamond or
@@ -563,6 +564,7 @@ const PARTS = /^(circle|rect)(\d)([adxg]?)$/, CUT = { a: "across", d: "down", x:
 // A fact from its key; rnd turns a named shape and draws an uneven one.
 export function shapeFactOf(key, rnd = Math.random) {
   const [kind, arg] = key.slice(1).split(":"), base = { op: "◇", kind, key };
+  if (kind === "cut") { const m = /^(circle|rect)(\d)$/.exec(arg), whole = m[1] === "circle" ? "circle" : "rectangle", n = Number(m[2]); return Object.assign(base, { draw: true, whole, n, ans: n, q: `Cut it into ${CUT_WORD[n]}` }); }
   if (kind === "draw") { const shape = SHAPE_CODE[arg]; return Object.assign(base, { draw: true, shape, ans: SIDES[shape], q: `Draw ${article(shape)}${shape}` }); }
   if (kind === "sides" || kind === "corners") {
     const shape = SHAPE_CODE[arg] || null, n = shape ? SIDES[shape] : Number(arg);
@@ -590,7 +592,9 @@ export const SHAPE_STRANDS = {
   // turn), then halves and fourths of circles and rectangles.
   shapesH: [
     { name: "Sides and corners", keys: [...K("draw", ["circle", "tri", "sq", "rect", "hex"]), ...K("sides", ["tri", "sq", "rect", "hex", 3, 4, 5, 6]), ...K("corners", [3, 4, 5, 6])] },
-    { name: "Halves and fourths", keys: K("parts", ["circle2", "circle4", "rect2a", "rect2d", "rect2x", "rect4a", "rect4d", "rect4g"]) }
+    // Halves and fourths: count them, and cut them (1.GM.A.4: "partition circles and rectangles
+    // into two or four equal shares"; cutting is drawing, so touch screens only).
+    { name: "Halves and fourths", keys: [...K("parts", ["circle2", "circle4", "rect2a", "rect2d", "rect2x", "rect4a", "rect4d", "rect4g"]), ...K("cut", ["circle2", "circle4", "rect2", "rect4"])] }
   ],
   // 2nd (2.GM.A.1–3): shapes with a given number of sides or angles (triangles, quadrilaterals,
   // pentagons, hexagons) and a cube's faces; equal shares of circles and rectangles in 2, 3 or 4
@@ -627,6 +631,7 @@ export function spokenShape(p) { return sayShapes(spokenShapeText(p)); }
 export function spokenShapeAnswer(p) { return sayShapes(spokenShapeAnswerText(p)); }
 export function squawkLine(p) { return sayShapes(squawkLineText(p)); }
 function spokenShapeText(p) {
+  if (p.kind === "cut") return `Cut the ${p.whole} into ${CUT_WORD[p.n]}!`;
   if (p.kind === "draw") return spokenDraw(p.shape);
   if (p.shape === "circle" && p.kind === "sides") return "How many straight sides does this circle have?";
   if (p.kind === "sides" || p.kind === "corners") return p.shape ? `How many ${p.kind} does this ${p.shape} have?` : `How many ${p.kind}?`;
@@ -642,6 +647,7 @@ const DRAWN = { circle: "A circle is round, with no corners.", triangle: "A tria
   rectangle: "A rectangle has four sides and four square corners.", rhombus: "A rhombus has four sides, all the same length.", pentagon: "A pentagon has five sides and five corners.",
   hexagon: "A hexagon has six sides and six corners.", quadrilateral: "A quadrilateral has four sides and four corners." };
 function spokenShapeAnswerText(p) {
+  if (p.kind === "cut") return `${p.n === 2 ? "Two" : "Four"} equal parts: ${CUT_WORD[p.n]}.`;
   if (p.kind === "draw") return DRAWN[p.shape];
   if (p.shape === "circle") return p.kind === "sides" ? "A circle has no straight sides. It's round all the way." : "A circle has no corners. It's round all the way.";
   if (p.kind === "sides" || p.kind === "corners") return `${p.shape ? cap(article(p.shape)) + p.shape : "It"} has ${spoken(p.n)} ${p.kind}.`;
@@ -653,6 +659,7 @@ function spokenShapeAnswerText(p) {
 // Polly-Gon's squawk before each problem: "Squawk! Polly want a
 // triangle!" for a drawing, the shape's name for a named one, else what's counted.
 function squawkLineText(p) {
+  if (p.kind === "cut") return `Squawk! ${cap(CUT_WORD[p.n])}!`;
   if (p.kind === "draw") return `Squawk! Polly want ${article(p.shape)}${p.shape}!`;
   if (p.shape) return `Squawk! ${cap(p.shape)}!`;
   if (p.kind === "faces") return p.solid === "cube" ? "Squawk! Cube!" : "Squawk! Pyramid!";
@@ -702,4 +709,108 @@ export function drawHint(shape, worked) {
 export function cleanFor(r, asked, box) {
   const ok = accepts(asked), mine = r && ok.has(r.shape);
   return cleanShape(mine ? r : null, mine ? r.shape : asked === "quadrilateral" ? "rectangle" : asked, box);
+}
+
+/* ---------- cutting a shape into equal parts (1st grade, 1.GM.A.4) ----------
+   The school's 1st grade guide: "Partition circles and rectangles into two or four equal shares,
+   and describe the shares and the wholes", "I can partition shapes into equal parts". So the kid
+   cuts it: "Cut the circle into fourths!" over the shape's outline on the drawing pad (touch
+   screens, like "Draw a triangle!"), drawing straight lines. Keys "◇cut:circle2", "◇cut:circle4",
+   "◇cut:rect2", "◇cut:rect4".
+   Judged by cutting the shape along the lines and weighing the parts (judgeCut): each stroke
+   straight enough is a line across the whole shape; the parts are flood-filled on a grid. Right:
+   as many parts as asked, all about the same size, whichever way it's cut (a rectangle in fourths
+   is a cross or four strips; in halves, across, down or corner to corner). Equal parts but the
+   wrong number (halves for fourths): wrong. Anything else (a bent line, parts not the same size,
+   nothing cut): try again, no cost. */
+export const CUT_WORD = { 2: "halves", 4: "fourths" };
+export const isCutKey = (key) => String(key).startsWith("◇cut:");
+// The shape's outline on a pad w × h (CSS px): a circle, or a rectangle 3 by 2 or so, centered.
+export function cutGuide(whole, w, h) {
+  if (whole === "circle") { const r = Math.min(w, h) * 0.42; return { kind: "circle", cx: w / 2, cy: h / 2, r }; }
+  const H = h * 0.78, W = Math.min(H * 1.6, w * 0.82);
+  return { kind: "rect", x: (w - W) / 2, y: (h - H) / 2, w: W, h: H };
+}
+const insideOf = (g) => (g.kind === "circle" ? (x, y) => (x - g.cx) ** 2 + (y - g.cy) ** 2 <= g.r * g.r : (x, y) => x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h);
+const boxOf = (g) => (g.kind === "circle" ? { x: g.cx - g.r, y: g.cy - g.r, w: 2 * g.r, h: 2 * g.r } : { x: g.x, y: g.y, w: g.w, h: g.h });
+// A stroke as a straight line: its middle and direction (the principal axis of its points), how
+// far it strays from straight, and how long it is.
+function lineOf(st) {
+  const n = st.length, mx = st.reduce((t, p) => t + p[0], 0) / n, my = st.reduce((t, p) => t + p[1], 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const [x, y] of st) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+  const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), dx = Math.cos(a), dy = Math.sin(a);
+  let dev = 0, lo = Infinity, hi = -Infinity;
+  for (const [x, y] of st) { dev = Math.max(dev, Math.abs((x - mx) * dy - (y - my) * dx)); const t = (x - mx) * dx + (y - my) * dy; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  return { mx, my, dx, dy, dev, len: hi - lo };
+}
+// The line clipped to the shape: its two ends (for drawing the clean cut).
+export function cutSegment(g, L) {
+  const inside = insideOf(g), b = boxOf(g), S = Math.hypot(b.w, b.h);
+  let lo = null, hi = null;
+  for (let t = -S; t <= S; t += S / 200) { const x = L.mx + t * L.dx, y = L.my + t * L.dy; if (inside(x, y)) { if (lo == null) lo = t; hi = t; } }
+  return lo == null ? null : [[L.mx + lo * L.dx, L.my + lo * L.dy], [L.mx + hi * L.dx, L.my + hi * L.dy]];
+}
+// The usual cut, for showing the right one: halves straight down the middle, fourths a cross.
+export function standardCut(g, n) {
+  const b = boxOf(g), cx = b.x + b.w / 2, cy = b.y + b.h / 2, out = [{ mx: cx, my: cy, dx: 0, dy: 1 }];
+  if (n === 4) out.push({ mx: cx, my: cy, dx: 1, dy: 0 });
+  return out.map((L) => cutSegment(g, L));
+}
+// { outcome: "right" | "wrong" | "retry", parts, why, lines }. why (a retry): "straight" (a line
+// bent), "same" (parts not the same size), "across" (nothing cut in two).
+export const CUT_EQUAL = 1.5, CUT_STRAIGHT = 0.12;
+export function judgeCut(strokes, g, n) {
+  const b = boxOf(g), S = Math.max(b.w, b.h), lines = [];
+  for (const st of strokes) {
+    if (st.length < 2) continue;
+    const L = lineOf(st);
+    if (L.len < S * 0.25) continue; // a dot or a tick: not a cut
+    if (L.dev > S * CUT_STRAIGHT) return { outcome: "retry", why: "straight", parts: 0, lines };
+    lines.push(L);
+  }
+  if (!lines.length) return { outcome: "retry", why: "across", parts: 0, lines };
+  const N = 90, cs = S / N, cols = Math.ceil(b.w / cs), rows = Math.ceil(b.h / cs), inside = insideOf(g);
+  const cell = new Int8Array(cols * rows); // 0 outside or on a cut, 1 a part's
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = b.x + (i + 0.5) * cs, y = b.y + (j + 0.5) * cs;
+    if (!inside(x, y)) continue;
+    if (lines.some((L) => Math.abs((x - L.mx) * L.dy - (y - L.my) * L.dx) < cs * 1.1)) continue;
+    cell[j * cols + i] = 1;
+  }
+  const seen = new Uint8Array(cols * rows), areas = [];
+  for (let s = 0; s < cell.length; s++) {
+    if (!cell[s] || seen[s]) continue;
+    let a = 0; const stack = [s]; seen[s] = 1;
+    while (stack.length) {
+      const k = stack.pop(), i = k % cols, j = (k - i) / cols; a++;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ii = i + di, jj = j + dj, kk = jj * cols + ii;
+        if (ii >= 0 && jj >= 0 && ii < cols && jj < rows && cell[kk] && !seen[kk]) { seen[kk] = 1; stack.push(kk); }
+      }
+    }
+    areas.push(a);
+  }
+  const total = areas.reduce((t, a) => t + a, 0), parts = areas.filter((a) => a >= total * 0.03);
+  const k = parts.length, equal = k > 1 && Math.max(...parts) / Math.min(...parts) <= CUT_EQUAL;
+  if (k < 2) return { outcome: "retry", why: "across", parts: k, lines };
+  if (equal && k === n) return { outcome: "right", parts: k, lines };
+  if (equal) return { outcome: "wrong", parts: k, lines };
+  return { outcome: "retry", why: "same", parts: k, lines };
+}
+// The hint (a 200 box): the shape with its middle marked before answering; worked, cut the usual
+// way with each part numbered.
+export function cutHintSvg(whole, n, worked) {
+  const g = whole === "circle" ? { kind: "circle", cx: 100, cy: 100, r: 80 } : { kind: "rect", x: 20, y: 45, w: 160, h: 110 };
+  let s = house(g.kind === "circle" ? `<circle cx="100" cy="100" r="80"/>` : `<rect x="20" y="45" width="160" height="110" rx="2"/>`, "#5cc8ff");
+  if (worked) {
+    for (const seg of standardCut(g, n)) s += `<path d="M${f1(seg[0][0])} ${f1(seg[0][1])} L${f1(seg[1][0])} ${f1(seg[1][1])}" stroke="${DK}" stroke-width="5" stroke-linecap="round"/>`;
+    const at = n === 2 ? [[-1, 0], [1, 0]] : [[-1, -1], [1, -1], [-1, 1], [1, 1]], ox = g.kind === "circle" ? 34 : 42, oy = g.kind === "circle" ? 34 : 28;
+    at.forEach(([a, b], i) => { s += badge(100 + a * ox, 100 + b * (n === 2 ? 0 : oy), i + 1, false); });
+  } else s += `<circle cx="100" cy="100" r="7" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/>`;
+  return svgBox(200, 200, s, worked ? `a ${whole} cut into ${CUT_WORD[n]}` : `a ${whole}, its middle marked`);
+}
+export function cutHint(whole, n, worked) {
+  if (worked) return { say: n === 2 ? "Two equal parts: halves. Each part is the same size." : "Four equal parts: fourths. Each part is the same size." };
+  return { say: n === 2 ? "Halves are 2 equal parts, the same size. One straight line through the middle!" : "Fourths are 4 equal parts, the same size. Cut through the middle, then across that!" };
 }

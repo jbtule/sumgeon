@@ -10,7 +10,7 @@ import { tfSvg, tfHint, tfFactOf } from "./truefalse.js";
 import { lineSvg, lineHint, lineFactOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
-import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf } from "./shapes.js";
+import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
 import { chartSvg, chartHint, chartFactOf } from "./charts.js";
@@ -794,11 +794,13 @@ const SHAPE_WHY = {
   draw: "Drawing shapes: kids name a shape by its sides and corners (a triangle has 3 of each), whatever its size or which way it's turned. A square is a rectangle too, so it counts for one.",
   sides: "Sides and corners: go round the shape with a finger, counting each side (or corner) once, starting at the top. The count names it: 3 is a triangle, 5 a pentagon, 6 a hexagon.",
   faces: "Faces of a solid: count the flat faces you can see, then the ones hiding at the back (a cube has 3 you can see and 3 behind).",
+  cut: "Cutting into equal shares (1st grade): one straight line through the middle makes halves; a second across it makes fourths. Any cut counts if the parts are the same size: a rectangle in four strips is fourths too.",
   parts: "Equal shares: a whole cut into same-size parts. 2 equal parts are halves, 3 thirds, 4 fourths (or quarters); more parts make each one smaller.",
   squares: "Rows and columns: a rectangle cut into same-size squares. Kids count a row, then count on by rows (4, 8, 12), the start of area and multiplication.",
   unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole."
 };
 function shapeHintFor(f, worked) {
+  if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };
   if (f.kind === "draw") {
     return { model: fitted(drawHintSvg(f.shape, worked), 130, worked ? `${f.shape}` : "dots to join"), say: drawHint(f.shape, worked).say, grownups: SHAPE_WHY.draw };
   }
