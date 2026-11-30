@@ -9,7 +9,7 @@ import { facts } from "./problems.js";
 import { coinFacts, coinFactOf, COIN_LEVELS } from "./coins.js";
 import { twoDigitFacts, twoLevel } from "./twodigit.js";
 import { balanceFacts, balanceFactOf, inSet, moreFacts, moreFactOf, MORE_LEVELS, compare1000Facts } from "./balance.js";
-import { hiddenFactOf, kinderHidden, firstHidden } from "./missing.js";
+import { hiddenFactOf, kinderHidden, firstHidden, canHide } from "./missing.js";
 import { timesTens, fractionFacts, fractionFactOf, roundFacts, roundFactOf, rectFacts, rectFactOf, fracCompareFacts } from "./third.js";
 import { threeFacts, threeFactOf, sumFacts, SUM_LEVELS } from "./three.js";
 import { arrayFacts, arrayFactOf, ARRAY_LEVELS } from "./arrays.js";
@@ -910,6 +910,36 @@ export function reviewTimeOf(path, open, recs) {
   const fs = [...new Set(open || [])].filter((i) => path[i] && !path[i].review).flatMap((i) => stepFacts(path[i]));
   return fs.length > 0 && fs.filter((f) => learned(recs[f.key])).length / fs.length >= REVIEW_AT;
 }
+// Borrowing in review time (app.js newProblem, BORROW_SHARE of a floor's problems): a monster
+// asking the stratum's own band may ask a due review (box 3 or 4) of a priority step whose kind
+// it never asks, so the steps only one monster asks (the equal sign, comparing, measuring) are
+// mastered on other floors too. Every kind can be shown on any floor (the Legend's exam asks them
+// all on the boss's); drawn shapes are left out (a drawing needs a touch screen), and a monster
+// that hides a number (Quizard) borrows only what can hide one (missing.js canHide). The
+// candidates: the steps least mastered first (stepTop), then learned facts (box 3) before
+// mastered ones' re-checks, the longest waiting first. Strand monsters (Trollar, Graphzilla,
+// Tick-Tockus…) ask their own strand: the caller doesn't borrow for them.
+export const BORROW_SHARE = 0.3;
+export function borrowFacts(path, recs, m, now, open) {
+  const kinds = asksOf(m), out = [];
+  const due = (r) => r && r.n && r.b >= 3 && now - r.t >= DUE_MS[Math.min(r.b, BOX_MAX)];
+  const steps = [...new Set(open || [])].filter((i) => path[i] && !path[i].review && path[i].priority).sort((a, b) => stepTop(path[a], recs) - stepTop(path[b], recs));
+  for (const i of steps) {
+    const fs = stepFacts(path[i]).filter((f) => !isDrawKey(f.key) && !kinds(f.op, f.key) && due(recs[f.key]));
+    const ok = m && m.blank ? fs.filter((f) => { const x = factOf(f.key); return x && "+-×÷".includes(x.op) && canHide(x); }) : fs;
+    ok.sort((a, b) => (recs[a.key].b === 3 ? 0 : 1) - (recs[b.key].b === 3 ? 0 : 1) || recs[a.key].t - recs[b.key].t);
+    for (const f of ok) if (!out.some((x) => x.key === f.key)) out.push(f);
+  }
+  return out;
+}
+// The next borrowed fact ({ key, band }), or null: the first candidate not asked lately and not
+// the same kind with the same answer as the last couple (avoidAns, as choose's variety rule).
+export function borrowKey(list, recent, avoidAns) {
+  const ok = (list || []).filter((f) => !(recent || []).includes(f.key));
+  const varied = ok.filter((f) => !(avoidAns || []).includes(f.op + " " + f.ans));
+  const f = (varied.length ? varied : ok)[0];
+  return f ? { key: f.key, band: f.band } : null;
+}
 // The share of a step's facts mastered (topBox, now or ever).
 export function stepTop(step, recs) {
   const fs = stepFacts(step);
@@ -997,9 +1027,14 @@ export function fightTypical(m, bandKey, recs, levels, opts = {}) {
   const rec = (f) => recs[f.key], seen = (f) => rec(f) && rec(f).n;
   const learning = all.filter((f) => seen(f) && rec(f).b <= 2), fresh = all.filter((f) => !seen(f));
   const due = all.filter((f) => seen(f) && rec(f).b >= 3 && opts.now - rec(f).t >= DUE_MS[Math.min(rec(f).b, BOX_MAX)]).sort((a, b) => rec(a).t - rec(b).t).slice(0, ASK_NEXT);
-  const groups = [[learning.length && typicalHit(m, learning, bandKey), 0.6], [due.length && typicalHit(m, due, bandKey), 0.25], [fresh.length && typicalHit(m, fresh, bandKey), 0.15 + Math.min(0.2, 0.05 * ((opts.depth || 1) - 1))]].filter(([x]) => x > 0);
-  if (!groups.length) return typicalHit(m, all, bandKey);
-  return groups.reduce((t, [x, w]) => t + x * w, 0) / groups.reduce((t, [, w]) => t + w, 0);
+  // In review time (opts.reviewTime), choose's due share grows to the learning and new groups'
+  // together, and BORROW_SHARE of the problems are borrowed (opts.borrow: borrowFacts), counted
+  // here at that share so HP stays matched to the hits.
+  const freshW = 0.15 + Math.min(0.2, 0.05 * ((opts.depth || 1) - 1)), dueW = opts.reviewTime && due.length ? Math.max(0.25, (learning.length ? 0.6 : 0) + (fresh.length ? freshW : 0)) : 0.25;
+  const groups = [[learning.length && typicalHit(m, learning, bandKey), 0.6], [due.length && typicalHit(m, due, bandKey), dueW], [fresh.length && typicalHit(m, fresh, bandKey), freshW]].filter(([x]) => x > 0);
+  const own = groups.length ? groups.reduce((t, [x, w]) => t + x * w, 0) / groups.reduce((t, [, w]) => t + w, 0) : typicalHit(m, all, bandKey);
+  const borrow = opts.reviewTime && opts.borrow && opts.borrow.length ? opts.borrow.slice(0, ASK_NEXT) : null;
+  return borrow ? own * (1 - BORROW_SHARE) + typicalHit(m, borrow, bandKey) * BORROW_SHARE : own;
 }
 // A problem's level's typical hit: the median of what its level's facts hit this monster for (a
 // strand's level: that kind's), in the band asking it (or, for a review from another band, the

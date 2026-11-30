@@ -16,7 +16,7 @@
 // path's steps start (the runs from a step joining to its first problem) and the share of the
 // priority steps learned by run 10.
 // Run: node scripts/balance-sim.mjs [stratum] [--flat] [--steps] [--watch=<step name>] [--no-favor] [--no-unstick]
-import { BANDS, choose, factOf, record, untimed, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS, reviewTimeOf } from "../js/learn.js";
+import { BANDS, choose, factOf, record, untimed, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "../js/learn.js";
 import { WINGS, depthHP, depthScale, runFloors, bandOf, learnedShare, legendShare, LEGEND_AT, OPEN_AT, PATHS, stepsOpen, stepMonsters, newMonsters, bossStage, BOSS_HP, MEGA_EVERY } from "../js/wings.js";
 import { asks } from "../js/traits.js";
 
@@ -25,6 +25,8 @@ import { asks } from "../js/traits.js";
 const LEGEND = process.argv.includes("--legend");
 // --no-boost: choose without review time (learn.js reviewTimeOf), to compare.
 const REVIEW_BOOST = !process.argv.includes("--no-boost");
+// --no-borrow: no borrowed review problems in review time (learn.js borrowFacts), to compare.
+const BORROW = !process.argv.includes("--no-borrow");
 const MAX_RUNS = LEGEND ? 100 : 40, RUN_GAP_MS = 60e3;
 const FLAT = process.argv.includes("--flat");
 // --no-favor: deeper floors draw every open step's monster evenly; --no-unstick: a new step holds
@@ -69,11 +71,14 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
       for (let guard = 0; hp > 0 && guard < 80; guard++) {
         const op = m.op === "mix" || bk !== wing.band ? null : m.op;
         const probe = f.on && f.cool <= 0 ? probeKey(bk, recs, rnd, recent, avoid, f.leap, kinds, reachOf(path, ch, bk)) : null;
-        const o = lv(), key = probe || choose(bk, recs, { now, rnd, recent, op, asks: kinds, avoidAns: avoid, depth, open: o.levels, review: o.review, steps: o.steps, reviews, reviewTime: REVIEW_BOOST && reviewTimeOf(path, keep().open, recs) });
+        const rt = REVIEW_BOOST && reviewTimeOf(path, keep().open, recs);
+        const bor = rt && BORROW && !probe && bk === wing.band && rnd() < BORROW_SHARE ? borrowKey(borrowFacts(path, recs, m, now, keep().open), recent, avoid) : null;
+        const o = lv(), key = probe || (bor && bor.key) || choose(bk, recs, { now, rnd, recent, op, asks: kinds, avoidAns: avoid, depth, open: o.levels, review: o.review, steps: o.steps, reviews, reviewTime: rt });
+        const kb = bor ? bor.band : bk;
         const fact = factOf(key, rnd), digits = String(fact.ans).length, hid = m.blank || fact.blank;
         const ms = 1000 * (think[0] + rnd() * (think[1] - think[0]) + (hid ? missing : 0) + speed * workS(fact) + digits * (tap[0] + rnd() * (tap[1] - tap[0])) + 0.3);
-        const ok = rnd() > slip, limit = fluentFor(bk, key, fact.sym || fact.ans), fluent = ok && ms < limit;
-        recs[key] = record(recs[key], { ok, ms, hinted: false, now, fluentMs: limit, untimed: untimed(bk, key, fact) });
+        const ok = rnd() > slip, limit = fluentFor(kb, key, fact.sym || fact.ans), fluent = ok && ms < limit;
+        recs[key] = record(recs[key], { ok, ms, hinted: false, now, fluentMs: limit, untimed: untimed(kb, key, fact) });
         if (probe) {
           f.hist = [fluent].concat(f.hist).slice(0, SKIP_WINDOW);
           if (fluent && f.hist.filter(Boolean).length >= SKIP_PROBES) { skipTo(bk, recs, tierOf(bk, key), now, B); if (bk === wing.band) placeReviews(path, recs, now, B); f.hist = []; f.leap = Math.min(MAX_LEAP, f.leap * 2); }

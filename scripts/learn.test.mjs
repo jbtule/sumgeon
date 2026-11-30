@@ -376,3 +376,39 @@ import { patternFacts } from "../js/patterns.js";
   assert.deepEqual(newMonsters(path, o, recs), [], "none once they're mastered");
   console.log("✓ review time: half reviews, learned before mastered, unmastered steps' monsters");
 }
+
+// Borrowing in review time (borrowFacts, borrowKey): a monster asking the stratum's band may ask
+// a due review of a priority step whose kind it never asks, least mastered steps first, box 3
+// before box 4, never a drawing, and on Quizard's floor only what can hide a number.
+{
+  const { borrowFacts, borrowKey, BORROW_SHARE, stepFacts, stepTop, fightTypical } = await import("../js/learn.js");
+  const { isDrawKey } = await import("../js/shapes.js");
+  const path = PATHS.hall, open = path.map((_, i) => i), now = 1e10, recs = {};
+  for (const i of open) if (!path[i].review) stepFacts(path[i]).forEach((f, j) => { recs[f.key] = { b: j % 4 ? 3 : 4, n: 2, c: 2, ms: 2000, t: j % 4 ? now - 20 * 60e3 : now - 2 * 86400e3 }; });
+  const mon = (n) => MON.find((m) => m.n === n), minus = mon("Minustaur"), list = borrowFacts(path, recs, minus, now, open);
+  assert.ok(BORROW_SHARE > 0 && BORROW_SHARE <= 1 / 3, "at most about a third of a floor's problems");
+  assert.ok(list.length > 0 && list.every((f) => !asks(minus)(f.op, f.key) && !isDrawKey(f.key)), "only kinds it doesn't ask, never a drawing");
+  assert.ok(list.some((f) => f.op === "○") && list.some((f) => f.op === "✓" || f.op === "="), "comparing and the equal sign");
+  const tops = list.map((f) => stepTop(path[open.find((i) => !path[i].review && stepFacts(path[i]).some((x) => x.key === f.key))], recs));
+  assert.ok(tops.every((t, i) => i === 0 || t >= tops[i - 1] - 1e-9), "least mastered steps first");
+  const stepOf = (f) => open.find((i) => !path[i].review && stepFacts(path[i]).some((x) => x.key === f.key));
+  for (const i of new Set(list.map(stepOf))) {
+    const boxes = list.filter((f) => stepOf(f) === i).map((f) => recs[f.key].b);
+    assert.ok(boxes.indexOf(4) === -1 || boxes.lastIndexOf(3) < boxes.indexOf(4), "box 3 before box 4 in a step");
+  }
+  // Not due: nothing to borrow.
+  assert.deepEqual(borrowFacts(path, recs, minus, now - 3 * 86400e3, open), []);
+  // Quizard hides a number: only what can hide one (none of the kinds it doesn't already ask).
+  assert.ok(borrowFacts(path, recs, mon("Quizard"), now, open).every((f) => "+-×÷".includes(factOf(f.key).op)));
+  // Judo Judy asks everything: nothing to borrow.
+  assert.deepEqual(borrowFacts(path, recs, mon("Judo Judy"), now, open), []);
+  // The no-repeat and variety rules.
+  const k = borrowKey(list, [list[0].key], []);
+  assert.ok(k && k.key !== list[0].key && k.band, "not one asked lately");
+  assert.equal(borrowKey(list, list.map((f) => f.key), []), null);
+  // HP counts the borrowed problems at their share.
+  const lv = openLevels(path, open, "first").levels, base = { review: [], reviews: [], now, depth: 10, reviewTime: true };
+  const a = fightTypical(minus, "first", recs, lv, base), b = fightTypical(minus, "first", recs, lv, Object.assign({ borrow: list }, base));
+  assert.ok(a !== b, "borrowed problems change the typical hit");
+  console.log("✓ borrowing in review time: other kinds, least mastered first, Quizard and Judy, HP");
+}
