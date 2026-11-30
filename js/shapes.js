@@ -693,8 +693,14 @@ export function drawHintSvg(shape, worked) {
   let s = "";
   if (shape === "circle") {
     s += worked ? house(`<circle cx="100" cy="100" r="80"/>`, "#5cc8ff")
-      : `<circle cx="100" cy="100" r="80" fill="none" stroke="${CREAM}" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round" opacity=".7"/><path d="M100 20 A80 80 0 0 1 100 180" fill="none" stroke="${GOLD}" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="20" r="8" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/>`;
-    return svgBox(200, 200, s, worked ? "a circle" : "a circle, half traced");
+      : ""; // no corners to count, and nothing traced
+    return svgBox(200, 200, s, worked ? "a circle" : "no corners");
+  }
+  if (!worked) {
+    // The corners as a row of dots, counted: not where they go.
+    const k = SIDES[shape], w = Math.max(200, k * 34 + 20);
+    for (let i = 0; i < k; i++) s += `<circle cx="${f1(w / 2 - (k - 1) * 17 + i * 34)}" cy="100" r="9" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/>`;
+    return svgBox(w, 200, s, `${k} corners`, 30);
   }
   const pts = namedPts(shape, () => 0), n = pts.length, cx = pts.reduce((t, q) => t + q[0], 0) / n, cy = pts.reduce((t, q) => t + q[1], 0) / n;
   if (worked) s += house(poly(pts), COLORS[n]);
@@ -713,11 +719,18 @@ export function drawHintSvg(shape, worked) {
 }
 // The hint's words: "A triangle has 3 corners. Join the dots!"; worked, "A triangle has 3 sides
 // and 3 corners."
+// Before answering, words only: how to start, with its corners as dots (make as many dots as it
+// has corners, then join them), and what its sides are like. Never its outline or the dots laid
+// out, which were the drawing itself (the user, 2026-11-30: the dots to join and half the sides
+// drawn gave too much; making the dots yourself was the user's idea). Worked, the shape
+// (drawHintSvg).
+const JOIN = { square: "join them with 4 sides, all the same length", rectangle: "join them: 2 long sides and 2 short sides",
+  rhombus: "join them with 4 sides, all the same length" };
 export function drawHint(shape, worked) {
-  if (shape === "circle") return { say: worked ? "A circle is round all the way, with no corners." : "A circle is round. Keep going all the way round!" };
+  if (shape === "circle") return { say: worked ? "A circle is round all the way, with no corners." : "A circle has no corners. Go round and round, back to where you started." };
   const n = SIDES[shape], A = cap(article(shape)) + shape;
   if (worked) return { say: shape === "square" || shape === "rhombus" ? `${A} has 4 sides, all the same length.` : `${A} has ${n} sides and ${n} corners.` };
-  return { say: `${A} has ${n} corners. Join the dots!` };
+  return { say: `${A} has ${n} corners. Make ${n} dots, then ${JOIN[shape] || "join them with straight lines"}.` };
 }
 // The clean shape to glow over a drawing (cleanShape), for the shape that answered: what they drew
 // when it counts (a square for "rectangle"), or the one asked (a rectangle for "quadrilateral").

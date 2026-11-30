@@ -272,3 +272,17 @@ import { judgeCut, cutGuide, standardCut, cutSegment, isCutKey } from "../js/sha
   assert.ok(SHAPE_STRANDS.shapesH[1].keys.filter(isCutKey).length === 4, "the Hall's halves and fourths are cut too");
 }
 console.log("✓ cutting into halves and fourths");
+
+// The hint says "Make 6 dots, then join them": a drawing that starts with a dot at each corner
+// (tiny strokes), joined in one stroke or a stroke a side, still reads as its shape.
+{
+  const line = (a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  const dot = ([x, y]) => [[x, y], [x + 1.5, y + 1], [x + 0.5, y + 2]];
+  const asked = { triangle: [[150, 30], [260, 210], [40, 210]], square: [[60, 30], [240, 30], [240, 210], [60, 210]], rectangle: [[20, 60], [300, 60], [300, 190], [20, 190]], hexagon: [[150, 20], [240, 70], [240, 170], [150, 220], [60, 170], [60, 70]] };
+  for (const [name, pts] of Object.entries(asked)) {
+    const sidesOf = pts.map((p, i) => line(p, pts[(i + 1) % pts.length]));
+    for (const st of [[...pts.map(dot), sidesOf.flatMap((s, i) => (i ? s.slice(1) : s))], [...pts.map(dot), ...sidesOf]])
+      assert.equal(judgeShape(readShape(st), name, false, false).outcome, "hit", `${name}, dots first`);
+  }
+}
+console.log("✓ a shape drawn dots first");
