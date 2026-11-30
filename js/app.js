@@ -1577,7 +1577,9 @@ function openHint() {
   // Time and patterns draw the hint on the problem's own picture (Tick-Tockus's clock, the
   // slimes), so only its words open here.
   // (A shape to count too; a shape to draw shows its dots to join in the hint.)
-  const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && !G.cur.draw && G.cur.kind !== "which");
+  // Which 3D shape: words only, what to look for (lighting the tiles' flat faces made the cube
+  // all gold, which pointed at it).
+  const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && !G.cur.draw);
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
   if (inline) { probUI(); ansUI(); clockArt(h.layer); }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them

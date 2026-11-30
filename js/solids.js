@@ -12,9 +12,9 @@
 
 export const SOLID_IDS = ["cube", "cylinder", "cone", "sphere"];
 export const SOLIDS = {
-  cube: { name: "cube", flat: 6, color: [0.36, 0.78, 1], look: "A cube has 6 flat faces, all squares, like a block." },
+  cube: { name: "cube", flat: 6, color: [0.36, 0.78, 1], look: "A cube is like a block: 6 flat faces, all squares." },
   cylinder: { name: "cylinder", flat: 2, color: [0.5, 0.86, 0.35], look: "A cylinder is like a can: round, with a flat circle at each end." },
-  cone: { name: "cone", flat: 1, color: [1, 0.79, 0.24], look: "A cone is like an ice cream cone: a point, and a flat circle at the bottom." },
+  cone: { name: "cone", flat: 1, color: [0.72, 0.52, 1], look: "A cone is like an ice cream cone: a point, and a flat circle at the bottom." },
   sphere: { name: "sphere", flat: 0, color: [1, 0.35, 0.31], look: "A sphere is like a ball: round all over, with no flat faces." }
 };
 
@@ -91,12 +91,12 @@ const out = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${DK}" stroke-wi
 const tag = (x, y, t, strong) => `<circle cx="${x}" cy="${y}" r="13" fill="${strong ? GOLD : DK}" stroke="${GOLD}" stroke-width="2.5"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="15" fill="${strong ? DK : GOLD}">${t}</text>`;
 export function solidSvg(id, opt = {}) {
   const c = SOLIDS[id].color, base = hex(c), lite = hex(c, 1.25), dark = hex(c, 0.75), flatFill = opt.hint ? GOLD : lite;
-  const n = SOLIDS[id].flat, shown = opt.worked ? n : Math.floor(n / 2);
+  const n = SOLIDS[id].flat, shown = opt.tags === false ? 0 : opt.worked ? n : Math.floor(n / 2);
   let s = "";
   if (id === "cube") {
     s += out("M30 70 L130 70 L130 170 L30 170 Z", opt.hint ? GOLD : base) + out("M30 70 L75 30 L175 30 L130 70 Z", flatFill) + out("M130 70 L175 30 L175 130 L130 170 Z", opt.hint ? GOLD : dark);
     if (opt.hint) [[80, 120], [104, 50], [152, 100]].forEach(([x, y], i) => { if (i < shown) s += tag(x, y, i + 1); });
-    if (opt.hint) s += `<text x="100" y="196" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="13" fill="${CREAM}">${opt.worked ? "3 more hide on the back" : "Some hide on the back"}</text>`;
+    if (opt.hint && opt.tags !== false) s += `<text x="100" y="196" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="13" fill="${CREAM}">${opt.worked ? "3 more hide on the back" : "Some hide on the back"}</text>`;
   } else if (id === "cylinder") {
     s += out("M45 50 L45 150 A55 18 0 0 0 155 150 L155 50", base) + `<ellipse cx="100" cy="50" rx="55" ry="18" fill="${flatFill}" stroke="${DK}" stroke-width="6"/>`;
     s += `<path d="M45 150 A55 18 0 0 1 155 150" fill="none" stroke="${opt.hint ? GOLD : CREAM}" stroke-width="3" stroke-dasharray="6 6" opacity=".8"/>`;
@@ -110,19 +110,10 @@ export function solidSvg(id, opt = {}) {
   return `<svg viewBox="0 0 200 ${id === "cube" ? 206 : 200}" class="solid" role="img" aria-label="${opt.label || "a " + id}">${s}</svg>`;
 }
 
-// The everyday thing each one is like (the guide's real-world examples), for "which one?"'s hint:
-// a block with a letter, a can, an ice cream cone, a beach ball. Drawn, not the shape itself.
-export function thingSvg(id) {
-  let s = "";
-  if (id === "cube") s = out("M40 75 L125 75 L125 160 L40 160 Z", "#e8a33c") + out("M40 75 L75 42 L160 42 L125 75 Z", "#f4c46a") + out("M125 75 L160 42 L160 127 L125 160 Z", "#b8761f")
-    + `<text x="82" y="118" dy=".35em" text-anchor="middle" font-family="Bungee, sans-serif" font-size="44" fill="${DK}">A</text>`;
-  else if (id === "cylinder") s = out("M55 45 L55 160 A45 14 0 0 0 145 160 L145 45", "#c9d3d8") + `<path d="M55 80 L55 128 A45 14 0 0 0 145 128 L145 80 A45 14 0 0 1 55 80 Z" fill="#ff5a4e" stroke="${DK}" stroke-width="4"/>`
-    + `<ellipse cx="100" cy="45" rx="45" ry="14" fill="#e6ecef" stroke="${DK}" stroke-width="6"/><circle cx="118" cy="44" r="5" fill="none" stroke="${DK}" stroke-width="3"/>`;
-  else if (id === "cone") s = `<circle cx="100" cy="62" r="40" fill="#ffb3c7" stroke="${DK}" stroke-width="6"/><circle cx="86" cy="50" r="4" fill="#5ad1ff"/><circle cx="110" cy="44" r="4" fill="#ffc93c"/><circle cx="104" cy="66" r="4" fill="#7fdc8a"/>`
-    + out("M60 78 L100 186 L140 78 A40 10 0 0 1 60 78 Z", "#e0a050") + `<path d="M70 100 L120 140 M130 100 L80 140 M75 120 L112 160" stroke="${DK}" stroke-width="3" opacity=".45"/>`;
-  else s = `<circle cx="100" cy="100" r="72" fill="#fff" stroke="${DK}" stroke-width="6"/><path d="M100 28 A72 72 0 0 1 172 100 L100 100 Z" fill="#ff5a4e"/><path d="M100 172 A72 72 0 0 1 28 100 L100 100 Z" fill="#5ad1ff"/>`
-    + `<path d="M172 100 A72 72 0 0 1 100 172 L100 100 Z" fill="#ffc93c"/><circle cx="100" cy="100" r="72" fill="none" stroke="${DK}" stroke-width="6"/><ellipse cx="74" cy="66" rx="18" ry="11" fill="#fff" opacity=".5"/>`;
-  return `<svg viewBox="0 0 200 200" class="solid" role="img" aria-label="${{ cube: "a toy block", cylinder: "a can", cone: "an ice cream cone", sphere: "a beach ball" }[id]}">${s}</svg>`;
+// All four in a row (which one's hint off the fight, on the grown-ups' page). No names and nothing
+// lit, in a fixed order, so it never points at one.
+export function allSolidsSvg() {
+  return `<svg viewBox="0 0 840 210" class="solid" role="img" aria-label="four shapes">${SOLID_IDS.map((id, i) => solidSvg(id, { label: "a shape" }).replace("<svg ", `<svg x="${i * 210}" width="200" height="200" `)).join("")}</svg>`;
 }
 
 /* ---------- words ---------- */
@@ -130,11 +121,20 @@ export const sayWhich = (id) => `Tap the ${id}!`;
 export const sayFlat = (id) => `How many flat faces does this ${id} have?`;
 export const answerWhich = (id) => `This is a ${id}.`;
 export const answerFlat = (id) => { const n = SOLIDS[id].flat; return `A ${id} has ${n === 0 ? "no" : ["", "one", "two", "", "", "", "six"][n]} flat face${n === 1 ? "" : "s"}.`; };
+// Before answering, which one: what to look for (the guide's defining attributes: flat faces,
+// corners, a point, round all over), in words only. A picture of the thing it's like (a block,
+// a ball) was the shape itself, so it gave the answer away (the user, 2026-11-30).
+const LOOK_FOR = {
+  cube: "Look for one with only flat faces, all squares, and pointy corners.",
+  cylinder: "Look for one with a flat circle at each end, round in between.",
+  cone: "Look for one with a point, and one flat circle at the bottom.",
+  sphere: "Look for one that's round all over, with no flat faces."
+};
 // The hint: what the shape looks like (the guide's real-world examples), never which tile; for
 // flat faces, where to look, counted partway.
 export function solidHint(kind, id, worked) {
   const S = SOLIDS[id];
-  if (kind === "which") return { say: worked ? `${S.look} This is a ${id}.` : `${S.look} Which one is it?` };
+  if (kind === "which") return { say: worked ? `${S.look} This is a ${id}.` : `${LOOK_FOR[id]} Which one is it?` };
   const n = S.flat;
   if (worked) return { say: n ? `A ${id} has ${n} flat face${n === 1 ? "" : "s"}.` : `A ${id} has no flat faces: 0. It's round all over.` };
   return { say: id === "sphere" ? "Turn it all the way round. Is any part flat? How many?" : "A flat face is flat like a table. Turn it to see the back too. How many?" };
