@@ -33,7 +33,7 @@ assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
-assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter"]);
+assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter", "More area and perimeter"]);
 // K: + and − to 20, with zero, make 10 and number bonds as □ problems.
 assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");

@@ -138,7 +138,7 @@ export const PATHS = {
     step("Fractions", [["third", "Fractions of a shape"], ["third", "Fractions on a number line"], ["third", "Equal fractions"], ["third", "Compare fractions"]], ["Halfling", "Chompers"], 2, P),
     step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 2),
     CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs"], 3),
-    step("Area and perimeter", [["third", "Area and perimeter"]], ["Starbot", "Divvy"], 3, P),
+    step("Area and perimeter", [["third", "Area and perimeter"], ["third", "More area and perimeter"]], ["Starbot", "Divvy"], 3, P),
     step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3)
     // × and ÷ 11 and 12 left the Tower (2026-11-29): the 3rd grade guide's tables are "products
     // within 100", two one-digit numbers; 12 × 7 is 4th grade's × one digit (the Forge's area
