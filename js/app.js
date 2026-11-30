@@ -4158,8 +4158,10 @@ function lookView(m, from) {
 // silhouette and "???" until it's found (in a chest or Trollar's shop).
 function favHTML(d) {
   const p = favoriteOf(d), got = hasPlush(wardrobe, p.id);
-  return `<div class="hero-fav${got ? "" : " unfound"}"><button type="button" class="fav-art" data-big="plush" data-d="${d}" aria-label="${got ? `${esc(p.name)}, ${esc(HEROES[d].n)}'s favorite plushie: see big` : "A plushie not found yet: see big"}">${plushSvg(p.id, got ? { label: false } : { shadow: true, label: false })}</button>`
-    + `<small><span class="fav-tag">Favorite plushie</span>${got ? esc(p.name) : "???"}</small></div>`;
+  // The whole box is the button: it looks like one, and a tap on its words (not just the 40 px
+  // plushie) missed it.
+  return `<button type="button" class="hero-fav${got ? "" : " unfound"}" data-big="plush" data-d="${d}" aria-label="${got ? `${esc(p.name)}, ${esc(HEROES[d].n)}'s favorite plushie: see big` : "A plushie not found yet: see big"}"><span class="fav-art">${plushSvg(p.id, got ? { label: false } : { shadow: true, label: false })}</span>`
+    + `<small><span class="fav-tag">Favorite plushie</span>${got ? esc(p.name) : "???"}</small></button>`;
 }
 // The clothes a rescued hero wears, small on their card, each a button that shows it big.
 function wornHTML(d) {

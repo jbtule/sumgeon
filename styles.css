@@ -371,16 +371,18 @@ h1 b{color:var(--coral);font-weight:400}
 .hero-card.captain-card{border-color:var(--gold)}
 .beast.unmet b,.hero-card.unmet b{color:var(--muted)}
 /* A hero's favorite plushie (app.js favHTML): found, or a silhouette and ??? */
-.hero-fav{display:flex;align-items:center;gap:6px;margin-top:4px;padding:4px 8px 4px 4px;border-radius:12px;background:var(--panel);border:1px dashed var(--line);text-align:left}
+.hero-fav{display:flex;align-items:center;gap:6px;margin-top:4px;padding:4px 8px 4px 4px;border-radius:12px;background:var(--panel);border:1px dashed var(--line);text-align:left;font:inherit;color:inherit;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hero-fav:active{background:#ffc93c22}
+.hero-fav .fav-art{display:grid;place-items:center}
 .hero-card .hero-fav svg{width:40px;height:40px;display:block}
 .hero-fav small{display:grid;line-height:1.2}.hero-fav small:not(.x){color:var(--ink,#f3efe4);font-weight:800}
 .hero-fav .fav-tag{color:var(--muted);font-weight:600;font-size:11px}
 .hero-fav.unfound small{color:var(--muted)}
 /* Each picture on a hero's card is a button that shows it big (app.js heroBig): the hero, the
    clothes they wear (.hero-worn) and the favorite plushie. */
-.hero-card button.hero-big,.hero-fav .fav-art,.hero-worn button{padding:0;border:0;background:none;color:inherit;cursor:pointer;border-radius:12px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.hero-card button.hero-big,.hero-worn button{padding:0;border:0;background:none;color:inherit;cursor:pointer;border-radius:12px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 .hero-card button.hero-big{padding:2px 6px}
-.hero-card button.hero-big:active,.hero-fav .fav-art:active,.hero-worn button:active{background:#ffc93c22}
+.hero-card button.hero-big:active,.hero-worn button:active{background:#ffc93c22}
 .hero-card button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .hero-worn{display:flex;gap:4px;justify-content:center;margin-top:2px}
 .hero-worn button{width:34px;height:34px;background:radial-gradient(circle,rgba(243,239,228,.18) 0 58%,transparent 60%),var(--panel);border:1px solid var(--line);border-radius:10px}
