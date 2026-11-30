@@ -165,7 +165,7 @@ import { lookOf, LOOKS } from "../js/monsters.js";
   // Halfling (Tower): fractions only, even before the fractions levels are open: the number line
   // first (batch 2), as the school teaches it.
   const hf = asked("Halfling", "third");
-  assert.ok(hf.length === 24 + 35 + 24 && hf.every((f) => "/↔".includes(f.op) || (f.op === "○" && f.key.includes("/"))));
+  assert.ok(hf.length === 24 + 35 + 18 + 24 && hf.every((f) => "/↔".includes(f.op) || (f.op === "○" && f.key.includes("/"))));
   // Chompers visiting the Tower compares fractions, and only them.
   const cf = asked("Chompers", "third");
   assert.ok(cf.length === 24 && cf.every((f) => f.op === "○" && f.key.includes("/")));

@@ -306,6 +306,7 @@ const opening = { "Ten-frame": /^Put together/, "Draw and cross out": /^Take awa
   "Compare hundreds, tens, ones": /^Same hundreds\. Then the tens: 4 tens and 5 tens\. 345 < 354$/,
   "Adding up to four numbers": /^Find a ten: 23 \+ 17 = 40\. 40 \+ 14 \+ 31 = 85$/,
   "Fractions on a number line": /^Each jump is 1\/4\. Count the jumps from 0 to the dot: 1\/4, 2\/4, 3\/4$/, "Equal parts": /^1, 2, 3, 4\. 4 equal parts: fourths\.$/,
+  "Fractions of a shape": /^4 equal parts in all: the bottom is 4\. 3 shaded: the top is 3\. It's 3\/4\.$/,
   // Shapes (Polly-Gon).
   "Drawing shapes": /^A triangle has 3 sides and 3 corners\.$/, "Counting sides": /^Count each side, going round: 1, 2, 3, 4, 5, 6\. A hexagon has 6 sides\.$/,
   "Faces of a cube": /^You can see 3 faces\. 3 more hide on the back\. 3 \+ 3 = 6$/, "Equal shares": /^Count the parts: 1, 2, 3, 4\. 4 equal parts\.$/,

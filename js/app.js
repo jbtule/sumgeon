@@ -22,7 +22,7 @@ import { flashSvg, FLASH_DOTS_MS } from "./flash.js";
 import { clockSvg, clockFactLine, clockFactHint, clockAnswer, elapsedSvg, clockGuide, judgeHands, handSegments, digital } from "./clock.js";
 import { patternSvg, oddEvenSvg, patternFactHint } from "./patterns.js";
 import { tfSvg, tiltOf, fixParts } from "./truefalse.js";
-import { lineSvg } from "./numberline.js";
+import { lineSvg, shadeSvgOf } from "./numberline.js";
 import { pvSvg, pvLine } from "./placevalue.js";
 import { chartSvg, chartLine, platesOf } from "./charts.js";
 import { lengthSvg, lengthLine, keysOf as lengthKeys, keyWord } from "./length.js";
@@ -541,6 +541,7 @@ function givenAnswer(p) {
     if (p.op === "D") return `$${a || 0}.${(b || "").padStart(2, "0")}`;
     if (p.op === "R") return `${a} R ${b}`;
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
+    if (p.op === "↔") return `${a || "?"}/${b || "?"}`;
     return [a, b].filter(Boolean).join(" ");
   }
   if (G.input === "") return "";
@@ -613,6 +614,9 @@ function probUI() {
   // takes it (fixLine). Right, the number drops in and the scale levels.
   else if (p.op === "✎") box.innerHTML = tfSvg(p, G.fix && G.fix.done ? { value: p.ans, from: reduced() ? null : tiltOf(p.eq) } : { hint: G.hinted }) + `<span class="find fixline">${fixLine(p)}</span>`;
   // The number line (Halfling): "□/4" under it, stacked like the Tower's fractions, or "Equal parts = □".
+  // Fractions of a shape (Halfling): the shape, some parts shaded, over "□/□" typed in two
+  // slots, the numerator then the denominator.
+  else if (p.op === "↔" && p.kind === "shade") box.innerHTML = shadeSvgOf(p) + `<span class="find"><span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
   else if (p.op === "↔") box.innerHTML = lineSvg(p, { hint: G.hinted }) + `<span class="find">${p.kind === "parts" ? `Equal parts = ${BLANK}` : `<span class="frac"><span>${BLANK}</span><span>${p.d}</span></span>`}</span>`;
   // Place value (Haberhasher): the blocks on their mat, and the question under them.
   else if (p.op === "#") box.innerHTML = pvSvg(p, { hint: G.hinted }) + `<span class="find pvline">${pvLine(p).map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
@@ -908,7 +912,7 @@ function shownFact(p, ans) {
   if (p.op === "✓") return `${esc(p.q)} is ${b(p.sym === "T" ? "True" : "False")}`;
   if (p.op === "P") return `${p.n} is ${b(p.sym === "P" ? "prime" : "composite")}`;
   if (p.op === "✎") return fixParts(p).map((x) => (x !== null ? esc(x) : b(p.ans))).join("");
-  if (p.op === "↔") return p.kind === "parts" ? `${b(p.d)} equal parts` : `${b(p.n)}/${p.d}`;
+  if (p.op === "↔") return p.kind === "parts" ? `${b(p.d)} equal parts` : p.kind === "shade" ? `${b(p.k + "/" + p.d)} is shaded` : `${b(p.n)}/${p.d}`;
   if (p.op === "#") return pvLine(p).map((x) => (x !== null ? esc(x) : b(p.ans))).join("");
   if (p.op === "$") return b(moneyText(p));
   // The dot flash: "2 + 2 = 4", or "1 dot".
@@ -5052,6 +5056,7 @@ function slotPress(k) {
     if (!cur) return;
     sfx.tick(); s.at = 1; ansUI();
     if (G.cur.slotSay === "nowRemainder") { if (once("remainder", 2)) say("p", PHRASE.nowRemainder, false, asked(G.cur)); }
+    else if (G.cur.slotSay === "nowDenominator") { if (once("denominator", 2)) say("p", PHRASE.nowDenominator, false, asked(G.cur)); }
     else if (G.cur.slotSay) { if (once("numerator", 2)) say("p", PHRASE.nowNumerator, false, asked(G.cur)); }
     else if (G.cur.op === "$") { if (once("cents", 2)) say("p", PHRASE.nowCents, false, asked(G.cur)); }
     else if (once("minutes", 2)) say("p", PHRASE.nowMinutes, false, asked(G.cur));
