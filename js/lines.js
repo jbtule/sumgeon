@@ -72,6 +72,9 @@ export var PHRASE = {
   // a counting problem takes its place.
   drawHow: "Draw the shape with your finger, then tap Cast!",
   cutHow: "Draw straight lines to cut it, then tap Cast!",
+  handsHow: "Draw the long hand and the short hand, then tap Cast!",
+  handsSame: "Try again! Make the short hand shorter.",
+  handsTwo: "Try again! Draw both hands from the middle.",
   cutSame: "Try again! Make the parts the same size.",
   cutStraight: "Try again! Draw straight lines.",
   countInstead: "Let's count instead!",

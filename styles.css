@@ -1890,3 +1890,6 @@ body.sent #ans::after,body.sent #prob .blank::after{content:"✓";position:absol
 /* The Oops card: what was answered, struck out, under the right answer. */
 .worked-said{margin:-4px 0 6px;color:var(--muted);font:800 15px/1.2 Nunito,sans-serif}
 .worked-said s{color:var(--coral);text-decoration-thickness:2px;font-family:Bungee,sans-serif;font-weight:400}
+
+/* Drawing the hands (app.js): the time to draw, as a digital clock over "Draw the hands!". */
+.digiclock{display:inline-block;padding:4px 18px;border-radius:12px;background:#0c171c;border:3px solid #2a3b44;color:#7fdc8a;font:400 clamp(30px,8vw,44px)/1.1 Bungee,sans-serif;letter-spacing:.04em;text-shadow:0 0 10px #7fdc8a66}

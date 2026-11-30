@@ -17,7 +17,7 @@ import { bigText, fourthLine, commas } from "./fourth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
 import { flashSvg, FLASH_DOTS_MS } from "./flash.js";
-import { clockSvg, clockFactLine, clockFactHint, clockAnswer, elapsedSvg } from "./clock.js";
+import { clockSvg, clockFactLine, clockFactHint, clockAnswer, elapsedSvg, clockGuide, judgeHands, handSegments, digital } from "./clock.js";
 import { patternSvg, oddEvenSvg, patternFactHint } from "./patterns.js";
 import { tfSvg, tiltOf, fixParts } from "./truefalse.js";
 import { lineSvg } from "./numberline.js";
@@ -373,6 +373,7 @@ $("sayProb").onclick = () => {
   else say("q", spokenProblem(G.cur), true);
   // A spell or a shape to draw: what to do, every time it's asked for.
   if (G.cur.spell) say("p", PHRASE.spellHow);
+  else if (G.cur.op === "⌚" && G.cur.draw) say("p", PHRASE.handsHow);
   else if ((G.cur.kind === "cut")) say("p", PHRASE.cutHow);
   else if (G.cur.draw) say("p", PHRASE.drawHow);
 };
@@ -634,6 +635,7 @@ function probUI() {
   // Time (Tick-Tockus): the clock is the monster itself (clockArt), so here only the line: "□
   // o'clock", "3:□", or "□:□□" in two slots. Elapsed time shows its two clocks (or one) over it,
   // and a time asked by another monster (a missed one coming back) a plain clock.
+  else if (p.op === "⌚" && p.draw) box.innerHTML = `<span class="digiclock" role="img" aria-label="${digital(p.h, p.m)}">${digital(p.h, p.m)}</span><span class="find tline">Draw the hands!</span>`;
   else if (p.op === "⌚") box.innerHTML = timePicture(p) + `<span class="find tline">${clockFactLine(p).map((x, i, a) => (x !== null ? esc(x) : slotHTML(a.slice(0, i).filter((y) => y === null).length, p))).join("")}</span>`;
   // What comes next (Slimelipsis): the row of slimes, the □ one glowing and filling as you type.
   else if (p.op === "…") box.innerHTML = slimeRow(p);
@@ -816,7 +818,8 @@ const onClock = () => { const m = G.floors && G.floors[G.floor]; return !!m && (
 function clockArt(layer) {
   const p = G.cur;
   if (!onClock() || !p || p.op !== "⌚") return;
-  $("mon").innerHTML = monsterArt(Object.assign({}, G.floors[G.floor], { at: { h: p.h, m: p.m, layer } }));
+  // Drawing the hands: Tick-Tockus keeps its own 10:10, since showing the time would be the answer.
+  $("mon").innerHTML = monsterArt(Object.assign({}, G.floors[G.floor], p.draw ? {} : { at: { h: p.h, m: p.m, layer } }));
 }
 // Quarterjack wearing the problem's fraction on its jersey (monsters.js jerseyFrac; ¼ with none),
 // as Tick-Tockus shows the time asked; Graphzilla's back plates rising as the chart's bars
@@ -1298,7 +1301,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", PHRASE.diceAll, false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
-  if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
+  if (G.cur.op === "⌚" && G.cur.draw) { setMsg(`Draw the hands for ${digital(G.cur.h, G.cur.m)}!`, "good"); if (once("hands", 3)) say("p", PHRASE.handsHow, false, asked(G.cur)); }
+  else if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
   else if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
@@ -5103,6 +5107,7 @@ function paintSigil(extra, dim = 1) {
   g.clearRect(0, 0, r.width, r.height);
   // A shape to cut (cutting into equal parts): its outline, filled faintly, under the strokes.
   if (G.cur && G.cur.kind === "cut") paintCutShape(g, cutGuide(G.cur.whole, r.width, r.height));
+  if (G.cur && G.cur.op === "⌚" && G.cur.draw) paintClockFace(g, clockGuide(r.width, r.height));
   g.lineCap = g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#fff1b8"; g.shadowColor = "#ffc93c"; g.shadowBlur = 16;
   g.globalAlpha = dim;
   for (const s of strokes) {
@@ -5113,6 +5118,16 @@ function paintSigil(extra, dim = 1) {
   }
   g.globalAlpha = 1;
   if (extra) extra(g, r);
+}
+// Drawing the hands: a clock face with its numbers and its middle, and no hands.
+function paintClockFace(g, c) {
+  g.save();
+  g.beginPath(); g.arc(c.cx, c.cy, c.r, 0, Math.PI * 2); g.fillStyle = "#f3efe4"; g.fill(); g.lineWidth = 5; g.strokeStyle = "#ff7aa8"; g.stroke();
+  g.fillStyle = "#0c171c"; g.font = `400 ${Math.round(c.r * 0.22)}px Bungee, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let n = 1; n <= 12; n++) { const a = (n * 30 * Math.PI) / 180; g.fillText(String(n), c.cx + Math.sin(a) * c.num, c.cy - Math.cos(a) * c.num + 1); }
+  for (let i = 0; i < 60; i++) { const a = (i * 6 * Math.PI) / 180, r0 = c.r * (i % 5 ? 0.93 : 0.88); g.beginPath(); g.moveTo(c.cx + Math.sin(a) * r0, c.cy - Math.cos(a) * r0); g.lineTo(c.cx + Math.sin(a) * c.r * 0.98, c.cy - Math.cos(a) * c.r * 0.98); g.lineWidth = i % 5 ? 1.5 : 3; g.strokeStyle = "#0c171c"; g.stroke(); }
+  g.beginPath(); g.arc(c.cx, c.cy, Math.max(5, c.r * 0.06), 0, Math.PI * 2); g.fillStyle = "#ffc93c"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = "#0c171c"; g.stroke();
+  g.restore();
 }
 function paintCutShape(g, c) {
   g.save(); g.beginPath();
@@ -5248,6 +5263,7 @@ const drawable = (kinds) => (canSpell() ? kinds : (o, key) => kinds(o, key) && !
 // A counting problem in place of a drawing: the shape's own sides or corners when its strand has
 // them open, else any counting problem open there.
 function countFor(p, bk) {
+  if (p.op === "⌚") { const own = pool(bk).find((f) => f.key === "⌚t" + digital(p.h, p.m)) || pool(bk).find((f) => f.key === "⌚h" + p.h + (p.m ? ":30" : "")); return own ? own.key : pool(bk).find((f) => !isDrawKey(f.key)).key; }
   const code = Object.keys(SHAPE_CODE).find((c) => SHAPE_CODE[c] === p.shape), lv = levelsFor(bk).levels;
   const counts = pool(bk).filter((f) => f.op === "◇" && !isDrawKey(f.key)), open = counts.filter((f) => lv.includes(f.level));
   const own = open.filter((f) => (p.kind === "cut" ? f.key.startsWith(`◇parts:${p.whole === "circle" ? "circle" : "rect"}${p.n}`) : f.key === "◇sides:" + code || f.key === "◇corners:" + code));
@@ -5257,6 +5273,7 @@ function countFor(p, bk) {
 function castShape() {
   if (G.busy || !strokes.length) return;
   if ((G.cur.kind === "cut")) return castCut();
+  if (G.cur.op === "⌚") return castHands();
   const p = G.cur, strict = !!(BANDS[curBand()] || {}).strict;
   const r = readShape(strokes, { strict }), j = judgeShape(r, p.shape, strict, sigilOffEdge());
   if (j.outcome === "retry") {
@@ -5305,6 +5322,29 @@ function castCut() {
   }, 0.35);
   G.drawn = j.outcome === "wrong" ? "wrong" : "right";
   G.drawRead = j.outcome === "wrong" ? j.parts : null;
+  G.input = "◇";
+  submit();
+}
+// Drawing the hands (clock.js judgeHands): right, the hands glow where they belong over theirs;
+// two hands clearly read but wrong, a miss, the right hands shown; one hand, or two the same
+// length, try again, and after two, telling the time the usual way.
+function castHands() {
+  const p = G.cur, r = $("sigil").getBoundingClientRect(), face = clockGuide(r.width, r.height), j = judgeHands(strokes, face, p.h, p.m);
+  if (j.outcome === "retry") {
+    G.drawFails++;
+    sfx.crack();
+    if (G.drawFails >= 2) return drawToCount();
+    if (j.why === "same") { setMsg("Make the short hand shorter! Try again.", "bad"); say("p", PHRASE.handsSame, true); }
+    else { setMsg("Draw both hands from the middle! Try again.", "bad"); say("p", PHRASE.handsTwo, true); }
+    sigilReset();
+    return;
+  }
+  paintSigil((g) => {
+    g.shadowColor = "#7fdc8a"; g.shadowBlur = 20; g.strokeStyle = "#e8ffe9"; g.lineCap = "round";
+    handSegments(face, p.h, p.m).forEach(([[x1, y1], [x2, y2]], i) => { g.lineWidth = i ? 10 : 7; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
+  }, 0.35);
+  G.drawn = j.outcome === "wrong" ? "wrong" : "right";
+  G.drawRead = null;
   G.input = "◇";
   submit();
 }
