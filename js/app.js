@@ -1199,8 +1199,9 @@ function newProblem() {
   // Endless: no probing or skipping ahead, and the facts come from what's been learned here.
   const endless = !exam && endlessOn();
   const probe = !exam && !endless && !due && !spell && f.on && f.cool <= 0 ? probeKey(bk, recs, null, G.recent, avoidAns, f.leap, kinds, reachOf(PATHS[wing().id], chapterNow(), bk)) : null;
-  // ?fact=<key> (URL-encoded, "%E2%8C%9At3%3A30" for ⌚t3:30) makes the first problem that fact, for testing.
-  const forced = FACT_AT && !G.solved && !G.tries ? FACT_AT : null;
+  // ?fact=<key> (URL-encoded, "%E2%8C%9At3%3A30" for ⌚t3:30) makes the first problem that fact,
+  // for testing; with ?again, every problem (the fight picker builds these).
+  const forced = FACT_AT && (FACT_AGAIN || (!G.solved && !G.tries)) ? FACT_AT : null;
   // An earlier grade's facts (the path's review steps) are mixed in as reviews for the monsters
   // asking the stratum's own band, once seen.
   const reviews = bk === wing().band ? reviewFacts(PATHS[wing().id], bk) : null;
@@ -4768,7 +4769,7 @@ function nextWingHint() {
 // them again. The start card falls away as it begins.
 // How long the room shows empty after the descent before the first monster arrives.
 const AFTER_DESCENT_MS = 1300;
-const FACT_AT = new URLSearchParams(location.search).get("fact");
+const FACT_AT = new URLSearchParams(location.search).get("fact"), FACT_AGAIN = new URLSearchParams(location.search).has("again");
 // ?depth=N enters at that depth (the boss powering up at 3 and 4, a mega boss at 5), for testing.
 const DEPTH_AT = Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("depth"))) || 0);
 const FLOOR_AT = Math.max(0, Math.min(6, Number(new URLSearchParams(location.search).get("floor")) || 0)), MONSTER_AT = new URLSearchParams(location.search).get("monster");
@@ -5646,6 +5647,12 @@ document.addEventListener("keydown", (e) => {
 if (new URLSearchParams(location.search).has("debug")) window.sumgeonState = () => ({ G, steps: stepsNow(), chapter: chapterNow(), progress, music: musicState(), audio: sfx.status() });
 
 loadPlayer();
+// ?stratum=hall (testing, with ?enter; the fight picker builds it): plays that stratum, open or not,
+// without saving the pick.
+{
+  const s = new URLSearchParams(location.search).get("stratum"), w = s && WINGS.find((x) => x.id === s);
+  if (w) { st.band = w.band; G.chose = PID; }
+}
 newRun();
 loadMonster(0, true);
 $("prob").textContent = "7 + 8 =";

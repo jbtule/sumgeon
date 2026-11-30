@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- A grown-up tool for testing a fight: pick a stratum, a monster, a floor, a depth and (or not)
+     one problem, and the game opens straight into it (its ?enter, ?stratum, ?monster, ?floor,
+     ?depth, ?fact and ?again test aids). Nothing in the game links here, and search engines are
+     asked to skip it. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Fight picker · Sumgeon</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap">
+<style>
+  body{margin:0;background:#12242b;color:#f3efe4;font:600 17px Nunito,sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 48px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  h1{font:400 28px Bungee,sans-serif;color:#ffc93c;margin:0}
+  p{color:#b9c4c4;margin:6px 0 16px}
+  .badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px;border:1.5px solid #2c4a55;border-radius:999px;background:#1a313a;color:#b9c4c4;font-size:.75rem;font-weight:800;text-decoration:none}
+  .badge svg{width:14px;height:14px}
+  #buildSha{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  label{display:block;margin:0 0 14px;font-weight:900}
+  select,input[type=number]{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #2c4a55;background:#1a313a;color:inherit;font:800 17px Nunito,sans-serif}
+  .row{display:flex;gap:12px}.row label{flex:1}
+  .checks{display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 18px}
+  .checks label{display:flex;align-items:center;gap:8px;margin:0;font-weight:800}
+  .checks input{width:22px;height:22px}
+  a.go{display:block;text-align:center;background:#ff5a4e;color:#fff;border-radius:16px;padding:16px;font:400 22px Bungee,sans-serif;text-decoration:none}
+  code{display:block;margin-top:12px;color:#b9c4c4;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Fight picker</h1>
+  <!-- scripts/stamp.mjs fills in the commit at deploy time; locally it reads "devsha2" (js/build.js DEV_SHA). -->
+  <a class="badge" id="buildLink" href="https://github.com/jbtule/sumgeon" target="_blank" rel="noopener" title="Deployed version">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    <span id="buildSha">devsha2</span>
+  </a>
+  </div>
+  <p>Opens the game straight into a fight, as the player playing on this device (their answers count). A stratum not open yet plays anyway, for this visit only.</p>
+  <label>Stratum <select id="stratum"></select></label>
+  <label>Monster <select id="monster"></select></label>
+  <div class="row"><label>Floor <select id="floor"></select></label><label>Depth <input id="depth" type="number" min="1" max="60" value="1" inputmode="numeric"></label></div>
+  <label>Problem <select id="fact"></select></label>
+  <div class="checks">
+    <label><input type="checkbox" id="again"> Same problem every time</label>
+    <label><input type="checkbox" id="spells"> Spells</label>
+    <label><input type="checkbox" id="moments"> Hero Moments</label>
+    <label><input type="checkbox" id="chest"> A chest after each floor</label>
+    <label><input type="checkbox" id="stacked"> Stack sums</label>
+  </div>
+  <a class="go" id="go" href="../../">Fight!</a>
+  <code id="url"></code>
+</main>
+<!-- The game's modules, stamped with the deployed commit by scripts/stamp.mjs. Locally it's empty
+     and the plain files load. -->
+<script type="importmap">
+{ "imports": {} }
+</script>
+<script type="module" src="fight.js"></script>
+</body>
+</html>
