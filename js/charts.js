@@ -328,7 +328,9 @@ export function chartQuestion(f) {
     if (q.k === "n") return `How many ${many(q.a)}?`;
     if (q.k === "m") return `How many more ${many(q.a)} than ${many(q.b)}?`;
     if (q.k === "f") return `How many fewer ${many(q.a)} than ${many(q.b)}?`;
-    if (q.k === "t") return `How many ${many(q.a)} and ${many(q.b)} in all?`;
+    // Two put together (2.MD.D.10, "put together"): "together", not "in all", which sounds like
+    // every row's count.
+    if (q.k === "t") return `How many ${many(q.a)} and ${many(q.b)} together?`;
     if (q.k === "x") return f.form === "B" ? "How many in the tallest bar?" : "How many in the longest row?";
     return "How many in all?";
   }
@@ -352,6 +354,7 @@ export function spokenChartAnswer(f) {
     if (q.k === "n") return `${N} ${thing(q.a)}.`;
     if (q.k === "m" || q.k === "f") return `${N} ${q.k === "m" ? "more" : "fewer"} ${thing(q.a)}.`;
     if (q.k === "x") return `The most is ${n} ${thing(mostOf(f))}.`;
+    if (q.k === "t") return `${N} ${many(q.a)} and ${many(q.b)} together.`;
     return `${N} in all.`;
   }
   if (q.k === "mo" || q.k === "ra" || q.k === "me") return `The ${{ mo: "mode", ra: "range", me: "median" }[q.k]} is ${n}.`;
@@ -364,7 +367,7 @@ export function spokenChartAnswer(f) {
 export function chartLine(f) {
   const q = f.ask, M = (o) => cap(many(o));
   let t;
-  if (f.cats) t = q.k === "n" ? `${M(q.a)}:` : q.k === "m" ? `More ${many(q.a)} than ${many(q.b)}:` : q.k === "f" ? `Fewer ${many(q.a)} than ${many(q.b)}:` : q.k === "t" ? `${M(q.a)} and ${many(q.b)}:` : q.k === "x" ? (f.form === "B" ? "Tallest bar:" : "Longest row:") : "In all:";
+  if (f.cats) t = q.k === "n" ? `${M(q.a)}:` : q.k === "m" ? `More ${many(q.a)} than ${many(q.b)}:` : q.k === "f" ? `Fewer ${many(q.a)} than ${many(q.b)}:` : q.k === "t" ? `${M(q.a)} and ${many(q.b)} together:` : q.k === "x" ? (f.form === "B" ? "Tallest bar:" : "Longest row:") : "In all:";
   else if (q.k === "mo" || q.k === "ra" || q.k === "me") t = `${{ mo: "Mode", ra: "Range", me: "Median" }[q.k]}:`;
   else if (f.form === "F") t = `${cap(PLACES[f.obj][1])} in all:`;
   else if (f.form === "L") t = f.den > 1 ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
