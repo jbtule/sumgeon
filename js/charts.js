@@ -98,6 +98,7 @@ export const CHART_LEVELS = [
   { id: "pic1", name: "Picture charts", grade: "1st", stratum: "hall" },
   { id: "pic2", name: "Picture graphs", grade: "2nd", stratum: "mines" },
   { id: "bar2", name: "Bar graphs", grade: "2nd", stratum: "mines" },
+  { id: "plot2", name: "Line plots", grade: "2nd", stratum: "mines" },
   { id: "spic3", name: "Scaled picture graphs", grade: "3rd", stratum: "tower" },
   { id: "sbar3", name: "Scaled bar graphs", grade: "3rd", stratum: "tower" },
   { id: "freq4", name: "Frequency tables", grade: "4th", stratum: "forge" },
@@ -146,7 +147,7 @@ function setOf(f) {
     if (f.scale > 1) return f.form === "P" ? "spic3" : "sbar3";
     return f.form === "B" ? "bar2" : f.cats.length > 3 ? "pic2" : "pic1";
   }
-  if (f.form === "L") return f.ask.k === "me" ? "med5" : "plot4";
+  if (f.form === "L") return f.ask.k === "me" ? "med5" : isLen(f) && f.den === 1 ? "plot2" : "plot4";
   return f.form === "F" ? "freq4" : "line5";
 }
 const qText = (q) => [q.k, q.a, q.b, q.v, q.d, q.d2].filter((x) => x !== undefined).join(".");
@@ -258,7 +259,11 @@ export function chartFacts() {
   // seed: the data sets come from the main one as before, which still makes the draws the old
   // questions made, so every other grade's data (and keys) stay as they were.
   const rnd2 = seeded(2028);
-  const second = (form, qs) => { for (let i = 0; i < 5; i++) { const d = catData(form, 1, 4, 1, 9, 1, 30, rnd); catQuestions(d, ["n", "t", "m", "f", "a"], rnd); for (const q of secondQuestions(d, qs, rnd2)) add({ ...d, ask: q }); } };
+  // "Together" only on bar graphs (2026-11-29): two rows of pictures put together is counting
+  // pictures, as "how many" would be; on a bar graph it's reading two bars and adding (the 2nd
+  // grade guide: "solve addition and subtraction problems using information presented"). Still
+  // drawn, so nothing after it moves.
+  const second = (form, qs) => { for (let i = 0; i < 5; i++) { const d = catData(form, 1, 4, 1, 9, 1, 30, rnd); catQuestions(d, ["n", "t", "m", "f", "a"], rnd); for (const q of secondQuestions(d, qs, rnd2)) if (!(form === "P" && q.k === "t")) add({ ...d, ask: q }); } };
   second("P", ["x", "t", "m", "f"]);
   second("B", ["n", "x", "t", "m", "f"]);
   // 3rd grade: each picture = 2 (halves for the odd ones) or 5; bars by 2s or 5s.
@@ -296,6 +301,16 @@ export function chartFacts() {
       add({ form: "G", scale, obj, vals, ask: { k: "c", d, d2 } });
     }
   }
+  // 2nd grade's line plots (2.DS.A.1-2, the guide's "Read and Make Line Plots"): things measured
+  // to the nearest whole inch, an X for each. How many are 6 inches long, and how many are longer
+  // than 5 (adding the stacks past it). Their own seed, so no other grade's keys move.
+  const rnd3 = seeded(2030), LEN = ["torch", "key", "shield", "bone"]; // things measured, none a 4th grade plot's count in a place (PLACES)
+  for (let i = 0; i < 8; i++) {
+    const obj = LEN[i % 4], from = int(2, 5, rnd3), to = from + int(4, 5, rnd3), vals = plotVals(from, to, int(8, 12, rnd3), 5, false, rnd3);
+    const at = pickN([...new Set(vals)], 1, rnd3)[0], gt = int(from + 1, to - 2, rnd3);
+    add({ form: "L", den: 1, obj, from, to, vals, ask: { k: "at", v: at } });
+    add({ form: "L", den: 1, obj, from, to, vals, ask: { k: "gt", v: gt } });
+  }
   return (factCache = out);
 }
 export const chartLevel = (id) => CHART_LEVELS.find((l) => l.id === id) || CHART_LEVELS[0];
@@ -312,12 +327,15 @@ const things = (list) => cap(list.join(", ")) + ".";
 export const lenLabel = (u, den) => `${Math.floor(u / den)}${u % den ? ["", "¼", "½", "¾"][(u % den) * 4 / den] : ""}`;
 const HALVES = { 1: "one fourth", 2: "a half", 3: "three fourths" };
 export const lenWords = (u, den) => spoken(Math.floor(u / den)) + (u % den ? " and " + HALVES[(u % den) * 4 / den] : "") + (u === den ? " inch" : " inches");
-const plotLabel = (f, u) => (f.den > 1 ? lenLabel(u, f.den) : String(u));
+// A line plot of lengths (in inches: 2nd grade's whole inches, fractions of an inch later), or of
+// counts in places (4th grade's gems in each chest).
+const isLen = (f) => f.den > 1 || !PLACES[f.obj];
+const plotLabel = (f, u) => (isLen(f) ? lenLabel(u, f.den) : String(u));
 // What the chart is, said first: the things in it (a pre-reader can't read the labels), or its
 // title.
 function intro(f) {
   if (f.cats) return (f.form === "P" && f.scale > 1 ? `Each picture is ${spoken(f.scale)}. ` : "") + things(f.cats.map((c) => many(c[0])));
-  if (f.form === "L" && f.den > 1) return `${cap(OBJECTS[f.obj].one)} lengths, in inches.`;
+  if (f.form === "L" && isLen(f)) return `${cap(OBJECTS[f.obj].one)} lengths, in inches.`;
   if (f.form === "L" || f.form === "F") return `${cap(many(f.obj))} ${eachPlace(f.obj)}.`;
   return `${cap(many(f.obj))} ${DAILY[f.obj]} each day.`;
 }
@@ -339,7 +357,7 @@ export function chartQuestion(f) {
   if (q.k === "me") return "What is the median?";
   if (f.form === "F") return `How many ${PLACES[f.obj][1]} in all?`;
   if (f.form === "L") {
-    if (f.den > 1) return q.k === "at" ? `How many ${many(f.obj)} are ${lenWords(q.v, f.den)} long?` : `How many ${many(f.obj)} are longer than ${lenWords(q.v, f.den)}?`;
+    if (isLen(f)) return q.k === "at" ? `How many ${many(f.obj)} are ${lenWords(q.v, f.den)} long?` : `How many ${many(f.obj)} are longer than ${lenWords(q.v, f.den)}?`;
     return `How many ${PLACES[f.obj][1]} have ${spoken(q.v)} ${q.v === 1 ? OBJECTS[f.obj].one : many(f.obj)}?`;
   }
   if (q.k === "v") return `How many ${many(f.obj)} on day ${spoken(q.d)}?`;
@@ -359,7 +377,7 @@ export function spokenChartAnswer(f) {
   }
   if (q.k === "mo" || q.k === "ra" || q.k === "me") return `The ${{ mo: "mode", ra: "range", me: "median" }[q.k]} is ${n}.`;
   if (f.form === "F") return `${N} ${f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]} in all.`;
-  if (f.form === "L") return `${N} ${f.den > 1 ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]}.`;
+  if (f.form === "L") return `${N} ${isLen(f) ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]}.`;
   if (q.k === "v") return `${N} ${thing(f.obj)} on day ${spoken(q.d)}.`;
   return `${N} ${f.vals[q.d2 - 1] > f.vals[q.d - 1] ? "more" : "fewer"}.`;
 }
@@ -370,7 +388,7 @@ export function chartLine(f) {
   if (f.cats) t = q.k === "n" ? `${M(q.a)}:` : q.k === "m" ? `More ${many(q.a)} than ${many(q.b)}:` : q.k === "f" ? `Fewer ${many(q.a)} than ${many(q.b)}:` : q.k === "t" ? `${M(q.a)} and ${many(q.b)} together:` : q.k === "x" ? (f.form === "B" ? "Tallest bar:" : "Longest row:") : "In all:";
   else if (q.k === "mo" || q.k === "ra" || q.k === "me") t = `${{ mo: "Mode", ra: "Range", me: "Median" }[q.k]}:`;
   else if (f.form === "F") t = `${cap(PLACES[f.obj][1])} in all:`;
-  else if (f.form === "L") t = f.den > 1 ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
+  else if (f.form === "L") t = isLen(f) ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
   else t = q.k === "v" ? `Day ${q.d}:` : `${f.vals[q.d2 - 1] > f.vals[q.d - 1] ? "More" : "Fewer"} on day ${q.d2} than day ${q.d}:`;
   return [t + " ", null];
 }
@@ -611,7 +629,12 @@ function plotSvg(f, o) {
     s += chalk(`M${f1(g.x(u))} ${g.y - (whole ? 7 : 5)} V${g.y + (whole ? 7 : 5)}`, whole ? 2.5 : 2);
     s += text(g.x(u), g.y + 24, plotLabel(f, u), { size: whole ? 15 : 13, big: whole });
   }
-  s += text(W / 2, Math.min(H - 12, g.y + 52), f.den > 1 ? `${cap(OBJECTS[f.obj].one)} lengths (inches)` : `${cap(many(f.obj))} ${eachPlace(f.obj)}`, { size: 13, color: MUTED });
+  s += text(W / 2, Math.min(H - 12, g.y + 52), isLen(f) ? `${cap(OBJECTS[f.obj].one)} lengths (inches)` : `${cap(many(f.obj))} ${eachPlace(f.obj)}`, { size: 13, color: MUTED });
+  // The key, top left (the tallest stack, 6, still ends below it): what an X is, "✕ = 1 torch"
+  // with a torch drawn by it, or "✕ = 1 chest" for 4th grade's counts in places.
+  const keyWord = `= 1 ${isLen(f) ? OBJECTS[f.obj].one : PLACES[f.obj][0]}`;
+  s += X(26, 22) + text(39, 28, keyWord, { size: 16, color: INK, anchor: "start" });
+  if (isLen(f)) s += iconSvg(f.obj, 39 + 8.4 * keyWord.length + 14, 21, 24);
   // The median, crossing off one from each end: crossed[i] for the X at i.
   const pairs = (N - 1) / 2, cross = q.k === "me" && o.hint ? (o.worked ? pairs : Math.floor(pairs / 2)) : 0;
   xs.forEach((p, i) => { const off = i < cross || i >= N - cross; s += X(p.x, p.y, INK, off ? ".3" : null); if (off) over += chalk(`M${f1(p.x - 8)} ${f1(p.y + 7)} L${f1(p.x + 8)} ${f1(p.y - 7)}`, 2.5, CORAL); });
@@ -641,7 +664,7 @@ function plotSvg(f, o) {
       over += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="11" fill="none" stroke="${GOLD}" stroke-width="3"/>`;
     }
   }
-  return frame(back + s + over, `a line plot of ${f.den > 1 ? `${OBJECTS[f.obj].one} lengths` : `${many(f.obj)} ${eachPlace(f.obj)}`}`);
+  return frame(back + s + over, `a line plot of ${isLen(f) ? `${OBJECTS[f.obj].one} lengths` : `${many(f.obj)} ${eachPlace(f.obj)}`}`);
 }
 
 /* ---------- frequency tables ---------- */
@@ -717,7 +740,7 @@ export function chartHint(f, worked) {
     return { say: counted("Count one row, then count on", rowSteps(f, g, first).map((p) => p.v), false, by) };
   }
   if (f.form === "L") {
-    const at = (u) => (f.den > 1 ? lenLabel(u, f.den) : String(u));
+    const at = (u) => (isLen(f) ? lenLabel(u, f.den) : String(u));
     if (q.k === "at") return { say: worked ? `${A} ${A === 1 ? "X" : "Xs"} at ${at(q.v)}.` : counted(`Find ${at(q.v)}. Count the Xs above it`, upTo(A, 1), false) };
     if (q.k === "gt") return { say: worked ? `${A} ${A === 1 ? OBJECTS[f.obj].one : many(f.obj)} are longer than ${at(q.v)} inches.` : counted(`Longer than ${at(q.v)} is to the right of it. Count those Xs`, upTo(A, 1), false) };
     if (q.k === "mo") return { say: worked ? `${A} has the most Xs. The mode is ${A}.` : "The mode has the most Xs. Find the tallest stack." };

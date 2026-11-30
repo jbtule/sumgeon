@@ -123,7 +123,7 @@ export const PATHS = {
     step("Add and subtract within 1000", [["second", "Add within 1000"], ["second", "Add within 1000, regrouping"], ["second", "Subtract within 1000"], ["second", "Subtract within 1000, regrouping"]], ["Margot-Rythm", "Haberhasher"], 2, P),
     step("Up to four numbers", [["sumsM", "Three two-digit numbers"], ["sumsM", "Four two-digit numbers"]], ["Triceraplus"], 2),
     LENGTH("Measure with rulers", "lengthM", ["Inches on a ruler", "Centimeters on a ruler", "Feet and meters", "Not from 0", "More or fewer units?", "About how long?", "How much longer?", "Add and subtract lengths"], 3, true),
-    CHARTS("chartsM", ["Picture graphs", "Bar graphs"], 3),
+    CHARTS("chartsM", ["Picture graphs", "Bar graphs", "Line plots"], 3),
     step("Shapes and equal shares", [["shapesM", "Sides, corners and faces"], ["shapesM", "Equal shares"], ["shapesM", "Rows and columns of squares"]], ["Polly-Gon"], 3, P),
     step("Arrays", [["arrays", "Arrays of 2 and 3 rows"], ["arrays", "Arrays of 4 and 5 rows"]], ["Squaresquatch"], 3, P),
     step("Even and odd, count by 2s", [["patM", "Count by 2s"], ["patM", "Odd and even to 20"], ["patM", "Odd and even to 100"]], ["Slimelipsis"], 3)
