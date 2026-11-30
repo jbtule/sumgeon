@@ -453,6 +453,7 @@ function partsSvg(p, hint, worked) {
   // Some parts shaded (Halfling's fractions of a shape, p.k of them): shaded all along, and
   // numbered only worked (numbered partway, the count would show how many are shaded).
   const lit = SHADE.on, base = some || unit ? SHADE.off : "#5cc8ff";
+  if (some || unit) s += HATCH;
   const shade = (i) => (some ? (i < p.k ? lit : null) : unit ? (i === 0 ? lit : null) : hint && labelOf(i, p.n, worked) != null && labelOf(i, p.n, worked) !== "?" ? (i % 2 ? "#ff8a7f" : GOLD) : null);
   const label = (i) => (some ? (worked ? i + 1 : null) : unit && worked && i === 0 ? `1/${p.n}` : labelOf(i, p.n, worked));
   const tag = (x, y, i) => { const l = label(i); if (!hint || l == null) return ""; return String(l).includes("/") ? fracBadge(x, y, l) : badge(x, y, l, i === p.n - 1); };
@@ -461,7 +462,7 @@ function partsSvg(p, hint, worked) {
     s += house(`<circle cx="${c}" cy="${c}" r="${r}"/>`, base);
     for (let i = 0; i < p.n; i++) {
       const a0 = rad(-90 + i * 360 / p.n), a1 = rad(-90 + (i + 1) * 360 / p.n);
-      if (shade(i)) s += `<path d="M${c} ${c} L${f1(c + r * Math.cos(a0))} ${f1(c + r * Math.sin(a0))} A${r} ${r} 0 0 1 ${f1(c + r * Math.cos(a1))} ${f1(c + r * Math.sin(a1))} Z" fill="${shade(i)}" opacity=".85"/>`;
+      if (shade(i)) s += `<path d="M${c} ${c} L${f1(c + r * Math.cos(a0))} ${f1(c + r * Math.sin(a0))} A${r} ${r} 0 0 1 ${f1(c + r * Math.cos(a1))} ${f1(c + r * Math.sin(a1))} Z" fill="${shade(i)}" opacity="${some || unit ? 1 : 0.85}"/>`;
     }
     for (let i = 0; i < p.n; i++) { const a = rad(-90 + i * 360 / p.n); s += `<path d="M${c} ${c} L${f1(c + r * Math.cos(a))} ${f1(c + r * Math.sin(a))}" stroke="${DK}" stroke-width="5" stroke-linecap="round"/>`; }
     s += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${DK}" stroke-width="5"/>`;
@@ -479,16 +480,18 @@ function partsSvg(p, hint, worked) {
   }
   s += house(poly([[0, 0], [W, 0], [W, H], [0, H]]), base);
   parts.forEach((q, i) => {
-    if (shade(i)) s += `<g fill="${shade(i)}" opacity=".85">${poly(q)}</g>`;
+    if (shade(i)) s += `<g fill="${shade(i)}" opacity="${some || unit ? 1 : 0.85}">${poly(q)}</g>`;
     s += `<g fill="none" stroke="${DK}" stroke-width="5" stroke-linejoin="round">${poly(q)}</g>`;
   });
   // A diagonal half's middle is a third of the way in from its square corner.
   parts.forEach((q, i) => { const cx = q.reduce((t, v) => t + v[0], 0) / q.length, cy = q.reduce((t, v) => t + v[1], 0) / q.length; s += tag(cx, cy, i); });
   return svgBox(W, H, s, `a rectangle in ${p.n} equal parts`);
 }
-// Shaded and not, as on a worksheet: the shaded parts colored in (coral), the rest left white. Gold
-// on the shape's blue read as two colors, not as shaded and unshaded (the user, 2026-11-30).
-const SHADE = { on: "#ff5a4e", off: "#f3efe4" };
+// Shaded and not, as on a worksheet: the shaded parts filled with lines, as a pencil shades them,
+// the rest left empty (white). Gold on the shape's blue read as two colors, not as shaded and
+// unshaded (the user, 2026-11-30, who asked for line shading).
+const SHADE = { on: "url(#fhatch)", off: "#f3efe4" };
+const HATCH = `<defs><pattern id="fhatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="${SHADE.off}"/><line x1="0" y1="0" x2="0" y2="9" stroke="#e0483d" stroke-width="5"/></pattern></defs>`;
 // A circle or a rectangle in n equal parts with k of them shaded (Halfling, numberline.js).
 export const shadeSvg = (whole, n, cut, k, opt = {}) => partsSvg({ kind: "shade", whole, n, cut, k }, !!opt.hint, !!opt.worked);
 // "1/4" in a gold rounded tag, for the shaded part of a unit fraction, worked.
