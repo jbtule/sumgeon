@@ -974,6 +974,15 @@ $("dive").addEventListener("click", (e) => {
 });
 // depth: how deep into this Wing (wings.js); the deepest reached when not given. rift: the
 // Legendary Rift's run, one floor: the golden Legend and its exam (riftOf).
+// The problem area emptied between runs (start, keepGoing's first problem draws its own).
+function clearProblem() {
+  G.cur = null; G.input = "";
+  $("prob").innerHTML = ""; $("ans").textContent = ""; $("ans").className = "ans";
+  $("hint").hidden = true; $("hintBtn").hidden = true;
+  if ($("pad").dataset.mode !== "num") padUI("num");
+  sigilReset();
+  for (const id of ["charge", "down", "armor", "cd", "superCharge", "armed"]) if ($(id)) $(id).hidden = true;
+}
 function newRun(depth, rift) {
   document.body.dataset.stratum = wing().id; // its wall and colors (styles.css)
   backdropUI();
@@ -4839,6 +4848,10 @@ function start(depth, enter, voiced, pause, rift) {
     if (once("hit")) say("p", PHRASE.hitHow, false, () => !G.tries && G.running);
     newProblem();
   };
+  // The last run's problem goes, whatever it was: its answer, a spell's pad and its drawing, an
+  // open hint, a badge (after a boss, Go deeper showed the winning answer, or the spell, for a
+  // moment before the new run's first problem).
+  clearProblem();
   if (!pause) return go();
   // The room shows empty: the nameplate too, which still named the start screen's monster, and
   // the run's own hearts (they showed the last run's until the monster came).
