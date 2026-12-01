@@ -641,7 +641,9 @@ function probUI() {
   // Time (Tick-Tockus): the clock is the monster itself (clockArt), so here only the line: "□
   // o'clock", "3:□", or "□:□□" in two slots. Elapsed time shows its two clocks (or one) over it,
   // and a time asked by another monster (a missed one coming back) a plain clock.
-  else if (p.op === "⌚" && p.draw) box.innerHTML = `<span class="digiclock" role="img" aria-label="${digital(p.h, p.m)}">${digital(p.h, p.m)}</span><span class="find tline">Draw the hands!</span>`;
+  // Drawing the hands: the time is on Tick-Tockus's digital face (clockArt); on another monster's
+  // floor (a missed one coming back), a digital readout over the line.
+  else if (p.op === "⌚" && p.draw) box.innerHTML = `${onClock() ? "" : `<span class="digiclock" role="img" aria-label="${digital(p.h, p.m)}">${digital(p.h, p.m)}</span>`}<span class="find tline">Draw the hands!</span>`;
   else if (p.op === "⌚") box.innerHTML = timePicture(p) + `<span class="find tline">${clockFactLine(p).map((x, i, a) => (x !== null ? esc(x) : slotHTML(a.slice(0, i).filter((y) => y === null).length, p))).join("")}</span>`;
   // What comes next (Slimelipsis): the row of slimes, the □ one glowing and filling as you type.
   else if (p.op === "…") box.innerHTML = slimeRow(p);
@@ -826,8 +828,9 @@ const onClock = () => { const m = G.floors && G.floors[G.floor]; return !!m && (
 function clockArt(layer) {
   const p = G.cur;
   if (!onClock() || !p || p.op !== "⌚") return;
-  // Drawing the hands: Tick-Tockus keeps its own 10:10, since showing the time would be the answer.
-  $("mon").innerHTML = monsterArt(Object.assign({}, G.floors[G.floor], p.draw ? {} : { at: { h: p.h, m: p.m, layer } }));
+  // Drawing the hands: Tick-Tockus turns into a digital clock showing the time to draw (its hands
+  // would be the answer; it used to keep its own 10:10 beside a separate readout).
+  $("mon").innerHTML = monsterArt(Object.assign({}, G.floors[G.floor], { at: p.draw ? { h: p.h, m: p.m, digital: true } : { h: p.h, m: p.m, layer } }));
 }
 // Quarterjack wearing the problem's fraction on its jersey (monsters.js jerseyFrac; ¼ with none),
 // as Tick-Tockus shows the time asked; Graphzilla's back plates rising as the chart's bars
