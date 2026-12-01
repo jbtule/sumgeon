@@ -92,7 +92,7 @@ h1 b{color:var(--coral);font-weight:400}
 .btns .big.wait{opacity:.5;filter:saturate(.4)}
 .btns .warn{flex:1 0 100%;margin:0;min-height:0;text-align:center}
 /* "Keep going?" (a run the app lost in the background) above Enter, full width, with where it was. */
-.btns.keep{flex-wrap:wrap}
+.btns.keep,.card.page .btns.keep{flex-wrap:wrap} /* .card.page: over the phone's docked row (nowrap). Without the Add to Home Screen line (in the Home Screen app), which forces a wrap, Keep going and Enter sat side by side and pushed the start screen sideways */
 .btns.keep #keepGoing{flex:1 0 100%;order:-1;white-space:normal;line-height:1.1}
 .btns.keep #keepGoing small{display:block;margin-top:3px;font:800 .5em Nunito,sans-serif;letter-spacing:.02em;opacity:.85}
 /* A newly opened stratum, announced on the end card. */
