@@ -185,3 +185,27 @@ assert.deepEqual(readTime("10", "05"), { h: 10, m: 5 });
 assert.deepEqual(readTime("12", "00"), { h: 12, m: 0 });
 
 console.log("✓ clock: hands, problems, words and hints; elapsed time");
+
+// Drawing the hands: Tick-Tockus turns into a digital clock (clockSvg digital, sevenSeg): the time
+// in seven-segment digits on a dark face, no hands, no numbers, no ticks, nothing that gives the
+// hands away.
+{
+  const { sevenSeg, clockMonster } = await import("../js/clock.js");
+  const segs = (t) => (sevenSeg(t, 0, 0, 60).match(/<path /g) || []).length, dots = (t) => (sevenSeg(t, 0, 0, 60).match(/<circle /g) || []).length;
+  // Lit segments per digit: 1 has 2, 0 has 6, 8 has 7, 4 has 4; the colon two dots.
+  assert.equal(segs("1:00"), 2 + 6 + 6); assert.equal(dots("1:00"), 2);
+  assert.equal(segs("12:30"), 2 + 5 + 5 + 6); assert.equal(segs("8:45"), 7 + 4 + 5);
+  const d = clockSvg(1, 0, { digital: true });
+  assert.ok(/A digital clock showing 1:00/.test(d));
+  assert.equal(d.includes("#ff5a4e"), false, "no hour hand");
+  for (const t of [[3, 30], [12, 0], [7, 45]]) {
+    const dd = clockSvg(t[0], t[1], { digital: true }), plain = clockSvg(t[0], t[1]);
+    assert.ok(plain.length > dd.length, "much less drawn: no ticks, numbers or hands");
+    assert.ok(!dd.includes("ghost") && (dd.match(/<path /g) || []).length < 40);
+  }
+  assert.ok(clockMonster("#e8679f", { h: 1, m: 0, digital: true }).includes("drop-shadow(0 0 3px #7fdc8a"), "the monster draws it");
+  assert.ok(!clockMonster("#e8679f", { h: 1, m: 0 }).includes("#7fdc8a"), "and only when asked");
+  const app = (await import("node:fs")).readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/at: p\.draw \? \{ h: p\.h, m: p\.m, digital: true \}/.test(app), "Tick-Tockus shows the time to draw, digitally");
+  console.log("✓ clock: the digital face for drawing the hands");
+}

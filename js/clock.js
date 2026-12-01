@@ -231,6 +231,36 @@ function sweep(b, a = 0) {
     + `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x} ${y}" fill="none" stroke="${CLOCK_COLORS.minute}" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round"/>`;
 }
 
+// A digital clock's readout ("1:00", "12:30") in seven-segment digits, centered at cx, cy, digits
+// dh tall: its segments green with a glow. Drawn from shapes
+// (no font), like every monster.
+const SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+export const DIGI = { lit: "#7fdc8a", screen: "#0c171c" };
+export function sevenSeg(text, cx, cy, dh) {
+  // Each digit in a box w × dh: vertical bars just inside its sides, horizontal bars meeting them
+  // with pointed ends, a hairline apart (k), and a clear gap between digits.
+  const t = dh * 0.15, w = dh * 0.56, gap = dh * 0.2, colon = dh * 0.16, k = dh * 0.025, f = (v) => v.toFixed(1);
+  const width = [...text].reduce((s, ch) => s + (ch === ":" ? colon : w) + gap, -gap);
+  let x = cx - width / 2, lit = "";
+  const top = cy - dh / 2, mid = cy, bot = cy + dh / 2;
+  const hz = (x0, y) => { const L = x0 + t / 2 + k, R = x0 + w - t / 2 - k; return `<path d="M${f(L)} ${f(y)} L${f(L + t / 2)} ${f(y - t / 2)} L${f(R - t / 2)} ${f(y - t / 2)} L${f(R)} ${f(y)} L${f(R - t / 2)} ${f(y + t / 2)} L${f(L + t / 2)} ${f(y + t / 2)}Z"/>`; };
+  const vt = (xc, y0, y1) => { const A = y0 + k, B = y1 - k; return `<path d="M${f(xc)} ${f(A)} L${f(xc + t / 2)} ${f(A + t / 2)} L${f(xc + t / 2)} ${f(B - t / 2)} L${f(xc)} ${f(B)} L${f(xc - t / 2)} ${f(B - t / 2)} L${f(xc - t / 2)} ${f(A + t / 2)}Z"/>`; };
+  for (const ch of text) {
+    if (ch === ":") {
+      const r = t * 0.55, xx = x + colon / 2;
+      lit += `<circle cx="${f(xx)}" cy="${f(mid - dh * 0.2)}" r="${f(r)}"/><circle cx="${f(xx)}" cy="${f(mid + dh * 0.2)}" r="${f(r)}"/>`;
+      x += colon + gap; continue;
+    }
+    const on = SEG[ch] || "", l = x + t / 2, r = x + w - t / 2, yt = top + t / 2, yb = bot - t / 2;
+    const segs = { a: hz(x, yt), g: hz(x, mid), d: hz(x, yb), f: vt(l, yt, mid), b: vt(r, yt, mid), e: vt(l, mid, yb), c: vt(r, mid, yb) };
+    for (const kk of on) lit += segs[kk];
+    x += w + gap;
+  }
+  // (The unlit segments aren't drawn: beside a lone 1 they made a faint ghost 8 a pre-reader could
+  // read as a digit.)
+  return `<g fill="${DIGI.lit}" style="filter:drop-shadow(0 0 3px ${DIGI.lit}99)">${lit}</g>`;
+}
+
 // The clock at h:m. opt.numbers: "hand" (default, handwritten) or "bungee"; opt.hint: a hint layer from
 // clockHint ({ ring: [hour numbers to ring], glow: "hour", fives: last 5s label, ask: the label
 // at the hand, ones: [minute ticks to light] }); opt.label: the aria label. The clock is
@@ -246,6 +276,13 @@ export function clockSvg(h, m, opt = {}) {
   s += `<g fill="${DK}" stroke="${DK}" stroke-width="9">${bell(-38)}${bell(38)}</g><g fill="${GOLD}">${bell(-38)}${bell(38)}</g><g fill="url(#clocksh)">${bell(-38)}${bell(38)}</g>`;
   // The rim and face.
   s += `<circle cx="${c}" cy="${c}" r="${rim + 8}" fill="${DK}" stroke="${DK}" stroke-width="9"/><circle cx="${c}" cy="${c}" r="${rim + 8}" fill="${CLOCK_COLORS.rim}"/><circle cx="${c}" cy="${c}" r="${rim + 8}" fill="url(#clocksh)"/>`;
+  // opt.digital: a digital clock's face, the time in seven-segment digits on a dark screen, and
+  // nothing else (drawing the hands: the kid reads the digital time on Tick-Tockus and draws it).
+  if (opt.digital) {
+    s += `<circle cx="${c}" cy="${c}" r="${face}" fill="${DIGI.screen}" stroke="${DK}" stroke-width="4"/>`;
+    s += sevenSeg(digital(h, m), c, c, h >= 10 ? 50 : 60);
+    return `<svg viewBox="0 0 ${CLOCK.size} ${CLOCK.size}" class="clock" role="img" aria-label="${opt.label || "A digital clock showing " + digital(h, m)}">${s}</svg>`;
+  }
   s += `<circle cx="${c}" cy="${c}" r="${face}" fill="${CREAM}" stroke="${DK}" stroke-width="4"/>`;
   if (hint.fives != null || hint.ask) s += sweep(m);
   // Elapsed time's sweep, from one minute to another (hint.from, hint.to).
@@ -616,7 +653,7 @@ export function clockFactHint(f, worked) {
 export const MON_CLOCK = { s: 0.6, cx: 100, cy: 94 };
 export function clockMonster(c, at) {
   const t = at || { h: 10, m: 10 }, { s, cx, cy } = MON_CLOCK;
-  const inner = clockSvg(t.h, t.m, { hint: t.layer, reach: { side: 50, below: 40 }, label: "Tick-Tockus" })
+  const inner = clockSvg(t.h, t.m, { hint: t.layer, reach: { side: 50, below: 40 }, label: "Tick-Tockus", digital: !!t.digital })
     .replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").split(TENTACLE).join(c);
   return `<g transform="translate(${cx} ${cy}) scale(${s}) translate(${-CLOCK.c} ${-CLOCK.c})">${inner}</g>`;
 }
