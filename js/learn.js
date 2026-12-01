@@ -640,11 +640,25 @@ export function skillClasses(path) {
   classCache.set(path, out);
   return out;
 }
-// The keys that count as mastered on this path: every fact at the top box, and every fact of a
-// skill class that's mastered as a whole.
+// Known up front: placed by skipping ahead, or right and fluent the first time it was seen (placed
+// at box 3), and not asked since (seen once, right once). The game already judged it known.
+export const knownUpFront = (r) => !!r && (r.b | 0) >= 3 && r.n === 1 && r.c === 1;
+// The keys that count as mastered on this path: every fact at the top box; every fact of a skill
+// class that's mastered as a whole; and every fact known up front in a step that has proved itself
+// (SKILL_MASTERED of its facts, or SKILL_SHARE when that's fewer, mastered by a real review).
+// Skipping ahead shouldn't slow the way to the Legend (Jay, 2026-12-01): a fluent player's skipped
+// facts each waited for a review of their own, a day apart, and a tester at depth 35 in the Hall
+// sat at 60% with 256 learned facts waiting, most of them known up front; with this, 85%. They
+// still come back as reviews, and the Legend's exam asks the ones not truly mastered first.
 export function masteredSet(path, recs) {
-  const set = new Set(pathFacts(path).filter((f) => topBox(recs[f.key])).map((f) => f.key));
+  const facts = pathFacts(path), set = new Set(facts.filter((f) => topBox(recs[f.key])).map((f) => f.key));
   for (const c of skillClasses(path)) if (c.keys.filter((k) => set.has(k)).length >= c.need) c.keys.forEach((k) => set.add(k));
+  const steps = new Map();
+  for (const f of facts) { if (!steps.has(f.step)) steps.set(f.step, []); steps.get(f.step).push(f.key); }
+  for (const keys of steps.values()) {
+    const proved = keys.filter((k) => topBox(recs[k])).length >= Math.min(SKILL_MASTERED, Math.ceil(SKILL_SHARE * keys.length));
+    if (proved) for (const k of keys) if (knownUpFront(recs[k])) set.add(k);
+  }
   return set;
 }
 
