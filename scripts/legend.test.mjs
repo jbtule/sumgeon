@@ -320,3 +320,23 @@ console.log("✓ legend: the Legendary Rift");
   assert.equal(Math.round(s7 * lf), 7); assert.equal(Math.round(s8 * lf), money.keys.length);
 }
 console.log("✓ legend: mastery by class");
+
+// Known up front (placed by skipping ahead, or right and fluent the first time, and not asked
+// since) counts as mastered once its step has proved itself: SKILL_MASTERED (or a third) of its
+// facts mastered by a real review. Skipping ahead shouldn't slow the way to the Legend.
+{
+  const { masteredSet, knownUpFront, pathFacts, SKILL_MASTERED } = await import("../js/learn.js");
+  const hall = WINGS.find((w) => w.id === "hall"), path = PATHS.hall;
+  const step = path.findIndex((s) => s.name === "Add and subtract tens"), keys = pathFacts(path).filter((f) => f.step === step).map((f) => f.key);
+  const placed = { b: 3, n: 1, c: 1, ms: 1000, t: 1, placed: 1 }, practised = { b: 3, n: 4, c: 3, ms: 2000, t: 1 }, top = { b: 4, n: 3, c: 3, ms: 1500, t: 1 };
+  assert.ok(knownUpFront(placed) && !knownUpFront(practised) && !knownUpFront({ b: 0, n: 1, c: 0 }));
+  const recs = (k) => Object.fromEntries(keys.map((key, i) => [key, i < k ? top : i < keys.length - 5 ? placed : practised]));
+  // Not proved yet (one short): only the reviewed ones count.
+  const short = masteredSet(path, recs(SKILL_MASTERED - 1));
+  assert.equal(keys.filter((k) => short.has(k)).length, SKILL_MASTERED - 1);
+  // Proved: the placed ones count too; the practised ones still wait for their review.
+  const proved = masteredSet(path, recs(SKILL_MASTERED));
+  assert.equal(keys.filter((k) => proved.has(k)).length, keys.length - 5);
+  assert.ok(legendShare(hall, recs(SKILL_MASTERED)) > legendShare(hall, recs(SKILL_MASTERED - 1)));
+}
+console.log("✓ legend: facts known up front count once their step proves itself");
