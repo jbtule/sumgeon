@@ -5,7 +5,7 @@ import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } f
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
-import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
+import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
 import { solidView } from "./solidgl.js";
@@ -1783,13 +1783,16 @@ function submit() {
       if (guarded) { sfx.clang(); if (once("guarded", 2)) say("p", PHRASE.guarded); }
       const wk = wind ? windBark() : null;
       if (wind) { sfx.powerUp(); say("p", BARK[wk]); }
-      pop((banish ? "Insta-banish!\n" : wind ? BARK[wk] + "\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
+      // One short line over the hit: the effort before the charge (its badge was already shown by
+      // the problem), "Hard work ×2!" (charge.js effortTag).
+      const work = effortTag(effort);
+      pop((banish ? "Insta-banish!\n" : wind ? BARK[wk] + "\n" : guarded ? "Guarded!\n" : held ? "Hangs on!\n" : work ? work + "\n" : G.cur.charge ? chargePop(G.cur.charge).trim() + "\n" : "") + (boost ? "Hero! " : bonus.power ? "Power! " : crit ? "Crit! " : "") + "−" + dmg, crit || bonus.power || !!boost);
       restartAnim($("mon"), "hit");
       if (crit && !mo) restartAnim($("arena"), "shake");
       // A hit capped from full HP (held, charge.js oneHit) says what it actually did, and that the
       // monster hangs on.
       const hitWord = bonus.power ? `${HEROES[team.captain].n} power hit` : crit ? "Critical hit" : G.cur.charge && G.cur.charge.up ? "Super charge! Hit" : "Hit";
-      setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : held ? `${hitWord} for ${dmg}! ${m.n} hangs on!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `Critical hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
+      setMsg(totem > 1 ? `Times Two Totem! Double hit for ${dmg}!` : held ? `${hitWord} for ${dmg}! ${m.n} hangs on!` : G.cur.reversed ? `Your ${G.cur.ans} is facing backwards. It faces this way → Half damage: ${dmg}` : G.cur.howTo ? `Here's how to write it. Hit for ${dmg}!` : level ? level : trait.note ? `${trait.note}: ${dmg}!` : boost ? `${momentName} hero hit for ${dmg}!` : bonus.power ? `${work ? work + " " : ""}${HEROES[team.captain].n} power hit for ${dmg}!` : crit ? `${work ? work + " " : ""}Critical hit for ${dmg}!` : work ? `${work} Hit for ${dmg}!` : G.cur.charge ? (G.cur.charge.up ? `Super charge! Hit for ${dmg}!` : `Braced! Hit for ${dmg}.`) : `Hit for ${dmg}!`, "good");
       hpUI(); streakUI();
       // A countdown that just ended: the Megapede uncurls, the armor drops.
       cdUI();

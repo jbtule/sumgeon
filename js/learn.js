@@ -159,12 +159,12 @@ export const BANDS = {
       equivFacts4(), fracCompare4(), fracOpFacts(), fracTimesFacts(), decimalFacts(), decCompareFacts(), angleFacts(), shapeAngleFacts(), rect4Facts(), unitFacts(), primeFacts(), moneyFacts()),
     levels: [
       ["Compare to a million", "cmp1m"], ["Round to any place", "round4"], ["Add and subtract to a million", "addsub4", 16000],
-      ["× 10, 100 and 1000", "x10"], ["Multiply by one digit", "x1", 16000], ["Two-digit × two-digit", "x2", 27000],
-      ["Divide by one digit", "div1", 18000], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000], ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
+      ["× 10, 100 and 1000", "x10"], ["Multiply by one digit", "x1", 16000, 3], ["Two-digit × two-digit", "x2", 27000],
+      ["Divide by one digit", "div1", 18000, 3], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000], ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
       ["Equivalent fractions", "equiv4"], ["Compare fractions", "cmpfrac"], ["Add and subtract fractions", "fracops", 12000], ["A fraction times a whole", "fractimes"],
       ["Tenths and hundredths", "dec"], ["Compare decimals", "cmpdec"],
       ["Angles", "angles"], ["Classify shapes", "classify"], ["Area and perimeter", "rect4", 12000], ["Measurement", "units"], ["Money with a decimal point", "money4", 15000]
-    ].map(([name, set, fluentMs]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}))
+    ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
   coinsK: { label: "Coins", strand: true, hearts: 7, fluentMs: 5000, facts: coinFacts, levels: COIN_LEVELS.slice(0, 2) },
@@ -1032,10 +1032,19 @@ export function hpOf(m, open, bandKey) {
 // answers' size (floorTypical, levelTypical). Until 2026-12-02 a hard problem hit no harder than a
 // quick one, so it didn't feel like progress.
 export const EFFORT_MAX = 3;
+// A level's own effort (its `effort`) stands instead where its time undersells the work against
+// the rest of the Forge: multiplying and dividing by one digit (2× and 2.25× by their times) took
+// 2.2% and 1.0% of a floor's HP a second after effort first counted, against a Forge median of
+// about 5% (2026-12-02). Both are 3× now. What still holds them back (the effort sim): HP counts
+// effort too, and their floors ask mostly written work, so it cancels there; Boss Guard caps about
+// one multiplying hit in seven (the Denominator asks it most); and a level's products run from
+// about 100 (2 × 93) to 15,000 (4 × 3,576) while its Super Charge goes by the level's middle.
 export function effortOf(bandKey, key) {
   const b = BANDS[bandKey];
   if (!b || !b.fluentMs) return 1;
-  return Math.min(EFFORT_MAX, Math.max(1, fluentMsOf(bandKey, key) / b.fluentMs));
+  const m = levelOfKey[bandKey] || (levelOfKey[bandKey] = new Map(pool(bandKey).map((f) => [f.key, f.level]))), L = m.get(key);
+  const own = L != null && b.levels[L] && b.levels[L].effort;
+  return Math.min(EFFORT_MAX, Math.max(1, own || fluentMsOf(bandKey, key) / b.fluentMs));
 }
 // The typical effort of what a monster asks (open), weighted as typicalHit: its operation 70%.
 export function typicalEffort(m, open, bandKey) {

@@ -219,7 +219,9 @@ console.log("charge: reviews in HP, the Hall's review charge, depth");
   assert.equal(effortOf("fourth", keyIn("fourth", "Round to any place")), 1, "rounding: 1×");
   assert.equal(effortOf("fourth", keyIn("fourth", "× 10, 100 and 1000")), 1);
   assert.equal(effortOf("fourth", keyIn("fourth", "Two-digit × two-digit")), 3, "27 × 23: 27 s against 8, capped at 3×");
-  assert.equal(effortOf("fourth", keyIn("fourth", "Divide by one digit")), 18000 / 8000);
+  assert.equal(effortOf("fourth", keyIn("fourth", "Divide by one digit")), 3, "its own effort: 3×");
+  assert.equal(effortOf("fourth", keyIn("fourth", "Multiply by one digit")), 3);
+  assert.equal(effortOf("fourth", keyIn("fourth", "Remainders")), 18000 / 8000, "by its time");
   assert.equal(effortOf("second", keyIn("second", "Add within 1000, regrouping")), 10000 / 6000);
   assert.equal(effortOf("kinder", poolOf("kinder")[0].key), 1, "no level times: 1× everywhere");
   assert.equal(effortOf("nope", "+1,1"), 1);
@@ -228,4 +230,16 @@ console.log("charge: reviews in HP, the Hall's review charge, depth");
   assert.ok(/const effort = effortOf\(curBand\(\), G\.cur\.key\);/.test(app), "the hit's effort goes by its own band (the exam's, a borrowed review's)");
   assert.ok(/chargedHit\(G\.cur\.ans, G\.cur\.charge\) \* effort \* \(crit \? 2 : 1\)/.test(app), "after the charge, before crits, traits and the rest");
   console.log("charge: effort");
+}
+// The effort shown on a hit (effortTag): only over 1×, rounded to ×1.5, ×2 or ×3.
+{
+  const { effortTag } = await import("../js/charge.js");
+  assert.equal(effortTag(1), "");
+  assert.equal(effortTag(undefined), "");
+  assert.deepEqual([4 / 3, 5 / 3, 1.875, 2, 2.25, 2.5, 3].map(effortTag), ["Hard work ×1.5!", "Hard work ×1.5!", "Hard work ×2!", "Hard work ×2!", "Hard work ×2!", "Hard work ×3!", "Hard work ×3!"]);
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/held \? "Hangs on!\\n" : work \? work \+ "\\n" : G\.cur\.charge \? chargePop/.test(app), "one line over the hit: the effort before the charge");
+  assert.ok(/bonus\.power \? `\$\{work \? work \+ " " : ""\}/.test(app), "and in front of the message");
+  console.log("charge: effort shown");
 }

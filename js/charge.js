@@ -101,3 +101,13 @@ export function oneHit(dmg, hp, max, helped) {
 // The badge by the problem, and the pop's prefix.
 export function chargeBadge(c) { return !c ? "" : c.up ? "⚡ Super charge ×" + c.up.toLocaleString("en-US") : "🛡️ Braced ÷" + c.down.toLocaleString("en-US"); }
 export function chargePop(c) { return !c ? "" : c.up ? "×" + c.up.toLocaleString("en-US") + "! " : "÷" + c.down.toLocaleString("en-US") + "! "; }
+// The effort on a hit (learn.js effortOf), shown when it's over 1×: "Hard work ×2!", rounded to a
+// friendly ×1.5, ×2 or ×3 (nearest on a log scale: 1.33 and 1.67 are ×1.5, 2.25 ×2, 2.5 ×3). The
+// hit itself uses the exact effort.
+export const EFFORT_SHOWN = [1.5, 2, 3];
+export function effortTag(e) {
+  if (!(e > 1)) return "";
+  let best = EFFORT_SHOWN[0];
+  for (const n of EFFORT_SHOWN) if (Math.abs(Math.log(n / e)) < Math.abs(Math.log(best / e))) best = n;
+  return "Hard work ×" + best + "!";
+}
