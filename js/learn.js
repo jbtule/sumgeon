@@ -159,12 +159,12 @@ export const BANDS = {
       equivFacts4(), fracCompare4(), fracOpFacts(), fracTimesFacts(), decimalFacts(), decCompareFacts(), angleFacts(), shapeAngleFacts(), rect4Facts(), unitFacts(), primeFacts(), moneyFacts()),
     levels: [
       ["Compare to a million", "cmp1m"], ["Round to any place", "round4"], ["Add and subtract to a million", "addsub4", 16000],
-      ["× 10, 100 and 1000", "x10"], ["Multiply by one digit", "x1", 16000], ["Two-digit × two-digit", "x2", 27000],
-      ["Divide by one digit", "div1", 18000], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000], ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
+      ["× 10, 100 and 1000", "x10"], ["Multiply by one digit", "x1", 16000, 3], ["Two-digit × two-digit", "x2", 27000],
+      ["Divide by one digit", "div1", 18000, 3], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000], ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
       ["Equivalent fractions", "equiv4"], ["Compare fractions", "cmpfrac"], ["Add and subtract fractions", "fracops", 12000], ["A fraction times a whole", "fractimes"],
       ["Tenths and hundredths", "dec"], ["Compare decimals", "cmpdec"],
       ["Angles", "angles"], ["Classify shapes", "classify"], ["Area and perimeter", "rect4", 12000], ["Measurement", "units"], ["Money with a decimal point", "money4", 15000]
-    ].map(([name, set, fluentMs]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}))
+    ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
   coinsK: { label: "Coins", strand: true, hearts: 7, fluentMs: 5000, facts: coinFacts, levels: COIN_LEVELS.slice(0, 2) },
@@ -1002,10 +1002,11 @@ export function spellKey(bandKey, recs, opts) {
 // at most 3 times the middle one. levels: the band's open levels (openLevels; all when not given).
 // opts: { review: the band's levels open only as reviews, reviews: an earlier grade's review
 // facts (reviewFacts) }, as choose takes them (fightFacts).
-// HP counts each hit's effort too (effortOf): the typical hit × the typical effort × hits.
+// HP doesn't count the hits' effort (effortOf): a hard written problem moves a monster further, and
+// a fight of written work takes fewer answers, each longer (practice by effort, not by number of
+// problems; the user, 2026-12-02: "they get less practice if they get discouraged").
 export function monsterHP(m, bandKey, recs, levels, opts) {
-  const mix = fightMix(m, bandKey, recs, levels, opts);
-  return Math.max(10, Math.round(mixed(mix, (g) => typicalHit(m, g, bandKey)) * mixed(mix, (g) => typicalEffort(m, g, bandKey)) * m.hits));
+  return Math.max(10, Math.round(fightTypical(m, bandKey, recs, levels, opts) * m.hits));
 }
 // The facts a fight on this monster asks from (choose's pool): the open levels' (asked, with the
 // review levels' only once seen), and an earlier grade's review facts already seen, which choose
@@ -1021,28 +1022,29 @@ export function fightFacts(m, bandKey, recs, levels, opts = {}) {
 }
 // The HP from the facts a monster asks (open: [{ key, op, ans }]).
 export function hpOf(m, open, bandKey) {
-  return Math.max(10, Math.round(typicalHit(m, open, bandKey) * typicalEffort(m, open, bandKey) * m.hits));
+  return Math.max(10, Math.round(typicalHit(m, open, bandKey) * m.hits));
 }
 // Effort (DESIGN.md §5.5): a hit counts the work its problem takes, its level's own time against
 // its band's (fluentMsOf / the band's fluentMs), at most EFFORT_MAX: 27 × 23 (27 s against the
 // Forge's 8) hits about three times as hard as rounding to 8,000 or × 10 (1×), a three-digit sum
 // with regrouping in the Mines 1.7×, area and perimeter in the Tower 2×. Most levels have no time
-// of their own: 1×, unchanged. HP counts it too (typicalEffort), so a fight is about equal work,
-// not equal answers. Applied after the Super Charge (app.js submit); the charge still goes by the
+// of their own: 1×, unchanged. HP doesn't count it (monsterHP), so a fight is about equal work, not
+// equal answers. Applied after the Super Charge (app.js submit); the charge still goes by the
 // answers' size (floorTypical, levelTypical). Until 2026-12-02 a hard problem hit no harder than a
 // quick one, so it didn't feel like progress.
 export const EFFORT_MAX = 3;
+// A level's own effort (its `effort`) stands instead where its time undersells the work against
+// the rest of the Forge: multiplying and dividing by one digit (2× and 2.25× by their times) took
+// 2.2% and 1.0% of a floor's HP a second after effort first counted, against a Forge median of
+// about 5% (2026-12-02). Both are 3× now. Still slower (the effort sim): Boss Guard caps about one
+// multiplying hit in seven (the Denominator asks it most), and a level's products run from about
+// 100 (2 × 93) to 15,000 (4 × 3,576) while its Super Charge goes by the level's middle.
 export function effortOf(bandKey, key) {
   const b = BANDS[bandKey];
   if (!b || !b.fluentMs) return 1;
-  return Math.min(EFFORT_MAX, Math.max(1, fluentMsOf(bandKey, key) / b.fluentMs));
-}
-// The typical effort of what a monster asks (open), weighted as typicalHit: its operation 70%.
-export function typicalEffort(m, open, bandKey) {
-  if (!open.length) return 1;
-  const e = (fs) => fs.reduce((t, f) => t + effortOf(f.band || bandKey, f.key), 0) / fs.length;
-  const mine = open.filter((f) => f.op === m.op);
-  return mine.length ? e(mine) * 0.7 + e(open) * 0.3 : e(open);
+  const m = levelOfKey[bandKey] || (levelOfKey[bandKey] = new Map(pool(bandKey).map((f) => [f.key, f.level]))), L = m.get(key);
+  const own = L != null && b.levels[L] && b.levels[L].effort;
+  return Math.min(EFFORT_MAX, Math.max(1, own || fluentMsOf(bandKey, key) / b.fluentMs));
 }
 // What a hit on this monster is worth, typically: the average of what it asks (open), each answer
 // counted at most 3 times the middle one, its operation weighted 70%. Monster HP is this × its

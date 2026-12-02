@@ -53,7 +53,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
   let s = seed; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
   const recs = {}, flows = {}, flowOf = (bk) => flows[bk] || (flows[bk] = { fluent: 0, cool: 0, hist: [], on: false, leap: 1 });
   const path = PATHS[wing.id], prog = { [wing.id]: { boss: 0, best: 0, megas: 0, steps: 0, waits: {} } }, p = prog[wing.id];
-  const chapterAt = {}, out = { run: 99, legend: 999, minutes: 0, chapters: chapterAt, maxNew: 0, joinAt: {}, seenAt: {}, at10: 0, at15: 0, stuck: 0, stuckSet: new Set() };
+  const chapterAt = {}, out = { run: 99, work: 0, workAt: null, legend: 999, minutes: 0, chapters: chapterAt, maxNew: 0, joinAt: {}, seenAt: {}, at10: 0, at15: 0, stuck: 0, stuckSet: new Set() };
   const speed = (think[0] + think[1]) / 2 / 1.9;
   let now = 0, recent = [], avoid = [], run = 0;
   const keep = () => { const o = stepsOpen(wing, prog, recs); out.maxAll = Math.max(out.maxAll || 0, o.window.length + o.stuck.length); for (const i of o.stuck) out.stuckSet.add(i); out.stuck = out.stuckSet.size; if (o.joined > p.steps) out.maxNew = Math.max(out.maxNew, o.window.length); p.steps = Math.max(p.steps, o.joined);
@@ -77,6 +77,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
         const kb = bor ? bor.band : bk;
         const fact = factOf(key, rnd), digits = String(fact.ans).length, hid = m.blank || fact.blank;
         const ms = 1000 * (think[0] + rnd() * (think[1] - think[0]) + (hid ? missing : 0) + speed * workS(fact) + digits * (tap[0] + rnd() * (tap[1] - tap[0])) + 0.3);
+        out.work += ms / 1000; // seconds of work, every problem, right or wrong
         const ok = rnd() > slip, limit = fluentFor(kb, key, fact.sym || fact.ans), fluent = ok && ms < limit;
         recs[key] = record(recs[key], { ok, ms, hinted: false, now, fluentMs: limit, untimed: untimed(kb, key, fact) });
         if (probe) {
@@ -104,7 +105,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
     // --watch=<step name>: that step's facts seen and learned after each run.
     const wi = WATCH ? path.findIndex((st) => st.name === WATCH) : -1;
     if (wi >= 0) (out.watch ||= []).push([stepSeen(path[wi], recs), stepShare(path[wi], recs)]);
-    if (out.run === 99 && learnedShare(wing, recs) >= OPEN_AT) out.run = run;
+    if (out.run === 99 && learnedShare(wing, recs) >= OPEN_AT) { out.run = run; out.workAt = out.work; }
     if (LEGEND && out.legend === 999 && legendShare(wing, recs) >= LEGEND_AT) { out.legend = run; out.minutes = Math.round(now / 60e3); }
     if (LEGEND) { if (run === 30) out.at30 = legendShare(wing, recs); now += RUN_GAP_MS; }
     if (out.legend !== 999 && out.run !== 99) { if (out.at30 == null) out.at30 = legendShare(wing, recs); break; }
@@ -139,6 +140,7 @@ for (const wing of WINGS.filter((w) => !only || w.id === only)) {
     // --steps: each step's median run joining and run first asked.
     if (process.argv.includes("--steps")) console.log(path.map((st, i) => st.review ? null : `    ${st.name}: joins run ${med(runs.map((x) => x.joinAt[i] ?? 99))}, first asked run ${med(runs.map((x) => x.seenAt[i] ?? 99))}`).filter(Boolean).join("\n").replace(/run 99/g, "never"));
     if (LEGEND) { const l = runs.map((x) => x.legend).sort((a, b) => a - b), mins = med(runs.filter((x) => x.legend < 999).map((x) => x.minutes)); console.log(`  ${name}: the Legend due (${LEGEND_AT * 100}% of priority facts mastered) in median ${l[n >> 1] === 999 ? "never" : l[n >> 1]} runs (${mins ? Math.round(mins / 60 * 10) / 10 + " hours of play" : "—"}), range ${l[0] === 999 ? "never" : l[0]}–${l[n - 1] === 999 ? "never" : l[n - 1]} (within ${MAX_RUNS}); mastered at run 30: ${Math.round(100 * med(runs.map((x) => x.at30 || 0)))}%`); }
-    console.log(`  ${name}: 60% priority in median ${r[n >> 1] === 99 ? "never" : r[n >> 1]} runs, range ${r[0]}–${r[n - 1] === 99 ? "never" : r[n - 1]} (99 = not within ${MAX_RUNS}); chapters joined: ${ch}; all their new steps joined: ${all}; new steps when one joins, at most ${Math.max(...runs.map((x) => x.maxNew))} (with stuck ones, median most ${med(runs.map((x) => x.maxAll))})`);
+    const mins = runs.filter((x) => x.workAt != null).map((x) => x.workAt / 60), mm = mins.length > n / 2 ? Math.round(med(mins.concat(Array(n - mins.length).fill(Infinity)))) : null;
+    console.log(`  ${name}: 60% priority in median ${r[n >> 1] === 99 ? "never" : r[n >> 1]} runs (${mm == null ? "—" : mm + " minutes of work"}), range ${r[0]}–${r[n - 1] === 99 ? "never" : r[n - 1]} (99 = not within ${MAX_RUNS}); chapters joined: ${ch}; all their new steps joined: ${all}; new steps when one joins, at most ${Math.max(...runs.map((x) => x.maxNew))} (with stuck ones, median most ${med(runs.map((x) => x.maxAll))})`);
   }
 }
