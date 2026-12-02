@@ -75,16 +75,11 @@ for (const band of Object.keys(BANDS)) {
 assert.equal(levelTypical("fourth", "nope"), null);
 // A review from another band (the Tables Tower's ÷ 1 in the Forge) takes its own band's level.
 assert.equal(levelTypical("fourth", "÷4,1", {}), levelTypical("third", "÷4,1", {}));
-// The floor's typical hit, and the typical effort of what it asks (learn.js effortOf), are what
-// monster HP is built on.
+// The floor's typical hit is what monster HP is built on; effort isn't in it (a hard written problem
+// moves the monster further, and a fight of written work takes fewer, longer answers).
 const den = MON.find((m) => m.n === "The Denominator"), forgeAll = openLevels(PATHS.forge, PATHS.forge.map((_, i) => i), "fourth").levels;
-{
-  const { typicalEffort, fightFacts } = await import("../js/learn.js");
-  const eff = typicalEffort(den, fightFacts(den, "fourth", {}, forgeAll), "fourth");
-  assert.ok(eff > 1 && eff < 3, `the Forge's work counts: ${eff.toFixed(2)}`);
-  assert.equal(monsterHP(den, "fourth", {}, forgeAll), Math.max(10, Math.round(floorTypical(den, "fourth", {}, forgeAll) * eff * den.hits)));
-}
-assert.equal(hpOf(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth"), Math.max(10, Math.round(typicalHit(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth") * den.hits)), "a quick fact: 1×");
+assert.equal(monsterHP(den, "fourth", {}, forgeAll), Math.max(10, Math.round(floorTypical(den, "fourth", {}, forgeAll) * den.hits)));
+assert.equal(hpOf(den, [{ key: "×24,39", op: "×", ans: 936 }], "fourth"), Math.max(10, Math.round(typicalHit(den, [{ key: "×24,39", op: "×", ans: 936 }], "fourth") * den.hits)), "a written problem's effort isn't in HP");
 
 // The Forge, with everything open: a small answer is Super Charged, a giant one braced.
 {
