@@ -16,7 +16,7 @@
 // path's steps start (the runs from a step joining to its first problem) and the share of the
 // priority steps learned by run 10.
 // Run: node scripts/balance-sim.mjs [stratum] [--flat] [--steps] [--watch=<step name>] [--no-favor] [--no-unstick]
-import { BANDS, choose, factOf, record, untimed, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "../js/learn.js";
+import { BANDS, choose, factOf, record, untimed, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, monsterHP, RECENT, drawHit, openLevels, reachOf, chaptersOf, reviewFacts, placeReviews, stepShare, stepSeen, stepFacts, JOIN_AT, waitFrom, waitRun, STUCK_RUNS, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE, effortOf } from "../js/learn.js";
 import { WINGS, depthHP, depthScale, runFloors, bandOf, learnedShare, legendShare, LEGEND_AT, OPEN_AT, PATHS, stepsOpen, stepMonsters, newMonsters, bossStage, BOSS_HP, MEGA_EVERY } from "../js/wings.js";
 import { asks } from "../js/traits.js";
 
@@ -89,7 +89,7 @@ function trial(wing, seed, { slip = 0.05, think = [1.2, 2.6], tap = [0.5, 0.9], 
         now += 7000;
         keep();
         // (A drawn shape hits for its strand's typical answer.)
-        if (ok) { streak++; const hit = fact.draw ? drawHit(bk) : m.blank && !fact.blank && "+-×÷".includes(fact.op) ? Math.max(1, Math.min(fact.x, fact.y)) : fact.ans; hp -= Math.max(1, hit) * (streak >= 3 ? 2 : 1) * 1.1; }
+        if (ok) { streak++; const hit = fact.draw ? drawHit(bk) : m.blank && !fact.blank && "+-×÷".includes(fact.op) ? Math.max(1, Math.min(fact.x, fact.y)) : fact.ans; hp -= Math.max(1, hit) * effortOf(kb, key) * (streak >= 3 ? 2 : 1) * 1.1; }
         else streak = 0;
       }
     });
