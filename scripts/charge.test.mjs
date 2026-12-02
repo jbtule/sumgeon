@@ -75,10 +75,16 @@ for (const band of Object.keys(BANDS)) {
 assert.equal(levelTypical("fourth", "nope"), null);
 // A review from another band (the Tables Tower's ÷ 1 in the Forge) takes its own band's level.
 assert.equal(levelTypical("fourth", "÷4,1", {}), levelTypical("third", "÷4,1", {}));
-// The floor's typical hit is what monster HP is built on.
+// The floor's typical hit, and the typical effort of what it asks (learn.js effortOf), are what
+// monster HP is built on.
 const den = MON.find((m) => m.n === "The Denominator"), forgeAll = openLevels(PATHS.forge, PATHS.forge.map((_, i) => i), "fourth").levels;
-assert.equal(monsterHP(den, "fourth", {}, forgeAll), Math.max(10, Math.round(floorTypical(den, "fourth", {}, forgeAll) * den.hits)));
-assert.equal(hpOf(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth"), Math.max(10, Math.round(typicalHit(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth") * den.hits)));
+{
+  const { typicalEffort, fightFacts } = await import("../js/learn.js");
+  const eff = typicalEffort(den, fightFacts(den, "fourth", {}, forgeAll), "fourth");
+  assert.ok(eff > 1 && eff < 3, `the Forge's work counts: ${eff.toFixed(2)}`);
+  assert.equal(monsterHP(den, "fourth", {}, forgeAll), Math.max(10, Math.round(floorTypical(den, "fourth", {}, forgeAll) * eff * den.hits)));
+}
+assert.equal(hpOf(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth"), Math.max(10, Math.round(typicalHit(den, [{ key: "+3,4", op: "+", ans: 7 }], "fourth") * den.hits)), "a quick fact: 1×");
 
 // The Forge, with everything open: a small answer is Super Charged, a giant one braced.
 {
@@ -202,4 +208,24 @@ console.log("charge: reviews in HP, the Hall's review charge, depth");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.ok(/held \? `\$\{hitWord\} for \$\{dmg\}! \$\{m\.n\} hangs on!`/.test(app), "a held hit's message");
   assert.ok(/if \(!m\.boss\) dmg = oneHit\(dmg, G\.hp, G\.max, !!mo \|\| totem > 1\);/.test(app), "a Hero Moment or an item still one-shots");
+}
+
+// Effort (learn.js effortOf): a level's own time against its band's, at most EFFORT_MAX; 1× for
+// a level without one. Applied to the hit after the Super Charge (app.js submit).
+{
+  const { effortOf, EFFORT_MAX, pool: poolOf, BANDS: B } = await import("../js/learn.js");
+  const keyIn = (band, name) => poolOf(band).find((f) => B[band].levels[f.level].name === name).key;
+  assert.equal(EFFORT_MAX, 3);
+  assert.equal(effortOf("fourth", keyIn("fourth", "Round to any place")), 1, "rounding: 1×");
+  assert.equal(effortOf("fourth", keyIn("fourth", "× 10, 100 and 1000")), 1);
+  assert.equal(effortOf("fourth", keyIn("fourth", "Two-digit × two-digit")), 3, "27 × 23: 27 s against 8, capped at 3×");
+  assert.equal(effortOf("fourth", keyIn("fourth", "Divide by one digit")), 18000 / 8000);
+  assert.equal(effortOf("second", keyIn("second", "Add within 1000, regrouping")), 10000 / 6000);
+  assert.equal(effortOf("kinder", poolOf("kinder")[0].key), 1, "no level times: 1× everywhere");
+  assert.equal(effortOf("nope", "+1,1"), 1);
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.ok(/const effort = effortOf\(curBand\(\), G\.cur\.key\);/.test(app), "the hit's effort goes by its own band (the exam's, a borrowed review's)");
+  assert.ok(/chargedHit\(G\.cur\.ans, G\.cur\.charge\) \* effort \* \(crit \? 2 : 1\)/.test(app), "after the charge, before crits, traits and the rest");
+  console.log("charge: effort");
 }

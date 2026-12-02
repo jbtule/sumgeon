@@ -1002,8 +1002,10 @@ export function spellKey(bandKey, recs, opts) {
 // at most 3 times the middle one. levels: the band's open levels (openLevels; all when not given).
 // opts: { review: the band's levels open only as reviews, reviews: an earlier grade's review
 // facts (reviewFacts) }, as choose takes them (fightFacts).
+// HP counts each hit's effort too (effortOf): the typical hit × the typical effort × hits.
 export function monsterHP(m, bandKey, recs, levels, opts) {
-  return Math.max(10, Math.round(fightTypical(m, bandKey, recs, levels, opts) * m.hits));
+  const mix = fightMix(m, bandKey, recs, levels, opts);
+  return Math.max(10, Math.round(mixed(mix, (g) => typicalHit(m, g, bandKey)) * mixed(mix, (g) => typicalEffort(m, g, bandKey)) * m.hits));
 }
 // The facts a fight on this monster asks from (choose's pool): the open levels' (asked, with the
 // review levels' only once seen), and an earlier grade's review facts already seen, which choose
@@ -1019,7 +1021,28 @@ export function fightFacts(m, bandKey, recs, levels, opts = {}) {
 }
 // The HP from the facts a monster asks (open: [{ key, op, ans }]).
 export function hpOf(m, open, bandKey) {
-  return Math.max(10, Math.round(typicalHit(m, open, bandKey) * m.hits));
+  return Math.max(10, Math.round(typicalHit(m, open, bandKey) * typicalEffort(m, open, bandKey) * m.hits));
+}
+// Effort (DESIGN.md §5.5): a hit counts the work its problem takes, its level's own time against
+// its band's (fluentMsOf / the band's fluentMs), at most EFFORT_MAX: 27 × 23 (27 s against the
+// Forge's 8) hits about three times as hard as rounding to 8,000 or × 10 (1×), a three-digit sum
+// with regrouping in the Mines 1.7×, area and perimeter in the Tower 2×. Most levels have no time
+// of their own: 1×, unchanged. HP counts it too (typicalEffort), so a fight is about equal work,
+// not equal answers. Applied after the Super Charge (app.js submit); the charge still goes by the
+// answers' size (floorTypical, levelTypical). Until 2026-12-02 a hard problem hit no harder than a
+// quick one, so it didn't feel like progress.
+export const EFFORT_MAX = 3;
+export function effortOf(bandKey, key) {
+  const b = BANDS[bandKey];
+  if (!b || !b.fluentMs) return 1;
+  return Math.min(EFFORT_MAX, Math.max(1, fluentMsOf(bandKey, key) / b.fluentMs));
+}
+// The typical effort of what a monster asks (open), weighted as typicalHit: its operation 70%.
+export function typicalEffort(m, open, bandKey) {
+  if (!open.length) return 1;
+  const e = (fs) => fs.reduce((t, f) => t + effortOf(f.band || bandKey, f.key), 0) / fs.length;
+  const mine = open.filter((f) => f.op === m.op);
+  return mine.length ? e(mine) * 0.7 + e(open) * 0.3 : e(open);
 }
 // What a hit on this monster is worth, typically: the average of what it asks (open), each answer
 // counted at most 3 times the middle one, its operation weighted 70%. Monster HP is this × its
@@ -1056,8 +1079,12 @@ export function floorTypical(m, bandKey, recs, levels, opts) {
 // the stratum's own facts. Without opts.now (or nothing to weigh), every fact alike.
 export const ASK_NEXT = 12;
 export function fightTypical(m, bandKey, recs, levels, opts = {}) {
+  return mixed(fightMix(m, bandKey, recs, levels, opts), (g) => typicalHit(m, g, bandKey));
+}
+// What a fight asks, as groups of facts and their shares ([[facts, weight]]): see fightTypical.
+export function fightMix(m, bandKey, recs, levels, opts = {}) {
   const all = fightFacts(m, bandKey, recs, levels, opts);
-  if (opts.now == null || !all.length) return typicalHit(m, all, bandKey);
+  if (opts.now == null || !all.length) return [[all, 1]];
   const rec = (f) => recs[f.key], seen = (f) => rec(f) && rec(f).n;
   const learning = all.filter((f) => seen(f) && rec(f).b <= 2), fresh = all.filter((f) => !seen(f));
   const due = all.filter((f) => seen(f) && rec(f).b >= 3 && opts.now - rec(f).t >= DUE_MS[Math.min(rec(f).b, BOX_MAX)]).sort((a, b) => rec(a).t - rec(b).t).slice(0, ASK_NEXT);
@@ -1065,10 +1092,17 @@ export function fightTypical(m, bandKey, recs, levels, opts = {}) {
   // together, and BORROW_SHARE of the problems are borrowed (opts.borrow: borrowFacts), counted
   // here at that share so HP stays matched to the hits.
   const freshW = 0.15 + Math.min(0.2, 0.05 * ((opts.depth || 1) - 1)), dueW = opts.reviewTime && due.length ? Math.max(0.25, (learning.length ? 0.6 : 0) + (fresh.length ? freshW : 0)) : 0.25;
-  const groups = [[learning.length && typicalHit(m, learning, bandKey), 0.6], [due.length && typicalHit(m, due, bandKey), dueW], [fresh.length && typicalHit(m, fresh, bandKey), freshW]].filter(([x]) => x > 0);
-  const own = groups.length ? groups.reduce((t, [x, w]) => t + x * w, 0) / groups.reduce((t, [, w]) => t + w, 0) : typicalHit(m, all, bandKey);
+  let groups = [[learning, 0.6], [due, dueW], [fresh, freshW]].filter(([g]) => g.length);
+  if (!groups.length) groups = [[all, 1]];
   const borrow = opts.reviewTime && opts.borrow && opts.borrow.length ? opts.borrow.slice(0, ASK_NEXT) : null;
-  return borrow ? own * (1 - BORROW_SHARE) + typicalHit(m, borrow, bandKey) * BORROW_SHARE : own;
+  if (!borrow) return groups;
+  const own = groups.reduce((t, [, w]) => t + w, 0);
+  return groups.map(([g, w]) => [g, w / own * (1 - BORROW_SHARE)]).concat([[borrow, BORROW_SHARE]]);
+}
+// A value of a fight's mix (fightMix): each group's, by its share.
+function mixed(mix, val) {
+  const w = mix.reduce((t, [g, x]) => t + (g.length ? x : 0), 0);
+  return w ? mix.reduce((t, [g, x]) => t + (g.length ? val(g) * x : 0), 0) / w : val([]);
 }
 // A problem's level's typical hit: the median of what its level's facts hit this monster for (a
 // strand's level: that kind's), in the band asking it (or, for a review from another band, the

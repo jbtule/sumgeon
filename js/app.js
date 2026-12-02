@@ -4,7 +4,7 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
@@ -1708,7 +1708,11 @@ function submit() {
     // The Times Two Totem (an item, loot.js): the next right answer hits double, once.
     const totem = totemMult(G.fx);
     // The Super Charge first (× or ÷ the answer, charge.js), then crits, traits, power hits and the totem.
-    let dmg = Math.max(1, Math.round(chargedHit(G.cur.ans, G.cur.charge) * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
+    // Effort (learn.js effortOf): a problem worked on paper (27 × 23, 936 ÷ 3) hits for its level's
+    // time against its band's, up to 3×; the Legend's exam and a borrowed review go by their own
+    // band (curBand). Then crits, traits, power hits and the totem.
+    const effort = effortOf(curBand(), G.cur.key);
+    let dmg = Math.max(1, Math.round(chargedHit(G.cur.ans, G.cur.charge) * effort * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
     // Boss Guard: a boss (a mega boss and the Legend too) loses at most BOSS_GUARD of its full HP
     // to one hit, crits and Hero Moments included, so it always takes at least three hits.
     const guardCap = m.boss ? Math.ceil(G.max * BOSS_GUARD) : Infinity;
