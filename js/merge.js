@@ -73,7 +73,7 @@
 // is its last-seen time, since that is the practice itself; ties go to the larger copy.
 import { DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { rewardsOf, freshAchievements, keepDays } from "./achievements.js";
-import { riftBetter } from "./wings.js";
+import { riftBetter, convertWing } from "./wings.js";
 
 // The record's format. Every device merges and saves records back, and an older app would drop
 // what it doesn't know, so a change here needs a new version (older apps then leave the record
@@ -94,7 +94,12 @@ import { riftBetter } from "./wings.js";
 //    lose one a device practised since. And each stratum's legendAt and legendFrom (the Legend's
 //    depth and its trial, wings.js), the larger kept, and its Legendary Rift (legendDepth,
 //    riftBest).
-export const RECORD_VERSION = 8;
+// 9 (2026-12-05): the Tables Tower's path reordered (wings.js PATH_VERSION, convertWing): its
+//    steps count is in the new order, marked path: 2, with kept. This version converts an older
+//    copy before combining them, but an older app would take the larger of an old-order count
+//    and a new-order one as is (and keep path: 2 on it), opening the wrong steps, so it waits for
+//    its update.
+export const RECORD_VERSION = 9;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
 export const SYNCED_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "shared"];
@@ -290,7 +295,11 @@ function factOut(r) {
 // only grow (each depth's best stars, the runs each path step waited for its monsters), the boss
 // wins (a tally), the Legend (earliest), flags.
 // legendAt (the depth the Legend waits at) and legendFrom (where its last try was lost) only grow.
-const W_MAX = ["best", "depth", "megas", "steps", "legendAt", "legendFrom"], W_FLAGS = ["unlocked", "legendOpen"];
+// steps and kept (the steps joined, and kept open past the chapter) count a path's steps in its
+// order, so both sides are first converted to the current order (wings.js convertWing: a copy
+// saved before the Tower's path was reordered, or an older device's) and then the larger kept;
+// path (the order's version) is the same on both by then.
+const W_MAX = ["best", "depth", "megas", "steps", "kept", "path", "legendAt", "legendFrom"], W_FLAGS = ["unlocked", "legendOpen"];
 function maxList(a, b) {
   const x = arr(a), y = arr(b), out = [];
   for (let i = 0; i < Math.max(x.length, y.length); i++) out.push(Math.max(num(x[i]), num(y[i])));
@@ -307,8 +316,8 @@ function rift(out, a, b) {
   const x = obj(a.riftBest), y = obj(b.riftBest), best = riftBetter(y, x) ? y : x.n ? x : null;
   if (best && best.n) out.riftBest = best;
 }
-function wingRecord(p, base, me) {
-  const b = obj(base), out = {};
+function wingRecord(id, mine, base, me) {
+  const p = obj(convertWing(id, mine)), b = obj(convertWing(id, base)), out = {};
   for (const k of W_MAX) { const v = Math.max(num(p[k]), num(b[k])); if (v) out[k] = v; }
   const boss = tally(p.boss, b.boss, me);
   if (Object.keys(boss).length) out.boss = boss;
@@ -324,7 +333,8 @@ function wingRecord(p, base, me) {
   for (const k of Object.keys(p)) if (!own(out, k) && ![...W_MAX, ...W_FLAGS, ...W_RIFT, "boss", "stars", "depthStars", "waits", "legend"].includes(k)) out[k] = p[k];
   return out;
 }
-function mergeWing(a, b) {
+function mergeWing(id, x, y) {
+  const a = convertWing(id, x), b = convertWing(id, y);
   if (!a || !b) return a || b;
   const out = {};
   for (const k of W_MAX) { const v = Math.max(num(a[k]), num(b[k])); if (v) out[k] = v; }
@@ -368,7 +378,7 @@ export function toRecord(data, base, me) {
     facts[k] = f ? factRecord(f, obj(b.facts)[k], me) : b.facts[k];
   }
   const wings = {};
-  for (const k of keys(d.wings, b.wings)) wings[k] = wingRecord(obj(obj(d.wings)[k]), obj(b.wings)[k], me);
+  for (const k of keys(d.wings, b.wings)) wings[k] = wingRecord(k, obj(obj(d.wings)[k]), obj(b.wings)[k], me);
   const bestiary = {};
   for (const k of keys(d.bestiary, b.bestiary)) {
     const s = obj(obj(d.bestiary)[k]), bs = obj(obj(b.bestiary)[k]), e = {};
@@ -447,7 +457,7 @@ export function merge(a, b) {
     dungeon: Math.max(da, db),
     reg,
     facts: bumped && learningReset(num(lo.dungeon), num(hi.dungeon)) ? hi.facts : mergeFacts(a.facts, b.facts),
-    wings: fromHi("wings", (x, y) => Object.fromEntries(keys(x, y).map((k) => [k, mergeWing(obj(x)[k], obj(y)[k])]))),
+    wings: fromHi("wings", (x, y) => Object.fromEntries(keys(x, y).map((k) => [k, mergeWing(k, obj(x)[k], obj(y)[k])]))),
     bestiary: fromHi("bestiary", (x, y) => Object.fromEntries(keys(x, y).map((k) => {
       const s = obj(obj(x)[k]), t = obj(obj(y)[k]), e = {};
       const met = earliest(s.met, t.met);

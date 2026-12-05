@@ -15,8 +15,8 @@ const mon = (n) => MON.find((m) => m.n === n);
 // Triceraplus's three numbers (up to four two-digit ones in the Mines), Squaresquatch's arrays,
 // Tick-Tockus's time and Slimelipsis's patterns, each the stratum's grade of it; Chompers compares
 // three-digit numbers in the Mines, and Margot-Rythm brings 3rd grade's adding and subtracting
-// within 1000 to the Tower, which is otherwise × and ÷). Chompers and Triceraplus visit the Mines,
-// and Margot-Rythm the Tower, from the pool (depth 2 and deeper). Slimelipsis only visits the Cellar and the Hall
+// within 1000 to the Tower, its path's first step since 2026-12-05, so she has its first depth-1
+// floor). Chompers and Triceraplus visit the Mines from the pool (depth 2 and deeper). Slimelipsis only visits the Cellar and the Hall
 // (their pools), and Tick-Tockus and Slimelipsis take a depth-1 floor in the rest, the monster
 // they replace staying in the pool. Depth 1's floors bring each monster in
 // once; deeper, every floor but the rescue floor comes from the pool (runFloors).
@@ -128,17 +128,25 @@ export const PATHS = {
     step("Arrays", [["arrays", "Arrays of 2 and 3 rows"], ["arrays", "Arrays of 4 and 5 rows"]], ["Squaresquatch"], 3, P),
     step("Even and odd, count by 2s", [["patM", "Count by 2s"], ["patM", "Odd and even to 20"], ["patM", "Odd and even to 100"]], ["Slimelipsis"], 3)
   ],
+  // In a 3rd grade class's order (2026-12-05; PATH_VERSION 2): rounding and adding and
+  // subtracting within 1000 in September, multiplication (the facts, then × tens: place value to
+  // multiply) and division in October and November, area in December, then fractions,
+  // measurement and time, and data. Adding and subtracting within 1000 (3.NBT.A.2) and rounding
+  // (3.NBT.A.1) are 3rd grade priority standards, so they're a ★ step of their own, first (they
+  // were a review step and half of "× tens and rounding"); Margot-Rythm brings the Mines' facts
+  // (the addT strand, the same keys) and Starbot, who likes 10s, the rounding. Division is
+  // chapter 2's first step, keeping each chapter to 3 or 4 new steps.
   tower: [
-    step("Add and subtract within 1000", [["addT", "Add within 1000"], ["addT", "Subtract within 1000"]], ["Margot-Rythm"], 1, { review: true }),
+    step("Round, add and subtract within 1000", [["addT", "Add within 1000"], ["addT", "Subtract within 1000"], ["third", "Rounding"]], ["Margot-Rythm", "Starbot"], 1, P),
     step("× 0, 1, 2, 5 and 10", [["third", "× 0, 1, 2, 5 and 10"]], ["Timesaur", "Starbot"], 1, P),
     step("× 3, 4 and 6", [["third", "× 3, 4 and 6"]], ["Timesaur"], 1, P),
     step("× 7, 8 and 9", [["third", "× 7, 8 and 9"]], ["Timesaur", "Starbot"], 1, P),
-    step("Division", [["third", "÷ 1, 2, 5 and 10"], ["third", "÷ 3, 4 and 6"], ["third", "÷ 7, 8 and 9"]], ["Divvy"], 1, P),
-    step("× tens and rounding", [["third", "× tens"], ["third", "Rounding"]], ["Timesaur", "Starbot"], 2, P),
-    step("Fractions", [["third", "Fractions of a shape"], ["third", "Fractions on a number line"], ["third", "Equal fractions"], ["third", "Compare fractions"]], ["Halfling", "Chompers"], 2, P),
-    step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 2),
+    step("Division", [["third", "÷ 1, 2, 5 and 10"], ["third", "÷ 3, 4 and 6"], ["third", "÷ 7, 8 and 9"]], ["Divvy"], 2, P),
+    step("× tens", [["third", "× tens"]], ["Timesaur", "Starbot"], 2, P),
+    step("Area and perimeter", [["third", "Area and perimeter"], ["third", "More area and perimeter"]], ["Starbot", "Divvy"], 2, P),
+    step("Fractions", [["third", "Fractions of a shape"], ["third", "Fractions on a number line"], ["third", "Equal fractions"], ["third", "Compare fractions"]], ["Halfling", "Chompers"], 3, P),
+    step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 3),
     CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs"], 3),
-    step("Area and perimeter", [["third", "Area and perimeter"], ["third", "More area and perimeter"]], ["Starbot", "Divvy"], 3, P),
     step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3)
     // × and ÷ 11 and 12 left the Tower (2026-11-29): the 3rd grade guide's tables are "products
     // within 100", two one-digit numbers; 12 × 7 is 4th grade's × one digit (the Forge's area
@@ -198,8 +206,57 @@ export function chapterOf(wing, progress) { return Math.min(chaptersOf(PATHS[win
 // (wings[id].waits, learn.js waitRun) taken out of the window once they're stuck.
 export function stepsOpen(wing, progress, recs, chapter) {
   const p = (progress || {})[wing.id] || {};
-  return openSteps(PATHS[wing.id], recs, chapter || chapterOf(wing, progress), p.steps || 0, p.waits);
+  return openSteps(PATHS[wing.id], recs, chapter || chapterOf(wing, progress), p.steps || 0, p.waits, p.kept || 0);
 }
+/* ---------- a path reordered: converting saved progress ----------
+   wings[id].steps counts the path's new steps (not ongoing, not review) in its order, so when a
+   path's order changes, an old count would open the wrong steps. PATH_VERSION is each reordered
+   path's version (saved on its stratum's progress as `path`; none is 1). OLD_PATHS lists, for
+   each earlier version, its new steps' names in order, and where a step went when it was split
+   or renamed (as: { old name: [new names] }). convertWing maps an old count to the new path:
+   every step that was open (by name) stays open, so the new count reaches the last of them; a
+   step that now comes before one of them opens too (a count can't skip one; openSteps then
+   treats it like any joined step, done at once if its facts are already learned). `kept` (the
+   same count) keeps them open even where their chapter is now later than the player's
+   (learn.js openSteps). megas (the chapter) is untouched. Run once: it marks `path`. */
+export const PATH_VERSION = { tower: 2 };
+export const OLD_PATHS = {
+  tower: {
+    1: {
+      steps: ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division", "× tens and rounding", "Fractions", "Time to the minute", "Area and perimeter", "Shapes"],
+      as: { "× tens and rounding": ["× tens", "Round, add and subtract within 1000"] }
+    }
+  }
+};
+export const pathVersion = (id, p) => (p && p.path) || 1;
+// The new count for a stratum's saved progress p (a copy, marked with the path's version), or p
+// itself when there's nothing to convert.
+export function convertWing(id, p) {
+  const v = PATH_VERSION[id];
+  if (!v || !p || typeof p !== "object" || pathVersion(id, p) >= v) return p;
+  const old = (OLD_PATHS[id] || {})[pathVersion(id, p)], path = PATHS[id];
+  const main = path.filter((s) => !s.ongoing && !s.review).map((s) => s.name);
+  const out = { ...p, path: v };
+  if (!old) { delete out.steps; delete out.kept; return out; }
+  let n = 0;
+  for (const name of old.steps.slice(0, p.steps || 0)) for (const to of old.as[name] || [name]) n = Math.max(n, main.indexOf(to) + 1);
+  if (n) out.steps = out.kept = n; else { delete out.steps; delete out.kept; }
+  return out;
+}
+// Every stratum's progress converted (wings.js convertWing), in place. Returns whether anything
+// changed (to save it).
+export function convertWings(progress) {
+  let changed = false;
+  for (const id of Object.keys(PATH_VERSION)) {
+    const p = progress && progress[id];
+    if (!p) continue;
+    const q = convertWing(id, p);
+    if (q !== p) { progress[id] = q; changed = true; }
+  }
+  return changed;
+}
+// A stratum's progress made now is in its path's current order.
+export function markPath(id, p) { if (PATH_VERSION[id] && p) p.path = PATH_VERSION[id]; return p; }
 
 // The band a monster asks in a Wing: its strand there, or the Wing's band.
 export const bandOf = (wing, m) => (wing.strands || {})[m.base || m.n] || wing.band;

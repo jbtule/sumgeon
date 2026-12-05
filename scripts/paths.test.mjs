@@ -1,7 +1,7 @@
 // Paths (DESIGN.md §4.3): each stratum's steps, the window of new steps, and chapters.
 import assert from "node:assert/strict";
 import { BANDS, pool, stepNew, JOIN_N, openSteps, openLevels, reachOf, stepFacts, stepShare, chaptersOf, WINDOW, JOIN_AT, choose, probeKey, reviewFacts, placeReviews, STUCK_RUNS, STUCK_SEEN, waitFrom, waitRun } from "../js/learn.js";
-import { WINGS, PATHS, chapterOf, megasOf, stepsOpen, stepMonsters, newMonsters, runFloors, openWings, NEW_WEIGHT } from "../js/wings.js";
+import { WINGS, PATHS, chapterOf, megasOf, stepsOpen, stepMonsters, newMonsters, runFloors, openWings, NEW_WEIGHT, convertWing, convertWings, markPath, PATH_VERSION, OLD_PATHS } from "../js/wings.js";
 import { MON } from "../js/monsters.js";
 
 const learnedRec = { b: 3, n: 1, c: 1, ms: 1000, t: 0 };
@@ -83,12 +83,16 @@ const cellar = PATHS.cellar;
 // A band's open levels: only the open steps', and a review step's never new.
 {
   const tower = PATHS.tower, o = openSteps(tower, {}, 1);
-  assert.deepEqual(openLevels(tower, o.open, "third").levels, [0, 1, 2], "all of × first");
-  assert.deepEqual(openLevels(tower, o.open, "addT"), { levels: [0, 1], review: [0, 1], steps: [] }, "adding within 1000 is the Tower's review (never new: no steps to take new facts from)");
-  assert.equal(reachOf(tower, 1, "third"), 5, "chapter 1 reaches division");
-  // Probes go no further than the chapter: a fluent player skips ahead to division, not to fractions.
-  const r = Object.fromEntries(pool("third").filter((f) => f.level <= 4).map((f) => [f.key, learnedRec]));
-  for (let i = 0; i < 50; i++) { const k = probeKey("third", r, Math.random, [], [], 4, null, reachOf(tower, 1, "third")); assert.ok(!k || pool("third").find((f) => f.key === k).level <= 5, k); }
+  // The class's order (2026-12-05): rounding with adding and subtracting within 1000, then ×.
+  assert.deepEqual(openLevels(tower, o.open, "third").levels, [0, 1, 2], "rounding, then × 0, 1, 2, 5, 10 and × 3, 4, 6");
+  assert.equal(BANDS.third.levels[0].name, "Rounding");
+  assert.deepEqual(openLevels(tower, o.open, "addT"), { levels: [0, 1], review: [], steps: [[0, 1]] }, "adding within 1000 is the Tower's first step, new like any other");
+  assert.equal(tower[0].name, "Round, add and subtract within 1000");
+  assert.ok(tower[0].priority && !tower[0].review, "a ★ step (3.NBT.A.1–2), not a review");
+  assert.equal(reachOf(tower, 1, "third"), 3, "chapter 1 reaches × 7, 8, 9");
+  // Probes go no further than the chapter: a fluent player skips ahead to × 7, 8, 9, not to division.
+  const r = Object.fromEntries(pool("third").filter((f) => f.level <= 2).map((f) => [f.key, learnedRec]));
+  for (let i = 0; i < 50; i++) { const k = probeKey("third", r, Math.random, [], [], 4, null, reachOf(tower, 1, "third")); assert.ok(!k || pool("third").find((f) => f.key === k).level <= 3, k); }
   assert.ok(probeKey("third", r, Math.random, [], [], 4, null, reachOf(tower, 2, "third")), "a later chapter reaches further");
   // A review step asks only facts already seen once there are enough of them (REVIEW_MIN). With
   // fewer, it practises the rest of its level too, so one seen fact isn't asked over and over
@@ -160,15 +164,15 @@ const cellar = PATHS.cellar;
   // A stratum opened stays open once saved as unlocked, even after a miss.
   assert.ok(openWings({ cellar: { boss: 1 }, hall: { unlocked: true } }, {}, "kinder").includes("hall"));
 }
-// Review steps: the Hall reviews the Cellar's facts within 10, the Mines the Hall's within 20, the
-// Tower the Mines' adding and subtracting within 1000. Learned ones come back as due reviews to
-// the monsters asking the stratum's band; never-seen ones never come as new, and are placed when a
-// fluent player skips ahead.
+// Review steps: the Hall reviews the Cellar's facts within 10, the Mines the Hall's within 20.
+// (The Tower's adding and subtracting within 1000 was one until 2026-12-05: now it's a ★ step.)
+// Learned ones come back as due reviews to the monsters asking the stratum's band; never-seen ones
+// never come as new, and are placed when a fluent player skips ahead.
 {
   const hall = PATHS.hall, rv = reviewFacts(hall, "first");
   assert.ok(rv.length === pool("kinder").filter((f) => f.level <= 1).length && rv.every((f) => f.band === "kinder"));
   assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 2));
-  assert.ok(PATHS.tower[0].review && PATHS.tower[0].parts.every(([b]) => b === "addT"));
+  assert.ok(!PATHS.tower.some((s) => s.review) && reviewFacts(PATHS.tower, "third").length === 0, "the Tower reviews nothing");
   const open = openLevels(hall, openSteps(hall, {}, 1).open, "first");
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // Never seen: none come up.
@@ -292,4 +296,54 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
   const sf = stepFacts(small), r2 = {}; sf.slice(0, Math.ceil(sf.length * JOIN_AT) - 1).forEach((f) => (r2[f.key] = learnedRec));
   assert.ok(stepNew(small, r2)); r2[sf[Math.ceil(sf.length * JOIN_AT) - 1].key] = learnedRec; assert.ok(!stepNew(small, r2));
   console.log("✓ a big step leaves the window at JOIN_N learned");
+}
+
+// The Tower's path reordered to a 3rd grade class's order (2026-12-05, PATH_VERSION 2): a saved
+// count of joined steps in the old order is converted once on load (convertWing), every step that
+// was open stays open (by name), whatever its chapter now, and a converted one is left alone.
+{
+  const tower = WINGS.find((w) => w.id === "tower"), path = PATHS.tower, old = OLD_PATHS.tower[1];
+  assert.equal(PATH_VERSION.tower, 2);
+  // The old path's new steps' chapters (its review step, adding within 1000, was open from the start).
+  const oldChapter = [1, 1, 1, 1, 2, 2, 2, 3, 3];
+  const names = (o) => o.open.map((i) => path[i].name);
+  for (let steps = 0; steps <= old.steps.length; steps++) for (let megas = 0; megas <= 2; megas++) {
+    // Only counts a player could have had: none past their chapter.
+    if (steps && oldChapter[steps - 1] > megas + 1) continue;
+    const saved = { boss: 1, best: 6, megas, steps, depth: 5 * megas + 1 };
+    const p = convertWing("tower", saved);
+    assert.notEqual(p, saved, "a copy"); assert.equal(saved.path, undefined, "the saved one isn't changed");
+    assert.equal(p.path, 2); assert.equal(p.megas, megas, "the chapter is untouched");
+    const o = stepsOpen(tower, { tower: p }, {});
+    const was = old.steps.slice(0, steps).flatMap((n) => old.as[n] || [n]);
+    for (const n of was) assert.ok(names(o).includes(n), `old ${steps} at chapter ${megas + 1}: "${n}" stays open (${names(o)})`);
+    assert.ok(names(o).includes("Round, add and subtract within 1000"), "the first step is open");
+    // Run once: converting again changes nothing.
+    assert.equal(convertWing("tower", p), p);
+  }
+  // Division was open in chapter 1 (old 4): it stays open, though it's chapter 2's now.
+  const d = convertWing("tower", { boss: 0, best: 3, megas: 0, steps: 4 });
+  assert.deepEqual([d.steps, d.kept], [5, 5]);
+  assert.deepEqual(names(stepsOpen(tower, { tower: d }, {})), ["Round, add and subtract within 1000", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division"]);
+  // Fractions was open in chapter 2 (old 6): it stays open in chapter 2, with Area and perimeter
+  // (now before it); Time to the minute (old 7) wasn't, and waits for chapter 3.
+  const f = convertWing("tower", { boss: 0, best: 3, megas: 1, steps: 6 });
+  assert.deepEqual([f.steps, f.kept], [8, 8]);
+  const fo = names(stepsOpen(tower, { tower: f }, {}));
+  assert.ok(fo.includes("Fractions") && fo.includes("Area and perimeter") && !fo.includes("Time to the minute") && !fo.includes("Shapes"), fo.join(", "));
+  // Nothing joined yet: nothing to keep, just marked.
+  assert.deepEqual(convertWing("tower", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 2 });
+  // convertWings: in place, once; other strata and progress made now (marked) are left alone.
+  const prog = { cellar: { boss: 1, best: 6, steps: 3 }, tower: { boss: 0, best: 3, steps: 2 } };
+  assert.equal(convertWings(prog), true);
+  assert.deepEqual(prog.cellar, { boss: 1, best: 6, steps: 3 });
+  assert.deepEqual([prog.tower.steps, prog.tower.kept, prog.tower.path], [3, 3, 2]);
+  const again = JSON.parse(JSON.stringify(prog));
+  assert.equal(convertWings(prog), false); assert.deepEqual(prog, again, "only once");
+  assert.equal(convertWings({ tower: markPath("tower", { boss: 0, best: 0, steps: 4 }) }), false, "a count saved in the new order is never converted");
+  assert.equal(markPath("cellar", { steps: 2 }).path, undefined, "only a reordered path is marked");
+  // kept opens steps past the chapter; without it (had alone) they still wait for their chapter.
+  assert.equal(openSteps(path, {}, 1, 5).joined, 4, "had alone stops at the chapter");
+  assert.equal(openSteps(path, {}, 1, 5, {}, 5).joined, 5, "kept doesn't");
+  console.log("✓ the Tower's reordered path: saved steps converted once, nothing open closes");
 }
