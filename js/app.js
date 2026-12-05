@@ -606,6 +606,7 @@ function fitProb() { rowBadges(); fitRow(); fitLine(); }
 addEventListener("resize", () => requestAnimationFrame(fitProb));
 function probUI() {
   const p = G.cur, box = $("prob");
+  if (!G.hinted) document.querySelector(".game").classList.remove("tight", "tighter"); // a new problem: the picture back to its size (fitHint)
   // Batch 2 (DESIGN.md §4.1): each with its picture over the line, the hint drawn on the picture.
   // True or false (the Equal Twins): the scale with the equation on it, answered on the True and
   // False keys; once answered it swings to the truth (G.tfDone).
@@ -1607,6 +1608,25 @@ function openHint() {
   box.classList.toggle("words", inline);
   box.hidden = false;
   $("hintBtn").hidden = true; $("hintBtn").classList.remove("nudge");
+  fitHint();
+}
+// On an iPad or wider the hint opens in the room above the problem, and a tall picture (an array,
+// a clock) on a short window (an iPad mini in landscape, with "Playing as") can leave it none: it
+// showed as an empty strip. Then the picture shrinks (.game.tight), and if the words still don't
+// fit, the hint's own drawing goes, since the words (and the picture's own marks) carry it.
+function fitHint() {
+  const box = $("hint"), game = document.querySelector(".game");
+  if (innerWidth < 760 || box.hidden) return;
+  const over = () => box.scrollHeight > box.clientHeight + 2;
+  requestAnimationFrame(() => {
+    if (!over()) return;
+    game.classList.add("tight");
+    requestAnimationFrame(() => {
+      if (!over()) return;
+      box.classList.add("words");
+      requestAnimationFrame(() => { if (over()) game.classList.add("tighter"); }); // smaller still, and smaller words
+    });
+  });
 }
 // After a miss: the worked example as a card over the game, "Oops!" and the right answer with
 // the drawing, until "Got it" (or Enter, on the focused button).
