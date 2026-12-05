@@ -2092,7 +2092,7 @@ function end(win) {
     <div class="cardmon legend">${monsterArt(m)}</div><p class="legend-note">${exam ? `${exam.right} of ${exam.of} right: the Legend needs ${Math.ceil(LEGEND_PASS * exam.of - 1e-9)}. ` : ""}Train ${trial} more depths: it waits at <strong>depth ${G.depth + trial}</strong>.</p></div>` : "";
   // The card and its buttons, drawn again when the 👕 wardrobe (from the Next run line) comes back.
   const card = () => {
-    show(`${legendHead || `<h2>${win ? wingCleared(w) : `${m.n} won this round`}</h2>`}
+    show(`${legendHead || `<h2>${win ? `You cleared depth ${depth} of ${esc(w.name.replace(/^The /, "the "))}!` : `${m.n} won this round`}</h2>`}
  ${win || fallen || legendLost ? "" : `<div class="cardmon">${monsterArt(m)}</div>`}
     <p>${legendLost ? "Every miss shows the right answer. The trial depths practise them." : win ? `${esc(m.n)} ${esc(m.quip)} <strong>Depth ${depth + 1}</strong> is open below: tougher monsters, new floors.` : "Every miss shows the right answer, so the next run goes deeper."}</p>
     ${cursedLine}
