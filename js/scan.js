@@ -55,8 +55,12 @@ export async function scan(video, found, debug) {
       // code held to fill it is read whole. It used to read only the middle 80%, which cut off
       // the corner squares of a code held to fill the view (an iPad mini never read it). Every
       // other read is the middle 60%, at full detail, for a code held farther away.
+      // And every other pair of reads at about 420 pixels: a slightly soft picture (an iPhone's
+      // screen through an iPad mini's camera) reads better shrunk, its edges crisper, than at full
+      // detail, where jsQR missed it every time.
       const vw = video.videoWidth, vh = video.videoHeight, side = Math.min(vw, vh) * (turn % 2 ? 1 : 0.6);
-      const w = Math.min(900, Math.round(side));
+      const small = Math.floor(turn / 2) % 2 === 1;
+      const w = Math.min(small ? 420 : 900, Math.round(side));
       canvas.width = w; canvas.height = w;
       ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, w, w);
       const t0 = performance.now(), data = ctx.getImageData(0, 0, w, w).data;
@@ -69,7 +73,7 @@ export async function scan(video, found, debug) {
         let edge = 0, ne = 0;
         for (let y = Math.round(w * 0.2); y < w * 0.8; y += Math.round(w / 12)) for (let x = 0; x < w - 1; x++) { const i = (y * w + x) * 4; edge += Math.abs(data[i + 1] - data[i + 5]); ne++; }
         let st = {}; try { st = track.getSettings ? track.getSettings() : {}; } catch (e) { /* none */ }
-        debug({ zoom: canZoom ? (zoomed ? "2×" : "1×") : "none", sharp: Math.round(edge / Math.max(1, ne) * 10) / 10, video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" ") + (canZoom ? " (zoom " + zoomCap.min + "–" + zoomCap.max + ")" : " (no zoom)"), frames: turn }, canvas);
+        debug({ zoom: canZoom ? (zoomed ? "2×" : "1×") : "none", sharp: Math.round(edge / Math.max(1, ne) * 10) / 10, video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), size: small ? "small" : "full", ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" ") + (canZoom ? " (zoom " + zoomCap.min + "–" + zoomCap.max + ")" : " (no zoom)"), frames: turn }, canvas);
       }
       if (code && found(code.data, freezer(code.location, vw, vh, side, w))) { stop(); return; }
     }

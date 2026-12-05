@@ -4688,7 +4688,7 @@ async function startScan() {
     }, dbg ? (info, c) => {
       dbg.last = Object.entries(info).map(([a, b]) => a + ": " + b).join("\n");
       dbg.querySelector("pre").textContent = dbg.last;
-      const L = dbg.log[info.zoom] || (dbg.log[info.zoom] = { n: 0, sharp: 0, luma: 0, found: 0, ms: 0 });
+      const L = dbg.log[info.zoom + " " + info.size] || (dbg.log[info.zoom + " " + info.size] = { n: 0, sharp: 0, luma: 0, found: 0, ms: 0 });
       L.n++; L.sharp += info.sharp; L.luma += parseInt(info.luma, 10); L.ms += info.ms; if (info.found !== "none") L.found++;
       const t = dbg.querySelector("canvas"); t.width = 160; t.height = 160; t.getContext("2d").drawImage(c, 0, 0, 160, 160);
     } : undefined);
