@@ -11,11 +11,10 @@
 //
 // Focus: an iPhone Pro's main camera can't focus closer than about 20 cm (its Camera app
 // switches to the macro lens, which a page can't pick), so a code held close stays blurry.
-// So it asks for a sharp picture, tries 2× zoom where the camera allows it (and 1× when that
-// doesn't read: below), and reads the middle at full detail.
+// So it asks for a sharp picture, zooms in 2× where the camera allows it, and reads the whole
+// square, the middle, and both shrunk.
 // debug(info, canvas), if given (?scandebug): after each read, what the camera gives and what the
 // reader saw, to find out why a device doesn't read a clear code.
-const ZOOM_TRY = 3000;
 export async function scan(video, found, debug) {
   const m = await import("../vendor/jsqr-1.4.0.js");
   const jsQR = m.default || m;
@@ -25,17 +24,12 @@ export async function scan(video, found, debug) {
   });
   const track = stream.getVideoTracks()[0];
   // Zoom: 2× helps a phone whose main camera can't focus close (an iPhone Pro: held farther, it's
-  // sharp). On a camera whose zoom is only a digital crop (an iPad mini) 2× halves the detail and
-  // the code never reads, even held still. So it starts at 2× and, with nothing read for ZOOM_TRY
-  // ms, switches between 2× and 1×: whichever suits the camera reads it.
-  let zoomCap = null, zoomed = false, since = 0;
+  // sharp). One steady zoom: switching between 2× and 1× (tried for an iPad mini) jumped the picture
+  // around and didn't help; reading the picture shrunk did (below).
+  let zoomCap = null;
   try { zoomCap = track.getCapabilities && track.getCapabilities().zoom; } catch (e) { /* none */ }
-  const canZoom = !!(zoomCap && zoomCap.max >= 2);
-  const setZoom = async (on) => {
-    zoomed = on;
-    try { await track.applyConstraints({ advanced: [{ zoom: on ? Math.max(zoomCap.min, 2) : Math.max(zoomCap.min, 1) }] }); } catch (e) { /* not every camera or browser can zoom */ }
-  };
-  if (canZoom) await setZoom(true);
+  const canZoom = !!(zoomCap && zoomCap.max >= 2), zoomed = canZoom;
+  if (canZoom) { try { await track.applyConstraints({ advanced: [{ zoom: Math.max(zoomCap.min, 2) }] }); } catch (e) { /* not every camera or browser can zoom */ } }
   video.srcObject = stream;
   await video.play();
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -49,8 +43,6 @@ export async function scan(video, found, debug) {
     if (stopped) return;
     if (t - last > 200 && video.videoWidth) { // 5 a second is plenty, and spares the battery
       last = t; turn++;
-      if (!since) since = t;
-      if (canZoom && t - since > ZOOM_TRY) { since = t; setZoom(!zoomed); }
       // The square the page shows (.scan-view, object-fit: cover: the whole middle square), so a
       // code held to fill it is read whole. It used to read only the middle 80%, which cut off
       // the corner squares of a code held to fill the view (an iPad mini never read it). Every
