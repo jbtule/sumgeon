@@ -64,8 +64,12 @@ export async function scan(video, found, debug) {
       if (debug) {
         let sum = 0, lo = 255, hi = 0;
         for (let i = 0; i < data.length; i += 4 * 97) { const v = data[i]; sum += v; if (v < lo) lo = v; if (v > hi) hi = v; }
+        // Sharpness: the mean step between neighboring pixels along a few rows (a blurry code has
+        // soft edges, so small steps).
+        let edge = 0, ne = 0;
+        for (let y = Math.round(w * 0.2); y < w * 0.8; y += Math.round(w / 12)) for (let x = 0; x < w - 1; x++) { const i = (y * w + x) * 4; edge += Math.abs(data[i + 1] - data[i + 5]); ne++; }
         let st = {}; try { st = track.getSettings ? track.getSettings() : {}; } catch (e) { /* none */ }
-        debug({ video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" ") + (canZoom ? " (zoom " + zoomCap.min + "–" + zoomCap.max + ")" : " (no zoom)"), frames: turn }, canvas);
+        debug({ zoom: canZoom ? (zoomed ? "2×" : "1×") : "none", sharp: Math.round(edge / Math.max(1, ne) * 10) / 10, video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" ") + (canZoom ? " (zoom " + zoomCap.min + "–" + zoomCap.max + ")" : " (no zoom)"), frames: turn }, canvas);
       }
       if (code && found(code.data, freezer(code.location, vw, vh, side, w))) { stop(); return; }
     }
