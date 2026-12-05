@@ -72,6 +72,23 @@ for (const f of [...of("spic3"), ...of("sbar3")]) {
 }
 assert.ok(!chartFacts().some((f) => f.form === "L" && f.den > 1), "no line plots in halves or fourths (left out for now)");
 for (const f of of("graph4")) assert.equal(f.scale, 10);
+// 2nd grade's line plots: whole inches, small (at most 12 Xs), each read for how many at one
+// length, how many longer than one, and (the pencils) which length has the most, in a 2nd
+// grader's words, never "mode".
+for (const f of [...of("plot2"), ...of("plot2m")]) {
+  assert.ok(f.den === 1 && f.vals.length <= 12 && f.vals.every((v) => v >= f.from && v <= f.to), `${f.key}: small, whole inches`);
+  assert.ok(["at", "gt", "mo"].includes(f.ask.k), f.key);
+  assert.ok(!/mode/i.test(spokenChart(f) + spokenChartAnswer(f) + chartLine(f)[0] + chartHint(f, false).say + chartHint(f, true).say), `${f.key}: no "mode" in 2nd grade`);
+}
+for (const f of of("plot2m")) assert.ok(f.obj === "pencil" && f.from === 4 && f.to === 9, `${f.key}: pencils, 4 to 9 inches`);
+assert.deepEqual(new Set(of("plot2m").map((f) => f.ask.k)), new Set(["at", "gt", "mo"]));
+assert.equal(of("plot2m").length, 18);
+const most = chartFactOf("▥L1:pencil:4-9:5,6,6,6,7,7,9,9:mo");
+assert.equal(most.ans, 6);
+assert.equal(spokenChart(most), "Pencil lengths, in inches. Which length has the most pencils?");
+assert.equal(spokenChartAnswer(most), "Most pencils are six inches long.");
+assert.equal(chartHint(most, false).say, "Find the tallest stack of Xs. What number is under it?");
+assert.ok(facts.filter((f) => f.cats).every((f) => f.cats.every(([o]) => o !== "pencil")), "pencils are only measured");
 for (const f of [...of("plot4"), ...of("freq4")]) assert.ok(["mo", "ra", "at", "to"].includes(f.ask.k), "4th grade: mode and range");
 for (const f of facts.filter((f) => f.ask.k === "mo")) {
   // One mode.
