@@ -306,7 +306,10 @@ console.log("✓ legend: the Legendary Rift");
   assert.ok(money.keys.every((k) => k[0] === "¢" || k[0] === "$"));
   for (const c of classes) assert.equal(c.need, Math.min(8, Math.ceil(c.keys.length / 3)), path[c.step].name);
   // Memorized facts are never in a class: the Tower's tables, the Cellar's sums.
-  for (const id of ["tower", "cellar"]) for (const c of skillClasses(PATHS[id])) assert.ok(!c.keys.some((k) => /^[+\-×÷]\d/.test(k)), `${id}: ${PATHS[id][c.step].name} holds no math fact`);
+  // (The Tower's first step, since 2026-12-05, has the Mines' worked three-digit sums, a skill
+  // there as in the Mines; its sums and differences within 20 and its tables are never in one.)
+  const memorized = (k) => /^[×÷]\d/.test(k) || (/^[+\-]\d/.test(k) && Math.max(...k.slice(1).split(",").map(Number)) < 100);
+  for (const id of ["tower", "cellar"]) for (const c of skillClasses(PATHS[id])) assert.ok(!c.keys.some(memorized), `${id}: ${PATHS[id][c.step].name} holds no math fact`);
   // 7 of the money facts mastered: just those 7; the 8th: all of them.
   const at = (keys) => Object.fromEntries(keys.map((k) => [k, { b: 4, n: 3, c: 3, ms: 2000, t: 1 }]));
   assert.equal([...masteredSet(path, at(money.keys.slice(0, 7)))].filter((k) => money.keys.includes(k)).length, 7);

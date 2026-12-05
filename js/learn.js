@@ -111,12 +111,15 @@ export const BANDS = {
       { name: "Subtract within 1000, regrouping", has: twoLevel("Subtract and regroup within 1000"), fluentMs: 10000 }
     ]
   },
-  // The Tables Tower: × and ÷ only, in the school's order (all of × before ÷, confirmed by the
-  // class), then the rest of 3rd grade, as its path goes.
+  // The Tables Tower, in a 3rd grade class's order (2026-12-05), as its path goes: rounding (with
+  // adding and subtracting within 1000, Margot-Rythm's addT strand), all of × before ÷, × tens,
+  // area and perimeter, then fractions. (Until 2026-12-05: × and ÷, × tens and rounding,
+  // fractions, then area and perimeter.)
   third: {
     label: "3rd grade", grade: 3, hearts: 5, fluentMs: 4000,
     facts: () => facts().concat(timesTens(), fractionFacts(), roundFacts(), rectFacts(), lineFacts(), fracCompareFacts()),
     levels: [
+      { name: "Rounding", has: is("≈") },
       { name: "× 0, 1, 2, 5 and 10", has: times([0, 1, 2, 5, 10]) },
       { name: "× 3, 4 and 6", has: times([3, 4, 6]) },
       { name: "× 7, 8 and 9", has: times([7, 8, 9]) },
@@ -124,7 +127,12 @@ export const BANDS = {
       { name: "÷ 3, 4 and 6", has: divide([3, 4, 6]) },
       { name: "÷ 7, 8 and 9", has: divide([7, 8, 9]) },
       { name: "× tens", has: tens },
-      { name: "Rounding", has: is("≈") },
+      // Perimeter adds four sides: longer than a table fact.
+      { name: "Area and perimeter", has: (f) => f.op === "▭" && (f.kind === "a" || f.kind === "p"), fluentMs: 8000 },
+      // The guide's priority standards past a rectangle's area and perimeter (third.js
+      // areaMoreFacts): add areas, a side from the area, any polygon's perimeter, and the same
+      // perimeter with different areas on graph paper.
+      { name: "More area and perimeter", has: (f) => f.op === "▭" && "dPcs".includes(f.kind), fluentMs: 10000 },
       // Fractions (3.NF.A): on a number line first (where's the dot, how many equal parts;
       // Halfling), then equal fractions, with the line from 0 to 2 (past 1, and 4/4 = 1) as
       // whole numbers as fractions.
@@ -135,13 +143,7 @@ export const BANDS = {
       { name: "Equal fractions", has: any(is("/"), onLine("past1")) },
       // Comparing fractions (3.NF.A.3d, a priority standard): Chompers visiting the Tower, and
       // Halfling, on the < = > keys. The Tower's only comparisons.
-      { name: "Compare fractions", has: is("○") },
-      // Perimeter adds four sides: longer than a table fact.
-      { name: "Area and perimeter", has: (f) => f.op === "▭" && (f.kind === "a" || f.kind === "p"), fluentMs: 8000 },
-      // The guide's priority standards past a rectangle's area and perimeter (third.js
-      // areaMoreFacts): add areas, a side from the area, any polygon's perimeter, and the same
-      // perimeter with different areas on graph paper.
-      { name: "More area and perimeter", has: (f) => f.op === "▭" && "dPcs".includes(f.kind), fluentMs: 10000 }
+      { name: "Compare fractions", has: is("○") }
       // × and ÷ 11 and 12 aren't asked (2026-11-29; wings.js PATHS.tower says why): their facts
       // are in no level, so not in the pool, and their records stay.
     ]
@@ -194,9 +196,10 @@ export const BANDS = {
   // Adding up to four two-digit numbers (2nd grade, 2.NBT.B.7): Triceraplus visiting the Mines,
   // three numbers, then four. Reading and adding four numbers takes a while: 9 s.
   sumsM: { label: "Up to four numbers", strand: true, hearts: 5, fluentMs: 9000, facts: sumFacts, levels: SUM_LEVELS.map((l) => ({ name: l.name, has: (f) => f.op === "Σ" && f.set === l.n })) },
-  // 3rd grade's fluency adding and subtracting within 1000 (3.NBT.A.2): Margot-Rythm visiting the
-  // Tables Tower, which is otherwise × and ÷ only. The Mines' three-digit facts (the same keys,
-  // so what was learned there counts here), adding, then subtracting.
+  // 3rd grade's fluency adding and subtracting within 1000 (3.NBT.A.2, a priority standard):
+  // Margot-Rythm in the Tables Tower, the first step of its path with rounding. The Mines'
+  // three-digit facts (the same keys, so what was learned there counts here), adding, then
+  // subtracting.
   addT: { label: "Add and subtract to 1000", strand: true, hearts: 5, fluentMs: 6000, facts: twoDigitFacts,
     levels: [{ name: "Add within 1000", has: twoLevel("Add within 1000", "Add and regroup within 1000"), fluentMs: 10000 }, { name: "Subtract within 1000", has: twoLevel("Subtract within 1000", "Subtract and regroup within 1000"), fluentMs: 10000 }] },
   // Arrays (2nd grade): Squaresquatch in the Mines, rows of dots added as equal rows.
@@ -413,14 +416,16 @@ export function stepSeen(step, recs) {
 // more than WINDOW new ones besides stuck ones (a step already learned, skipped ahead or placed,
 // joins and is done at once). None past `chapter`. `had` (saved): the most that ever joined, so a
 // step stays open after a miss takes a fact back out of learned. `waits` (saved): the runs each
-// step has waited (waitRun).
-export function openSteps(path, recs, chapter = 1, had = 0, waits = {}) {
+// step has waited (waitRun). `kept` (saved, wings[id].kept): the first this many new steps stay
+// open whatever the chapter, set only when a path was reordered (wings.js convertWing), so a step
+// that was open before a move to a later chapter doesn't close.
+export function openSteps(path, recs, chapter = 1, had = 0, waits = {}, kept = 0) {
   const open = [], joined = [], fresh = (i) => stepNew(path[i], recs);
   const stuck = (i) => fresh(i) && ((waits || {})[path[i].name] || 0) >= STUCK_RUNS && stepSeen(path[i], recs) < STUCK_SEEN, counts = (i) => fresh(i) && !stuck(i);
   path.forEach((s, i) => { if ((s.ongoing || s.review) && s.chapter <= chapter) open.push(i); });
   const main = path.map((_, i) => i).filter((i) => !path[i].ongoing && !path[i].review);
   let k = 0;
-  while (k < main.length && path[main[k]].chapter <= chapter && (k < had || joined.filter(counts).length < WINDOW)) { joined.push(main[k]); open.push(main[k]); k++; }
+  while (k < main.length && (k < kept || (path[main[k]].chapter <= chapter && (k < had || joined.filter(counts).length < WINDOW)))) { joined.push(main[k]); open.push(main[k]); k++; }
   return { open: open.sort((a, b) => a - b), window: joined.filter(counts), stuck: joined.filter(stuck), joined: k };
 }
 // At a run's start: the names of the steps in its window.

@@ -33,7 +33,9 @@ assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
-assert.deepEqual(names("third"), ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Rounding", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions", "Area and perimeter", "More area and perimeter"]);
+// The Tower in a 3rd grade class's order (2026-12-05): rounding first (with adding and subtracting
+// within 1000, the addT strand), all of × before ÷, × tens, area and perimeter, then fractions.
+assert.deepEqual(names("third"), ["Rounding", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "× tens", "Area and perimeter", "More area and perimeter", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions"]);
 // K: + and − to 20, with zero, make 10 and number bonds as □ problems.
 assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");
@@ -68,11 +70,12 @@ assert.ok(pool("third").every((p) => "×÷/≈▭↔○".includes(p.op)), "the T
 assert.ok(pool("third").filter((p) => p.op === "○").every((p) => p.key.includes("/")) && pool("third").filter((p) => p.op === "○").length === 24);
 // Fractions of a shape first (the guide's "Understand What a Fraction Is"), then the number line
 // (batch 2) before equal fractions, its 0 to 2 line with them.
-assert.ok(at("third", 8).every((f) => f.op === "↔" && f.kind === "shade" && f.slots[0] === f.ans && f.slots[1] === f.d) && at("third", 8).length === 18, "fractions of a shape: some parts shaded, typed top and bottom");
-assert.ok(at("third", 9).every((f) => f.op === "↔" && f.wholes === 1 && f.kind !== "shade") && at("third", 9).length === 23, "where's the dot, and equal parts");
-assert.ok(at("third", 10).some((f) => f.op === "/") && at("third", 10).filter((f) => f.op === "↔").length === 12 && at("third", 10).filter((f) => f.op === "↔").every((f) => f.wholes === 2), "past 1 with equal fractions");
-assert.ok([0, 1, 2].every((L) => at("third", L).every((f) => f.op === "×")) && [3, 4, 5].every((L) => at("third", L).every((f) => f.op === "÷")), "all of × before ÷");
-assert.ok(at("third", 0).some((f) => f.x === 0 || f.y === 0) && at("third", 0).some((f) => f.x === 1 || f.y === 1), "× 0 and × 1 come first");
+assert.ok(at("third", 10).every((f) => f.op === "↔" && f.kind === "shade" && f.slots[0] === f.ans && f.slots[1] === f.d) && at("third", 10).length === 18, "fractions of a shape: some parts shaded, typed top and bottom");
+assert.ok(at("third", 11).every((f) => f.op === "↔" && f.wholes === 1 && f.kind !== "shade") && at("third", 11).length === 23, "where's the dot, and equal parts");
+assert.ok(at("third", 12).some((f) => f.op === "/") && at("third", 12).filter((f) => f.op === "↔").length === 12 && at("third", 12).filter((f) => f.op === "↔").every((f) => f.wholes === 2), "past 1 with equal fractions");
+assert.ok(at("third", 0).every((f) => f.op === "≈"), "rounding first");
+assert.ok([1, 2, 3].every((L) => at("third", L).every((f) => f.op === "×")) && [4, 5, 6].every((L) => at("third", L).every((f) => f.op === "÷")), "all of × before ÷");
+assert.ok(at("third", 1).some((f) => f.x === 0 || f.y === 0) && at("third", 1).some((f) => f.x === 1 || f.y === 1), "× 0 and × 1 come first");
 assert.ok(!pool("third").some((p) => { const f = factOf(p.key); return (f.op === "×" && Math.max(f.x, f.y) > 10 && Math.max(f.x, f.y) < 20) || (f.op === "÷" && (f.y > 10 || f.ans > 10)); }), "no × or ÷ 11 and 12: 3rd grade's tables are within 100 (2026-11-29)");
 assert.ok(pool("third").some((p) => p.key === "÷0,5") && !pool("third").some((p) => /^÷\d+,0$/.test(p.key)), "0 ÷ 5, never ÷ 0");
 // No two strata share a fact (but the Cellar's within 10, which the Hall builds on, isn't the Hall's),
@@ -105,25 +108,28 @@ assert.equal(helpFor({ n: 2, b: 1 }), "button");
 assert.equal(helpFor({ n: 5, b: 3 }), "none");
 
 // Levels open with the path's steps (wings.js PATHS, learn.js openSteps; scripts/paths.test.mjs
-// tests the window): a new 3rd grader has the × steps, and ÷ joins once × 0, 1, 2, 5 and 10 is
-// 40% learned.
+// tests the window): a new 3rd grader has rounding (with adding within 1000) and the first × steps,
+// × 7, 8, 9 joins once × 0, 1, 2, 5 and 10 is 40% learned, and ÷ waits for chapter 2.
 {
-  const lv = (r) => openLevels(PATHS.tower, openSteps(PATHS.tower, r, 1).open, "third").levels;
-  assert.deepEqual(lv({}), [0, 1, 2], "a new 3rd grader starts with × (all of it before ÷)");
-  const r = {}, times = pool("third").filter((p) => p.level === 0);
+  const lv = (r, ch = 1) => openLevels(PATHS.tower, openSteps(PATHS.tower, r, ch).open, "third").levels;
+  assert.deepEqual(lv({}), [0, 1, 2], "a new 3rd grader starts with rounding and ×");
+  const r = {}, times = pool("third").filter((p) => p.level === 1);
   times.slice(0, Math.ceil(times.length * 0.4) - 1).forEach((p) => (r[p.key] = { b: 3, n: 3, c: 3, ms: 2000, t: 0 }));
-  assert.deepEqual(lv(r), [0, 1, 2], "÷ waits for 40% of × 0, 1, 2, 5 and 10");
+  assert.deepEqual(lv(r), [0, 1, 2], "× 7, 8, 9 waits for 40% of × 0, 1, 2, 5 and 10");
   r[times[times.length - 1].key] = { b: 3, n: 3, c: 3, ms: 2000, t: 0 };
-  assert.deepEqual(lv(r), [0, 1, 2, 3, 4, 5], "then division joins");
+  assert.deepEqual(lv(r), [0, 1, 2, 3], "then × 7, 8, 9 joins");
+  pool("third").filter((p) => p.level <= 3).forEach((p) => (r[p.key] = { b: 3, n: 3, c: 3, ms: 2000, t: 0 }));
+  assert.deepEqual(lv(r), [0, 1, 2, 3], "division waits for chapter 2");
+  assert.deepEqual(lv(r, 2).slice(0, 7), [0, 1, 2, 3, 4, 5, 6], "then joins (all of × before ÷)");
 }
 // A new level of another kind still arrives under a monster with its own operation: fractions,
 // with Timesaur (×) on the floor.
 {
   const r = {};
-  pool("third").filter((p) => p.level < 8).forEach((p) => (r[p.key] = { b: 3, n: 3, c: 3, ms: 2000, t: 1e12 }));
+  pool("third").filter((p) => p.level < 10).forEach((p) => (r[p.key] = { b: 3, n: 3, c: 3, ms: 2000, t: 1e12 }));
   const s = (() => { let x = 5; return () => ((x = (x * 16807) % 2147483647) / 2147483647); })();
   let fr = 0;
-  for (let i = 0; i < 400; i++) if ("/↔".includes(choose("third", r, { now: 1e12, rnd: s, op: "×", asks: asks(MON[3]), open: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] })[0])) fr++;
+  for (let i = 0; i < 400; i++) if ("/↔".includes(choose("third", r, { now: 1e12, rnd: s, op: "×", asks: asks(MON[3]), open: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] })[0])) fr++;
   assert.ok(fr > 40, `fractions come up under Timesaur: ${fr} of 400`);
 }
 
@@ -154,7 +160,7 @@ assert.ok(minus > 700, `Minustaur asks subtraction ${minus} times in 1000`);
 
 // HP scales with what's being asked.
 assert.ok(monsterHP(MON[0], "kinder", {}) >= 10);
-assert.ok(monsterHP(MON[3], "third", {}, [0]) < monsterHP(MON[3], "third", {}, BANDS.third.levels.map((_, i) => i)),
+assert.ok(monsterHP(MON[3], "third", {}, [1]) < monsterHP(MON[3], "third", {}, BANDS.third.levels.map((_, i) => i)),
   "HP grows as bigger facts open");
 // Variety: not the same kind of problem with the same answer as the last couple.
 {

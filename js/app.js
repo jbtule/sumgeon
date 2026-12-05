@@ -12,7 +12,7 @@ import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
 import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
-import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
+import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, convertWings, markPath, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
@@ -244,7 +244,10 @@ function loadPlayer() {
   recs = store.player(PID).get("facts", {}) || {};
   team = Object.assign({ captain: null, color: CHALK[0], rescued: [] }, store.player(PID).get("heroes", {}));
   progress = store.player(PID).get("wings", {}) || {};
-  seen = renamed(store.player(PID).get("bestiary", {}) || {});
+  // A path reordered since this was saved (the Tower's, 2026-12-05): its count of joined steps
+  // converted to the new order, once (wings.js convertWings).
+  if (convertWings(progress)) store.player(PID).set("wings", progress);
+  seen =renamed(store.player(PID).get("bestiary", {}) || {});
   MS = freshMoments(store.player(PID).get("moments", null));
   wallet = Math.max(0, Math.floor(Number(store.player(PID).get("wallet", 0)) || 0));
   inv = freshItems(store.player(PID).get("items", null));
@@ -895,7 +898,7 @@ function newsHTML() {
 // A step that joined stays open: the most that ever joined is saved with the stratum's progress.
 function keepSteps(w = wing()) {
   const n = stepsNow(w).joined, p = progress[w.id] || (progress[w.id] = { boss: 0, best: 0 });
-  if (n > (p.steps || 0)) { p.steps = n; store.player(PID).set("wings", progress); }
+  if (n > (p.steps || 0)) { p.steps = n; markPath(w.id, p); store.player(PID).set("wings", progress); }
 }
 // A problem with its answer, for the miss message and the Oops card: "3 + 4 = 7", "3 + 4 = 7"
 // for 3 + □ = 7, and "10 + 5 + 1 = 16¢" for coins (just "16¢" for one coin, "2 dimes" for
@@ -1014,7 +1017,9 @@ function spritesFor(w, legend) {
   // Each band's levels as far as the chapter reaches: a probe or a skip can reach any of them.
   // The Legend's exam can ask any of them.
   const upto = {}, ch = chapterNow(w);
-  if (!legend) pathBands(PATHS[w.id]).forEach((b) => { upto[b] = reachOf(PATHS[w.id], ch, b); });
+  // A step kept open past the chapter (a reordered path, wings.js convertWing) brings its levels.
+  const open = stepsNow(w).open;
+  if (!legend) pathBands(PATHS[w.id]).forEach((b) => { upto[b] = Math.max(reachOf(PATHS[w.id], ch, b), ...openLevels(PATHS[w.id], open, b).levels); });
   needSprites(ALWAYS.concat(runSprites(w, upto)));
   voicePlan();
 }
@@ -3641,7 +3646,7 @@ function progressHTML() {
     const legend = { beaten: `Legend: beaten ✓ · Legendary Rift at depth ${s.legend.rift ? s.legend.rift.depth : "?"}${rb ? `, best ${rb.r} of ${rb.n}` : ""}`, open: `Legend: waits at depth ${s.legend.at}${lt ? ` (trial: ${lt.done} of ${lt.of} depths)` : ""}`, locked: `Legend: comes at the next mega depth once ${pct(LEGEND_AT)} of the ★ steps' facts are mastered (${pct(s.legend.share)} now)` }[s.legend.state];
     let lastCh = 0;
     const steps = rows.map((r) => {
-      const head = r.chapter !== lastCh ? `<li class="pg-ch">Chapter ${r.chapter}${r.chapter > s.chapter ? " (not open yet)" : ""}</li>` : "";
+      const head = r.chapter !== lastCh ? `<li class="pg-ch">Chapter ${r.chapter}${r.chapter > s.chapter && !rows.some((x) => x.chapter === r.chapter && x.state === "now") ? " (not open yet)" : ""}</li>` : "";
       lastCh = r.chapter;
       const tags = [r.priority ? '<span class="pg-star" title="Priority standard"><span aria-hidden="true">★</span><span class="sr">priority</span></span>' : "", r.ongoing ? '<span class="pg-tag">ongoing</span>' : "", r.review ? '<span class="pg-tag">review</span>' : ""].join("");
       const state = stepLabel(r);

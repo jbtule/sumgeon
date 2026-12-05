@@ -49,10 +49,13 @@ const SHAPE = {
   // 7: the run left with Exit the dungeon (run), when there is one.
   7: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"],
   // 8: the same keys; a fact mastered once keeps top: 1 in its rest, from either copy.
-  8: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
+  8: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"],
+  // 9: the same keys; the Tower's steps count is in its reordered path's order (wings.tower.path 2,
+  // kept), and an older copy is converted before merging.
+  9: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
 };
 // Inside the record's achievements, by version (3 added the practice days and comebacks).
-const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"], 8: ["c", "d", "e", "s"] };
+const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"], 8: ["c", "d", "e", "s"], 9: ["c", "d", "e", "s"] };
 test("the record's shape matches its version", () => {
   const rec = busyRecord();
   assert.equal(rec.v, RECORD_VERSION);
@@ -162,6 +165,31 @@ test("wings: stars, depths, chapters and steps' waits only grow; boss wins add u
   server = sync(a, server); server = sync(b, server);
   assert.equal(b.data.wings.cellar.legend, now + 5);
   assert.equal(b.data.wings.cellar.legendOpen, undefined, "beaten: no longer just open");
+});
+
+test("wings: the Tower's reordered path (2026-12-05): an old-order steps count is converted before it's merged", () => {
+  // a updated and converted on load: old 4 (× to Division) is 5 in the new order (the first step,
+  // rounding and adding within 1000, comes before them).
+  const a = device("a"), b = device("b");
+  a.data.wings.tower = { boss: 1, best: 6, megas: 0, steps: 5, kept: 5, path: 2 };
+  // b still has the old order's count (saved before the update): old 6 opened Fractions, which
+  // is new step 8 (Area and perimeter, now before it, opens with it).
+  b.data.wings.tower = { boss: 2, best: 6, megas: 1, steps: 6 };
+  let server = sync(b, null);
+  assert.equal(server.wings.tower.path, 2, "the record is in the new order");
+  assert.deepEqual([server.wings.tower.steps, server.wings.tower.kept], [8, 8]);
+  server = sync(a, server);
+  for (const d of [a, b]) assert.deepEqual([d.data.wings.tower.steps, d.data.wings.tower.kept, d.data.wings.tower.path], [8, 8, 2], "not max(5, 6) read in the wrong order");
+  // An old record (a server copy from before the update) merged with a converted one: converted too.
+  const old = { ...clone(server), wings: { tower: { boss: { c: 3 }, best: 6, megas: 1, steps: 9 } } };
+  const m = merge(old, server);
+  assert.deepEqual([m.wings.tower.steps, m.wings.tower.kept, m.wings.tower.path], [10, 10, 2], "old 9 (Shapes) is every step");
+  assert.equal(canon(merge(m, m)), canon(m), "merging it again changes nothing");
+  // Only the Tower's path moved: the others' counts are left alone.
+  const c = device("c");
+  c.data.wings.cellar = { boss: 1, best: 6, steps: 4 };
+  assert.deepEqual(sync(c, null).wings.cellar.steps, 4);
+  assert.equal(sync(c, null).wings.cellar.path, undefined);
 });
 
 test("wings: the Legend's depth and its trial only grow, and go once it's beaten", () => {
