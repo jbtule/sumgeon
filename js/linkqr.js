@@ -1,6 +1,6 @@
 // No DOM. Send's link code (Settings → Players → Play on another device too), drawn from the
 // vendored qrcode library's grid (vendor/qrcode-1.5.4.js) in Sumgeon's colors, as Sound Box's
-// linkqr.js draws its own: round chalk-slate dots on chalk, square corner eyes, all dark ink (a
+// linkqr.js draws its own: square chalk-slate modules on chalk (round dots, once, read worse on an iPad mini), square corner eyes, all dark ink (a
 // thin coral edge on each center), and a gold key in the middle, since the code carries the player's key. The middle covers
 // a few percent of the code, which error correction H (up to 30%) reads through. Fixed colors,
 // light behind dark, whatever the stratum's palette, so any camera reads it (the end-to-end check
@@ -15,7 +15,9 @@ export const SHARE_URL = "https://tools.tuley.name/sumgeon/";
 // (the share code carries no key, so it mustn't look like a link code), with error correction M.
 export function linkQR(Q, text, { key = true } = {}) {
   const qr = Q.create(text, { errorCorrectionLevel: key ? "H" : "M" });
-  const n = qr.modules.size, bits = qr.modules.data, pad = 2, size = n + 2 * pad;
+  // A quiet border of 4 modules, as the QR standard asks (2 was too little for an iPad mini's
+  // camera against the dark card around it).
+  const n = qr.modules.size, bits = qr.modules.data, pad = 4, size = n + 2 * pad;
   const eyeAt = [[0, 0], [0, n - 7], [n - 7, 0]];
   const inEye = (r, c) => eyeAt.some(([er, ec]) => r >= er && r < er + 7 && c >= ec && c < ec + 7);
   // The middle: an odd number of modules, about a fifth of the code across.
@@ -25,7 +27,8 @@ export function linkQR(Q, text, { key = true } = {}) {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!bits[r * n + c] || inEye(r, c) || inMiddle(r, c)) continue;
-      dots.push(`M${c + pad + 0.08} ${r + pad + 0.5}a0.42 0.42 0 1 0 0.84 0a0.42 0.42 0 1 0 -0.84 0`);
+      // Square modules (round dots read worse blurred, as a camera held close sees them).
+      dots.push(`M${c + pad} ${r + pad}h1v1h-1z`);
     }
   }
   const eyes = eyeAt.map(([r, c]) => {
@@ -47,7 +50,7 @@ export function linkQR(Q, text, { key = true } = {}) {
 }
 
 // The share code (app.js shareFamilies): a plain, typical QR code (square black modules on white,
-// square eyes), unlike the device-link code's round dots, coral-edged eyes and gold key, so the two
+// square eyes), unlike the device-link code's chalk-slate ink, coral-edged eyes and gold key, so the two
 // are never mixed up.
 export function plainQR(Q, text) {
   const qr = Q.create(text, { errorCorrectionLevel: "M" });
