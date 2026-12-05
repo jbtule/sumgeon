@@ -287,7 +287,9 @@ export var BARK = {
   windRise: "Rises again!",
   second: "Second wind!"
 };
-export function wingCleared(w) { return "You cleared " + w.name + "!"; }
+// A run won: a depth of the stratum cleared, not the whole stratum (it goes deeper). The card's
+// heading names the depth too (app.js); the voice, recorded once per stratum, doesn't.
+export function wingCleared(w) { return "You cleared a depth of " + w.name.replace(/^The /, "the ") + "!"; }
 // A monster arriving as its step of the path opens (DESIGN.md §4.3), said on the floor-cleared or
 // end card: "A new monster appears in the Mines: Squaresquatch!" One per monster per stratum it
 // arrives in, in the monster's own sprite.
