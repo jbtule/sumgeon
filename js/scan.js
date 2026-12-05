@@ -27,7 +27,7 @@ export async function scan(video, found) {
   video.srcObject = stream;
   await video.play();
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
-  let stopped = false, last = 0;
+  let stopped = false, last = 0, turn = 0;
   function stop() {
     stopped = true;
     stream.getTracks().forEach((t) => t.stop());
@@ -36,10 +36,13 @@ export async function scan(video, found) {
   function tick(t) {
     if (stopped) return;
     if (t - last > 200 && video.videoWidth) { // 5 a second is plenty, and spares the battery
-      last = t;
-      // The middle square, at most 800 pixels across: full detail where the code is held.
-      const vw = video.videoWidth, vh = video.videoHeight, side = Math.min(vw, vh) * 0.8;
-      const w = Math.min(800, Math.round(side));
+      last = t; turn++;
+      // The square the page shows (.scan-view, object-fit: cover: the whole middle square), so a
+      // code held to fill it is read whole. It used to read only the middle 80%, which cut off
+      // the corner squares of a code held to fill the view (an iPad mini never read it). Every
+      // other read is the middle 60%, at full detail, for a code held farther away.
+      const vw = video.videoWidth, vh = video.videoHeight, side = Math.min(vw, vh) * (turn % 2 ? 1 : 0.6);
+      const w = Math.min(900, Math.round(side));
       canvas.width = w; canvas.height = w;
       ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, w, w);
       const code = jsQR(ctx.getImageData(0, 0, w, w).data, w, w, { inversionAttempts: "attemptBoth" });
