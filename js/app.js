@@ -4664,11 +4664,22 @@ async function startScan() {
   $("scanBox").hidden = false; $("scanAgain").hidden = true; $("receiveMsg").textContent = "";
   try {
     const { scan } = await import("./scan.js");
+    // ?scandebug: what the camera gives and what the reader sees, under the camera.
+    let dbg = null;
+    if (new URLSearchParams(location.search).has("scandebug") && $("scanBox")) {
+      dbg = document.createElement("div"); dbg.style.cssText = "display:grid;gap:4px;justify-items:center;font:12px/1.3 ui-monospace,monospace;color:var(--muted)";
+      dbg.innerHTML = '<pre style="margin:0;white-space:pre-wrap"></pre><canvas style="width:160px;height:160px;border:1px solid var(--line)"></canvas>';
+      $("scanBox").appendChild(dbg);
+    }
     const stop = await scan($("scanVideo"), (text, freeze) => {
       const k = keyFromLink(text);
+      if (dbg) dbg.querySelector("pre").textContent += "\nread: " + String(text).slice(0, 60) + (k ? " (a link)" : " (not a link)");
       if (k) found(k, freeze);
       return !!k;
-    });
+    }, dbg ? (info, c) => {
+      dbg.querySelector("pre").textContent = Object.entries(info).map(([a, b]) => a + ": " + b).join("\n");
+      const t = dbg.querySelector("canvas"); t.width = 160; t.height = 160; t.getContext("2d").drawImage(c, 0, 0, 160, 160);
+    } : undefined);
     if (linkView !== "recv" || incoming || !$("scanBox")) stop(); // left meanwhile
     else stopScan = stop;
   } catch (e) {

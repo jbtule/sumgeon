@@ -13,7 +13,9 @@
 // switches to the macro lens, which a page can't pick), so a code held close stays blurry.
 // So it asks for a sharp picture, zooms in 2× where the camera allows it, and reads the
 // middle of the picture at full detail: the code reads from farther away, where it's sharp.
-export async function scan(video, found) {
+// debug(info, canvas), if given (?scandebug): after each read, what the camera gives and what the
+// reader saw, to find out why a device doesn't read a clear code.
+export async function scan(video, found, debug) {
   const m = await import("../vendor/jsqr-1.4.0.js");
   const jsQR = m.default || m;
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -45,7 +47,14 @@ export async function scan(video, found) {
       const w = Math.min(900, Math.round(side));
       canvas.width = w; canvas.height = w;
       ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, w, w);
-      const code = jsQR(ctx.getImageData(0, 0, w, w).data, w, w, { inversionAttempts: "attemptBoth" });
+      const t0 = performance.now(), data = ctx.getImageData(0, 0, w, w).data;
+      const code = jsQR(data, w, w, { inversionAttempts: "attemptBoth" });
+      if (debug) {
+        let sum = 0, lo = 255, hi = 0;
+        for (let i = 0; i < data.length; i += 4 * 97) { const v = data[i]; sum += v; if (v < lo) lo = v; if (v > hi) hi = v; }
+        let st = {}; try { st = track.getSettings ? track.getSettings() : {}; } catch (e) { /* none */ }
+        debug({ video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" "), frames: turn }, canvas);
+      }
       if (code && found(code.data, freezer(code.location, vw, vh, side, w))) { stop(); return; }
     }
     requestAnimationFrame(tick);
