@@ -11,19 +11,31 @@
 //
 // Focus: an iPhone Pro's main camera can't focus closer than about 20 cm (its Camera app
 // switches to the macro lens, which a page can't pick), so a code held close stays blurry.
-// So it asks for a sharp picture, zooms in 2× where the camera allows it, and reads the
-// middle of the picture at full detail: the code reads from farther away, where it's sharp.
-export async function scan(video, found) {
+// So it asks for a sharp picture, tries 2× zoom where the camera allows it (and 1× when that
+// doesn't read: below), and reads the middle at full detail.
+// debug(info, canvas), if given (?scandebug): after each read, what the camera gives and what the
+// reader saw, to find out why a device doesn't read a clear code.
+const ZOOM_TRY = 3000;
+export async function scan(video, found, debug) {
   const m = await import("../vendor/jsqr-1.4.0.js");
   const jsQR = m.default || m;
+  // As sharp as the camera gives (up to 4K), so the middle still has detail when it's cropped.
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false
+    video: { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false
   });
   const track = stream.getVideoTracks()[0];
-  try {
-    const zoom = track.getCapabilities && track.getCapabilities().zoom;
-    if (zoom && zoom.max >= 2) await track.applyConstraints({ advanced: [{ zoom: Math.max(zoom.min, 2) }] });
-  } catch (e) { /* not every camera or browser can zoom */ }
+  // Zoom: 2× helps a phone whose main camera can't focus close (an iPhone Pro: held farther, it's
+  // sharp). On a camera whose zoom is only a digital crop (an iPad mini) 2× halves the detail and
+  // the code never reads, even held still. So it starts at 2× and, with nothing read for ZOOM_TRY
+  // ms, switches between 2× and 1×: whichever suits the camera reads it.
+  let zoomCap = null, zoomed = false, since = 0;
+  try { zoomCap = track.getCapabilities && track.getCapabilities().zoom; } catch (e) { /* none */ }
+  const canZoom = !!(zoomCap && zoomCap.max >= 2);
+  const setZoom = async (on) => {
+    zoomed = on;
+    try { await track.applyConstraints({ advanced: [{ zoom: on ? Math.max(zoomCap.min, 2) : Math.max(zoomCap.min, 1) }] }); } catch (e) { /* not every camera or browser can zoom */ }
+  };
+  if (canZoom) await setZoom(true);
   video.srcObject = stream;
   await video.play();
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -37,6 +49,8 @@ export async function scan(video, found) {
     if (stopped) return;
     if (t - last > 200 && video.videoWidth) { // 5 a second is plenty, and spares the battery
       last = t; turn++;
+      if (!since) since = t;
+      if (canZoom && t - since > ZOOM_TRY) { since = t; setZoom(!zoomed); }
       // The square the page shows (.scan-view, object-fit: cover: the whole middle square), so a
       // code held to fill it is read whole. It used to read only the middle 80%, which cut off
       // the corner squares of a code held to fill the view (an iPad mini never read it). Every
@@ -45,7 +59,14 @@ export async function scan(video, found) {
       const w = Math.min(900, Math.round(side));
       canvas.width = w; canvas.height = w;
       ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, w, w);
-      const code = jsQR(ctx.getImageData(0, 0, w, w).data, w, w, { inversionAttempts: "attemptBoth" });
+      const t0 = performance.now(), data = ctx.getImageData(0, 0, w, w).data;
+      const code = jsQR(data, w, w, { inversionAttempts: "attemptBoth" });
+      if (debug) {
+        let sum = 0, lo = 255, hi = 0;
+        for (let i = 0; i < data.length; i += 4 * 97) { const v = data[i]; sum += v; if (v < lo) lo = v; if (v > hi) hi = v; }
+        let st = {}; try { st = track.getSettings ? track.getSettings() : {}; } catch (e) { /* none */ }
+        debug({ video: vw + "×" + vh, read: w + (turn % 2 ? " (whole)" : " (middle)"), ms: Math.round(performance.now() - t0), luma: Math.round(sum / (data.length / (4 * 97))) + " (" + lo + "–" + hi + ")", found: code ? code.data.slice(0, 40) : "none", track: [st.width, st.height, st.zoom, st.facingMode].join(" ") + (canZoom ? " (zoom " + zoomCap.min + "–" + zoomCap.max + ")" : " (no zoom)"), frames: turn }, canvas);
+      }
       if (code && found(code.data, freezer(code.location, vw, vh, side, w))) { stop(); return; }
     }
     requestAnimationFrame(tick);
