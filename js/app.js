@@ -4668,8 +4668,28 @@ async function startScan() {
     let dbg = null;
     if (new URLSearchParams(location.search).has("scandebug") && $("scanBox")) {
       dbg = document.createElement("div"); dbg.style.cssText = "display:grid;gap:4px;justify-items:center;font:12px/1.3 ui-monospace,monospace;color:var(--muted)";
-      dbg.innerHTML = '<pre style="margin:0;white-space:pre-wrap"></pre><canvas style="width:160px;height:160px;border:1px solid var(--line)"></canvas>';
+      dbg.innerHTML = '<pre style="margin:0;white-space:pre-wrap"></pre><canvas style="width:160px;height:160px;border:1px solid var(--line)"></canvas><div class="row-btns"><button type="button" class="small" id="scanReport">📋 Copy report</button><button type="button" class="small" id="scanFrame">🖼️ Copy frame</button></div>';
       $("scanBox").appendChild(dbg);
+      // A report to paste into a message: the device, the camera, and each zoom's reads (how
+      // many, how sharp, how bright, any found), since a screenshot is hard to take mid-scan.
+      dbg.log = {};
+      dbg.querySelector("#scanReport").onclick = () => {
+        const z = Object.entries(dbg.log).map(([k, v]) => `${k}: ${v.n} reads, sharp ${(v.sharp / v.n).toFixed(1)}, luma ${Math.round(v.luma / v.n)}, found ${v.found}, ${Math.round(v.ms / v.n)} ms`).join("\n");
+        const text = `Sumgeon scan report ${BUILD}\n${navigator.userAgent}\nscreen ${screen.width}×${screen.height} @${devicePixelRatio}\n${dbg.last || ""}\n${z}`;
+        const b = dbg.querySelector("#scanReport");
+        navigator.clipboard.writeText(text).then(() => { b.textContent = "✓ Copied"; }, () => { dbg.querySelector("pre").textContent = text; b.textContent = "Select the text above"; });
+      };
+      // The last full-size picture the reader saw, as a PNG, to paste into a message (the item is
+      // made inside the tap, its picture a promise, as Safari needs).
+      dbg.frame = document.createElement("canvas");
+      dbg.querySelector("#scanFrame").onclick = () => {
+        const b = dbg.querySelector("#scanFrame"), f = dbg.frame;
+        if (!f.width) { b.textContent = "No frame yet"; return; }
+        const png = new Promise((ok) => f.toBlob(ok, "image/png"));
+        try {
+          navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).then(() => { b.textContent = "✓ Frame copied"; }, () => { b.textContent = "Couldn't copy"; });
+        } catch (e) { b.textContent = "Couldn't copy"; }
+      };
     }
     const stop = await scan($("scanVideo"), (text, freeze) => {
       const k = keyFromLink(text);
@@ -4677,8 +4697,12 @@ async function startScan() {
       if (k) found(k, freeze);
       return !!k;
     }, dbg ? (info, c) => {
-      dbg.querySelector("pre").textContent = Object.entries(info).map(([a, b]) => a + ": " + b).join("\n");
+      dbg.last = Object.entries(info).map(([a, b]) => a + ": " + b).join("\n");
+      dbg.querySelector("pre").textContent = dbg.last;
+      const L = dbg.log[info.zoom + " " + info.size] || (dbg.log[info.zoom + " " + info.size] = { n: 0, sharp: 0, luma: 0, found: 0, ms: 0 });
+      L.n++; L.sharp += info.sharp; L.luma += parseInt(info.luma, 10); L.ms += info.ms; if (info.found !== "none") L.found++;
       const t = dbg.querySelector("canvas"); t.width = 160; t.height = 160; t.getContext("2d").drawImage(c, 0, 0, 160, 160);
+      if (info.size === "full" && c.width > 600) { dbg.frame.width = c.width; dbg.frame.height = c.height; dbg.frame.getContext("2d").drawImage(c, 0, 0); }
     } : undefined);
     if (linkView !== "recv" || incoming || !$("scanBox")) stop(); // left meanwhile
     else stopScan = stop;
