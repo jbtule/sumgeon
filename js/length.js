@@ -11,7 +11,9 @@
 // - 2nd (2.GM.B.4–7, 2.GM.C.8–9; the first two priority standards): a ruler in inches or
 //   centimeters, a tape in feet or meters, from 0 and (inches and centimeters) not from 0;
 //   more or fewer of a smaller unit; estimating with one unit shown; how much longer; adding and
-//   subtracting lengths as a bar, the number line as the hint.
+//   subtracting lengths as a bar, the number line as the hint: within 20 (0 to 20, a tick each),
+//   then within 100 (2.GM.C.8–9), also "how much longer?" with two bars, on an open number line
+//   that jumps by tens, then ones (counting up for how much longer).
 // - 3rd: nothing for now. The half and quarter inch (the Common Core's 3.MD.B.4; the school's 3rd
 //   grade guide doesn't ask for them) were tried here and taken out (decided 2026-11-27); they
 //   could come back with the 4th grade stratum.
@@ -38,7 +40,8 @@ export const LENGTH_LEVELS = [
   { id: "which", name: "More or fewer units?", grade: "2nd", stratum: "mines" },
   { id: "estimate", name: "About how long?", grade: "2nd", stratum: "mines" },
   { id: "diff", name: "How much longer?", grade: "2nd", stratum: "mines" },
-  { id: "addsub", name: "Add and subtract lengths", grade: "2nd", stratum: "mines" }
+  { id: "addsub", name: "Add and subtract lengths", grade: "2nd", stratum: "mines" },
+  { id: "addsub100", name: "Add and subtract lengths to 100", grade: "2nd", stratum: "mines" }
 ];
 
 /* ---------- units and things ---------- */
@@ -284,6 +287,10 @@ export function lengthSvg(p, opt = {}) {
       s += hops(xs, 30, countLabels(n, wk));
     }
     H = 178;
+  } else if (p.kind === "addsub" && p.set === "addsub100") {
+    const r = bar100Svg(p, h, wk);
+    s += r.s;
+    H = r.H;
   } else if (p.kind === "addsub") {
     s += barSvg(p, h, wk);
     H = h ? 150 : 84;
@@ -349,6 +356,71 @@ function barSvg(p, hint, worked) {
   }
   return s;
 }
+// Within 100 (2.GM.C.8–9): the same bars, a unit 3.2 wide, and "how much longer?" as two bars
+// lined up at the left, the longer one's extra a dashed piece with "?". The hint is an open number
+// line (not to scale: each jump gets room for its label), jumping by tens, then ones (back, to
+// take away), or counting up from the shorter to the longer: to the next ten, by tens, then the
+// rest. Every stop is labeled but the last, which is "?" (counting up ends on the longer length,
+// a number the problem shows, and the "?" is the bar's).
+const PURPLE = "#c879ff", BLUE = "#6aa8ff", TAN = "#d9a35f";
+// The jumps: [{ from, to, by }] from the first stop to the last.
+export function jumps100(p) {
+  const out = [];
+  if (p.sign === "+" || p.sign === "−") {
+    const d = p.sign === "+" ? 1 : -1, tens = p.b - (p.b % 10), ones = p.b % 10;
+    let v = p.a;
+    if (tens) { out.push({ from: v, to: v + d * tens, by: tens }); v += d * tens; }
+    if (ones) out.push({ from: v, to: v + d * ones, by: ones });
+    return out;
+  }
+  // How much longer: count up from the shorter (b) to the longer (a).
+  let v = p.b;
+  const next = Math.min(p.a, Math.ceil(v / 10) * 10);
+  if (next > v) { out.push({ from: v, to: next, by: next - v }); v = next; }
+  const tensTo = p.a - (p.a % 10);
+  if (tensTo > v) { out.push({ from: v, to: tensTo, by: tensTo - v }); v = tensTo; }
+  if (p.a > v) out.push({ from: v, to: p.a, by: p.a - v });
+  return out;
+}
+function bar100Svg(p, hint, worked) {
+  const u = W / 100, ab = UNITS[p.unit].ab, X = (v) => X0 + v * u;
+  const piece = (x0, x1, color, text, y, dash) => `<rect x="${f1(x0)}" y="${y - 12}" width="${f1(x1 - x0)}" height="24" rx="4" fill="${color}" stroke="${DK}" stroke-width="3"${dash ? ' stroke-dasharray="6 4"' : ""}/>` + lab((x0 + x1) / 2, y - 18, text, { size: 14, fill: text === "?" ? GOLD : INK });
+  let s = "", H;
+  if (p.sign === "+") {
+    s += piece(X(0), X(p.a), PURPLE, `${p.a} ${ab}`, 40) + piece(X(p.a), X(p.a + p.b), BLUE, `${p.b} ${ab}`, 40);
+    s += brace(X(0), X(p.a + p.b), 64, worked ? `${p.ans} ${ab}` : "?");
+    H = 84;
+  } else if (p.sign === "−") {
+    s += piece(X(0), X(p.ans), TAN, worked ? `${p.ans} ${ab}` : "?", 40) + piece(X(p.ans), X(p.a), TAN, `${p.b} ${ab}`, 40, true);
+    s += `<path d="M${f1(X(p.ans))} 22 V58" stroke="${CORAL}" stroke-width="3" stroke-dasharray="4 3"/>` + brace(X(0), X(p.a), 64, `${p.a} ${ab}`);
+    H = 84;
+  } else {
+    // How much longer: purple (a) over blue (b), lined up at 0; the extra past blue's end dashed.
+    s += piece(X(0), X(p.a), PURPLE, `${p.a} ${ab}`, 32) + piece(X(0), X(p.b), BLUE, `${p.b} ${ab}`, 74);
+    s += `<rect x="${f1(X(p.b))}" y="62" width="${f1(X(p.a) - X(p.b))}" height="24" rx="4" fill="${GOLD}" fill-opacity=".14" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="6 4"/>`
+      + lab((X(p.b) + X(p.a)) / 2, 79, worked ? `${p.ans} ${ab}` : "?", { size: 14, fill: GOLD })
+      + `<path d="M${f1(X(p.b))} 18 V90" stroke="${MUTED}" stroke-width="2" stroke-dasharray="4 4"/>`;
+    H = 94;
+  }
+  if (hint) {
+    const js = jumps100(p), stops = [js[0].from, ...js.map((j) => j.to)], y = H + 46;
+    // Where each stop sits: in value order, each jump given room by its size (at least a fifth
+    // of the line), so close stops (38, 40) don't run together.
+    const sorted = [...stops].sort((a, b) => a - b), gaps = sorted.slice(1).map((v, i) => v - sorted[i]), tot = gaps.reduce((a, b) => a + b, 0);
+    const room = gaps.map((g) => Math.max(g / tot, 0.22)), sum = room.reduce((a, b) => a + b, 0), L = 30, R = 330;
+    const xOf = (v) => { const i = sorted.indexOf(v); return L + (room.slice(0, i).reduce((a, b) => a + b, 0) / sum) * (R - L); };
+    s += `<line x1="${L - 14}" y1="${y}" x2="${R + 14}" y2="${y}" stroke="${DK}" stroke-width="8" stroke-linecap="round"/><line x1="${L - 14}" y1="${y}" x2="${R + 14}" y2="${y}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    const sign = p.sign === "−" ? "−" : "+", up = p.sign === ">";
+    s += hops(stops.map(xOf), y - 4, js.map((j) => `${sign}${j.by}`));
+    stops.forEach((v, i) => {
+      const last = i === stops.length - 1;
+      s += `<line x1="${f1(xOf(v))}" y1="${y - 7}" x2="${f1(xOf(v))}" y2="${y + 7}" stroke="${INK}" stroke-width="2.5"/>`;
+      s += lab(xOf(v), y + 22, last && !up && !worked ? "?" : v, { size: 14, fill: last ? GOLD : TEAL });
+    });
+    H = y + 28;
+  }
+  return { s, H };
+}
 const brace = (x0, x1, y, text) => `<path d="M${f1(x0 + 2)} ${y - 6} V${y} H${f1(x1 - 2)} V${y - 6}" fill="none" stroke="${MUTED}" stroke-width="2.5" stroke-linejoin="round"/>` + lab((x0 + x1) / 2, y + 16, text, { size: 14, fill: text === "?" ? GOLD : INK });
 
 /* ---------- words ---------- */
@@ -380,7 +452,8 @@ export function spokenLength(p) {
     case "diff": return `How much longer is the ${a.len > b.len ? a.name : b.name} than the ${a.len > b.len ? b.name : a.name}?`;
     case "addsub": return p.sign === "+"
       ? `One ribbon is ${unitSaid(p.unit, p.a)}. Another is ${unitSaid(p.unit, p.b)}. End to end, how long are they?`
-      : `A ribbon is ${unitSaid(p.unit, p.a)} long. ${cap(unitSaid(p.unit, p.b))} is cut off. How long is the rest?`;
+      : p.sign === "−" ? `A ribbon is ${unitSaid(p.unit, p.a)} long. ${cap(unitSaid(p.unit, p.b))} is cut off. How long is the rest?`
+      : `A purple ribbon is ${unitSaid(p.unit, p.a)}. The blue one is ${say(p.b)}. How much longer is the purple one?`;
   }
   return "";
 }
@@ -398,7 +471,7 @@ export function spokenLengthAnswer(p) {
     case "which": return p.ans === "M" ? `More. ${cap(UNITS[p.to].many)} are smaller, so it takes more of them.` : `Fewer. ${cap(UNITS[p.to].many)} are bigger, so it takes fewer of them.`;
     case "estimate": return `About ${unitSaid(p.unit, p.len)}.`;
     case "diff": return `${cap(unitSaid(p.unit, p.ans))} longer.`;
-    case "addsub": return `${cap(unitSaid(p.unit, p.ans))}.`;
+    case "addsub": return p.sign === ">" ? `${cap(unitSaid(p.unit, p.ans))} longer.` : `${cap(unitSaid(p.unit, p.ans))}.`;
   }
   return "";
 }
@@ -430,9 +503,19 @@ export function lengthHint(p, worked) {
       const lo = Math.min(a.len, b.len), hi = Math.max(a.len, b.len), n = hi - lo;
       return { say: worked ? `${hi} − ${lo} = ${n}. ${n} ${ab} longer.` : `Count on from ${lo} to ${hi}${counted(n) ? `: ${count(n)}, …` : ""}, or ${hi} − ${lo} = ?` };
     }
-    case "addsub": return { say: p.sign === "+" ? `${p.a} + ${p.b} = ${worked ? p.ans : "?"}${worked ? ` ${ab}` : ""}` : `${p.a} − ${p.b} = ${worked ? p.ans : "?"}${worked ? ` ${ab}` : ""}` };
+    case "addsub": if (p.set === "addsub100") return { say: hint100(p, worked) };
+      return { say: p.sign === "+" ? `${p.a} + ${p.b} = ${worked ? p.ans : "?"}${worked ? ` ${ab}` : ""}` : `${p.a} − ${p.b} = ${worked ? p.ans : "?"}${worked ? ` ${ab}` : ""}` };
   }
   return { say: "" };
+}
+
+// Within 100: the open number line in words. "Jump the tens: 34 + 20 = 54. Then the ones: 54 + 7
+// = ?"; "Count up from 38 to 64: 2 + 20 + 4 = ?".
+function hint100(p, worked) {
+  const js = jumps100(p), ab = UNITS[p.unit].ab, op = p.sign === "−" ? "−" : "+", end = worked ? `${p.ans}. ${p.ans} ${ab}${p.sign === ">" ? " longer" : ""}.` : "?";
+  if (p.sign === ">") return `Count up from ${p.b} to ${p.a}: ${js.map((j) => j.by).join(" + ")} = ${end}`;
+  const step = (j) => `${j.from} ${op} ${j.by} = `;
+  return `${p.sign === "−" ? "Back" : "Jump"} the tens: ${step(js[0])}${js[0].to}. Then the ones: ${step(js[1])}${end}`;
 }
 
 /* ---------- answers ---------- */
@@ -461,7 +544,7 @@ export function lengthLine(p) {
     case "which": return ["In " + UNITS[p.to].many + ": ", null];
     case "estimate": return ["About ", null, ` ${ab}`];
     case "diff": return [null, ` ${ab} longer`];
-    case "addsub": return [p.sign === "+" ? "In all: " : "Left: ", null, ` ${ab}`];
+    case "addsub": return p.sign === ">" ? [null, ` ${ab} longer`] : [p.sign === "+" ? "In all: " : "Left: ", null, ` ${ab}`];
     default: return [null, ` ${ab}`];
   }
 }
@@ -478,7 +561,8 @@ export function lengthLine(p) {
 // - "ℓw:in>cm:pencil4": 4 inches long; in centimeters, more or fewer?
 // - "ℓe:in:pencil6": about how many inches? (one inch shown)
 // - "ℓd:in:pencil9,crayon5": how much longer?
-// - "ℓ+:cm:8,5", "ℓ−:in:12,5": add and subtract lengths.
+// - "ℓ+:cm:8,5", "ℓ−:in:12,5": add and subtract lengths; within 100 the same ("ℓ+:in:34,27"),
+//   and "ℓ>:ft:64,38": the purple one (64) is how much longer than the blue (38)?
 const fact = (set, kind, o, key) => ({ op: "ℓ", set, kind, ...o, key: "ℓ" + key });
 let cache = null;
 export function lengthFacts() {
@@ -563,6 +647,35 @@ export function lengthFacts() {
     let a, b;
     if (plus) { do { a = 3 + r(12); b = 2 + r(8); } while (a + b > 20 || a === b); out.push(fact("addsub", "addsub", { unit, sign: "+", a, b, ans: a + b }, `+:${unit}:${a},${b}`)); }
     else { do { a = 6 + r(15); b = 2 + r(a - 3); } while (a > 20 || a - b === b || a - b < 2); out.push(fact("addsub", "addsub", { unit, sign: "−", a, b, ans: a - b }, `−:${unit}:${a},${b}`)); }
+  }
+  // Within 100 (2.GM.C.8–9), their own seed so nothing above moves: 8 sums (30 to 99), 8 take
+  // aways and 6 "how much longer?", each length at least 12 (its bar has room for its label),
+  // never a whole ten taken (the ones jump is the step), the answer never a number the hint shows
+  // on the way (a stop or a jump), and no two alike.
+  let seed2 = 11;
+  const r2 = (n) => { seed2 = (seed2 * 9301 + 49297) % 233280; return Math.floor((seed2 / 233280) * n); };
+  const big = [];
+  const ok = (f) => {
+    const js = jumps100(f), shown = [f.a, f.b, ...js.flatMap((j) => [j.by, j.from, j.to])];
+    if (f.sign !== ">") shown.pop();
+    return !shown.includes(f.ans) && !big.some((g) => g.a === f.a && g.b === f.b) && js.length >= 2;
+  };
+  for (let i = 0; i < 22; i++) {
+    const unit = ["in", "cm", "ft", "m"][i % 4], sign = i < 8 ? "+" : i < 16 ? "−" : ">";
+    let f;
+    for (;;) {
+      let a, b;
+      if (sign === "+") { a = 12 + r2(60); b = 12 + r2(60); if (a + b > 99 || a + b < 30) continue; }
+      else if (sign === "−") { a = 30 + r2(70); b = 12 + r2(a - 23); }
+      else { a = 30 + r2(70); b = 15 + r2(a - 25); }
+      if (b % 10 === 0 || a === b) continue;
+      const ans = sign === "+" ? a + b : a - b;
+      if (sign !== "+" && ans < (sign === "−" ? 12 : 11)) continue;
+      f = { unit, sign, a, b, ans };
+      if (ok(f)) break;
+    }
+    big.push(f);
+    out.push(fact("addsub100", "addsub", f, `${sign}:${unit}:${f.a},${f.b}`));
   }
   return (cache = out);
 }
