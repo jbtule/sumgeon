@@ -141,9 +141,11 @@ assert.match(h("+", 8, 8).say, /^Doubles: two rows of 8/, "doubles get the doubl
 assert.match(h("-", 14, 4).say, /^Cross out 4\. How many are left\? 14 − 4 = \?$/, "1n − n: not \"10\" before answering");
 assert.match(hintFor({ op: "-", x: 14, y: 4, ans: 10 }, true).say, /^14 is 10 and 4\. Take away the 4\./, "1n − n takes away the ones");
 assert.match(h("-", 14, 10).say, /^14 is a full ten and some more\. Take away the ten\. 14 − 10 = \?$/, "doesn't say the 4 it leaves");
-assert.match(h("-", 20, 1).say, /^20 is 10 and 10\. Take 1 from the 10: 10 − 1 = 9\. 10 \+ 9 = \?$/, "20 − 1 doesn't count up");
+assert.match(h("-", 20, 1).say, /^20 is 10 and 10\. Take 1 from one 10\. The other 10 stays\. 20 − 1 = \?$/, "20 − 1 doesn't count up, and stops before the last step");
+assert.match(h("-", 12, 1).say, /^Take 1 from the 2\. The 10 stays\. 12 − 1 = \?$/, "not \"2 − 1 = 1. 10 + 1 = ?\"");
 assert.match(h("-", 13, 4).say, /^Back to 10 first: 13 − 3 = 10\. Then take away the rest of the 4\. 13 − 4 = \?$/, "taking a little across 10 counts back");
-assert.match(h("-", 16, 8).say, /^Doubles: 8 \+ 8 = 16, so 16 − 8 = \?$/, "doubles subtract too");
+assert.match(h("-", 16, 8).say, /^Doubles: which double makes 16\? □ \+ □ = 16\. 16 − 8 = \?$/, "doubles subtract too, asking which double");
+assert.match(hintFor({ op: "-", x: 16, y: 8, ans: 8 }, true).say, /^Doubles: 8 \+ 8 = 16, so 16 − 8 = 8$/);
 assert.match(h("-", 13, 9).say, /^Think addition: count up from 9 to 13\. 13 − 9 = \?$/, "close numbers count up");
 assert.match(h("-", 69, 6).say, /^Cross out 6 ones\. 69 − 6 = \?$/, "two-digit minus one-digit takes away the ones");
 assert.match(h("-", 52, 7).say, /^Back to 50 first: that's 2\. Then back the rest of the 7\. 52 − 7 = \?$/, "crossing a ten goes back to it");
@@ -388,7 +390,7 @@ import { coinFact } from "../js/coins.js";
   const q2 = missingOf(F("+3,7", 0.9), "x"); // □ + 7 = 10
   assert.match(b(q2).model, /ten-frame: 7 and the empty spaces/);
   assert.equal((b(q2).model.match(/fill="var\(--gold\)"/g) || []).length, 7, "7 dots, 3 empty spaces");
-  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "14 is a full ten-frame and 4 more. How many in the full frame? □ + 4 = 14, □ = ?"); // □ + 4 = 14
+  assert.equal(b(missingOf(F("+4,10", 0.1), "x")).say, "14 is a full frame and 4 more. How many in the full frame? □ + 4 = 14, □ = ?"); // □ + 4 = 14: no "ten" before answering
   assert.equal(w(missingOf(F("+0,4", 0.9), "x")).say, "4 is 4 and how many more? □ + 4 = 4, □ = 0"); // □ + 4 = 4
   assert.equal(w(missingOf(F("-11,7"), "x")).say, "□ − 7 = 4 → 4 + 7 = 11");
   assert.equal(w(missingOf(F("×3,4", 0.9), "x")).say, "□ × 4 = 12 → 12 ÷ 4 = 3");
@@ -507,3 +509,37 @@ import { patternFacts } from "../js/patterns.js";
   assert.ok(hintFor(oe, true).say.endsWith(`${oe.ans} ${oe.ask} number${oe.ans === 1 ? "" : "s"}.`) || oe.ans === 0);
 }
 console.log("✓ time and pattern hints");
+
+// The curriculum audit's leaks (2026-12), checked across every band so they stay fixed.
+{
+  const shownText = (h) => h.say + " | " + (h.model.match(/>[^<]+</g) || []).map((t) => t.slice(1, -1)).join(" ") + " | " + ((h.model.match(/aria-label="([^"]*)"/) || [])[1] || "");
+  const all = Object.keys(BANDS).flatMap((b) => pool(b).map((p) => factOf(p.key, () => 0.9)));
+  const sideTotal = (e, side) => (e[side].length === 1 ? e[side][0] : e[side === "l" ? "lop" : "rop"] === "−" ? e[side][0] - e[side][1] : e[side][0] + e[side][1]);
+  for (const f of all) {
+    const before = hintFor(f, false), text = shownText(before);
+    // An "=" comparison's hint never says it: not "l = r" nor "l is r" (3/5 = 6/10, 0.7 is 0.70).
+    if (f.op === "○" && f.sym === "=") for (const [a, b] of [[f.l, f.r], [f.r, f.l]]) assert.ok(!text.includes(`${a} = ${b}`) && !text.includes(`${a} is ${b}`), `${f.key}: ${text}`);
+    // Money with a decimal point: neither slot (the dollars, the cents) in the words or on the line.
+    if (f.op === "D" && f.slots) {
+      assert.ok(f.q.includes(`$${f.slots[0]}.`) || !new RegExp(`\\$${f.slots[0]}\\.\\d\\d`).test(text), `${f.key}: the dollars in ${text}`);
+      assert.ok(f.q.includes(`.${f.slots[1]}`) || !new RegExp(`(^|[^\\d.])${f.slots[1]}¢`).test(text), `${f.key}: the cents in ${text}`);
+    }
+    // A remainder: neither the number of groups nor what's left, before answering.
+    if (f.op === "R") assert.ok(!new RegExp(`(^|[^\\d])${f.rem} left\\b`).test(text) && !new RegExp(`(^|[^\\d])${f.quo} groups`).test(text), `${f.key}: ${text}`);
+    // True or false and fix it: each side's numbers in their own colors, never a side's total (or
+    // fix it's answer) as one color's dots, unless the problem shows that number; fix it's □ alone
+    // leaves its pan empty.
+    if (f.op === "✓" || f.op === "✎") {
+      const own = new Set(f.q.match(/\d+/g).map(Number)), dots = {};
+      for (const m of before.model.matchAll(/<circle[^>]*fill="([^"]+)"[^>]*data-side="(\w)"/g)) dots[m[2] + m[1]] = (dots[m[2] + m[1]] || 0) + 1;
+      const totals = (f.op === "✎" ? [f.ans] : []).concat(["l", "r"].map((s) => sideTotal(f.eq, s)));
+      for (const [k, n] of Object.entries(dots)) assert.ok(!totals.includes(n) || own.has(n), `${f.key}: ${n} ${k} dots`);
+      if (f.op === "✎" && f.eq[f.eq.fix].length === 1) assert.ok(!Object.keys(dots).some((k) => k[0] === f.eq.fix), `${f.key}: the □'s pan is empty`);
+    }
+  }
+  // Make 10 across ten: one frame, filled to 10, before answering (not "a full frame and 3").
+  assert.ok(!/then 3 more/.test(hintFor({ op: "+", x: 8, y: 5, ans: 13 }, false).model));
+  // Three numbers: three groups before answering, not the ten already made.
+  assert.match(hintFor(factOf("Σ4,3,6"), false).model, /aria-label="three groups: 4, 3, 6"/);
+}
+console.log("✓ the curriculum audit's leaks stay fixed");

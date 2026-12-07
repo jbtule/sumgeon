@@ -157,7 +157,9 @@ for (const f of facts) {
     assert.ok(before.endsWith("= ?") && !toks(before).includes(f.ans), `${f.key}: ${before}`);
     const added = [...hint.matchAll(/class="(?:lab|hop)">([^<]*)</g)].map((m) => m[1]);
     assert.ok(!added.some((t) => toks(t).includes(f.ans)), `${f.key}: the hint draws ${f.ans}: ${added}`);
-    assert.ok(hopLabels(hint).length === js.length && hopLabels(hint).every((t) => /^[+−]\d+$/.test(t)), `${f.key}: each jump labeled`);
+    // How much longer: only the first hop is labeled before answering (the rest "+?"), as the other
+    // count-up hints.
+    assert.ok(hopLabels(hint).length === js.length && hopLabels(hint).every((t, i) => (f.sign === ">" && i ? t === "+?" : /^[+−]\d+$/.test(t))), `${f.key}: each jump labeled`);
     assert.ok(new RegExp(`\\b${f.ans}\\b`).test(after) && (worked.includes(`>${f.ans}<`) || worked.includes(`>${f.ans} ${UNITS[f.unit].ab}<`)), `${f.key}: worked`);
     // It fits a phone's hint as the within-20 ones do.
     const h = Number(hint.match(/viewBox="0 0 360 (\d+)"/)[1]);
@@ -194,7 +196,7 @@ const far = lengthFactOf("ℓ>:ft:74,38");
 assert.equal(far.ans, 36);
 assert.equal(spokenLength(far), "A purple ribbon is seventy-four feet. The blue one is thirty-eight. How much longer is the purple one?");
 assert.equal(spokenLengthAnswer(far), "Thirty-six feet longer.");
-assert.equal(lengthHint(far, false).say, "Count up from 38 to 74: 2 + 30 + 4 = ?");
+assert.equal(lengthHint(far, false).say, "Count up from 38 to 74: +2 · +? · +?. All the hops = ?");
 assert.equal(lengthHint(lengthFactOf("ℓ−:cm:81,33"), false).say, "Back the tens: 81 − 30 = 51. Then the ones: 51 − 3 = ?");
 assert.equal(lengthHint(lengthFactOf("ℓ+:in:29,18"), true).say, "Jump the tens: 29 + 10 = 39. Then the ones: 39 + 8 = 47. 47 in.");
 assert.deepEqual(lengthLine(far), [null, " ft longer"]);

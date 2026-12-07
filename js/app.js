@@ -1262,7 +1262,10 @@ function newProblem() {
   const rec = recs[key];
   // (Only the recorded facts within 20 and the tables, without a zero in × or ÷ (missing.js
   // canHide), and not a fact that already has its □.)
-  if (!spell && !G.cur.blank && "+-×÷".includes(G.cur.op) && canHide(G.cur) && (m.blank || (rec && rec.b >= 3 && Math.random() < MISSING_SHARE))) G.cur = missingOf(G.cur, pickBlank());
+  // Kindergarten hides only an addend of a sum, the number bond's form (3 + □ = 7): the K guide has
+  // no missing number in taking away (□ − 1 = 5, 6 − □ = 5).
+  const kHide = !(bk === "kinder" || wing().band === "kinder") || G.cur.op === "+";
+  if (!spell && kHide && !G.cur.blank && "+-×÷".includes(G.cur.op) && canHide(G.cur) && (m.blank || (rec && rec.b >= 3 && Math.random() < MISSING_SHARE))) G.cur = missingOf(G.cur, pickBlank());
   // ?spells makes every one-digit problem a spell, for testing.
   // (Not shapes: a drawn shape is drawn already, and a count has its picture.)
   const digit = !G.cur.sym && G.cur.op !== "◇" && Number.isInteger(G.cur.ans) && G.cur.ans >= 0 && G.cur.ans <= 9;
@@ -2257,7 +2260,7 @@ function chestShow(C, state, msg) {
     : `<div class="lock${state === "shut" ? " shut" : ""}" id="lock"><div class="lockq">${lockHTML(C.p)}</div></div>`;
   // A lock whose problem gets the scratch pad in a fight gets it here too: ✏️ beside the lock, and
   // a board over the chest (its own copy of the problem at the top), never over the pad.
-  const scr = state === "locked" && scratchable(C.p);
+  const scr = state === "locked" && scratchable(C.p, wing().band);
   show(`<div class="chest-card c-${state}">
     <h2>${state === "locked" && C.legend ? "A legendary treasure chest!" : state === "locked" && C.big ? "A big treasure chest!" : CHEST_TITLE[state]}</h2>
     <div class="chest-box${C.big ? " big" : ""}${C.legend ? " legend" : ""}">${chestSvg(art)}${inside}${scr ? '<button class="icon-btn scratch-btn chest-scratch-btn" id="chestScratchBtn" type="button" aria-label="Scratch pad" aria-pressed="false">✏️</button>' : ""}</div>
@@ -5625,7 +5628,7 @@ function wireBoard(c, b, can) {
   wireWheel(c, b, can);
 }
 function scratchUI() {
-  const can = !!G.cur && scratchable(G.cur) && !G.cur.spell && !G.cur.draw;
+  const can = !!G.cur && scratchable(G.cur, curBand()) && !G.cur.spell && !G.cur.draw;
   scratch.frame = can ? scratchFrame(G.cur) : null;
   $("scratchBtn").hidden = !can;
   $("scratchBtn").parentElement.classList.toggle("scratchy", can); // the buttons stack (styles.css)

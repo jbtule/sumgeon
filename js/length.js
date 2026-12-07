@@ -411,7 +411,8 @@ function bar100Svg(p, hint, worked) {
     const xOf = (v) => { const i = sorted.indexOf(v); return L + (room.slice(0, i).reduce((a, b) => a + b, 0) / sum) * (R - L); };
     s += `<line x1="${L - 14}" y1="${y}" x2="${R + 14}" y2="${y}" stroke="${DK}" stroke-width="8" stroke-linecap="round"/><line x1="${L - 14}" y1="${y}" x2="${R + 14}" y2="${y}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
     const sign = p.sign === "−" ? "−" : "+", up = p.sign === ">";
-    s += hops(stops.map(xOf), y - 4, js.map((j) => `${sign}${j.by}`));
+    // How much longer: before answering only the first hop is labeled (the rest "+?").
+    s += hops(stops.map(xOf), y - 4, js.map((j, i) => (up && !worked && i ? "+?" : `${sign}${j.by}`)));
     stops.forEach((v, i) => {
       const last = i === stops.length - 1;
       s += `<line x1="${f1(xOf(v))}" y1="${y - 7}" x2="${f1(xOf(v))}" y2="${y + 7}" stroke="${INK}" stroke-width="2.5"/>`;
@@ -513,7 +514,9 @@ export function lengthHint(p, worked) {
 // = ?"; "Count up from 38 to 64: 2 + 20 + 4 = ?".
 function hint100(p, worked) {
   const js = jumps100(p), ab = UNITS[p.unit].ab, op = p.sign === "−" ? "−" : "+", end = worked ? `${p.ans}. ${p.ans} ${ab}${p.sign === ">" ? " longer" : ""}.` : "?";
-  if (p.sign === ">") return `Count up from ${p.b} to ${p.a}: ${js.map((j) => j.by).join(" + ")} = ${end}`;
+  // Before answering only the first hop (every hop left only adding them up), as the other
+  // count-up hints: "+2 · +? · +?".
+  if (p.sign === ">") return worked ? `Count up from ${p.b} to ${p.a}: ${js.map((j) => j.by).join(" + ")} = ${end}` : `Count up from ${p.b} to ${p.a}: ${js.map((j, i) => (i ? "+?" : "+" + j.by)).join(" · ")}. All the hops = ?`;
   const step = (j) => `${j.from} ${op} ${j.by} = `;
   return `${p.sign === "−" ? "Back" : "Jump"} the tens: ${step(js[0])}${js[0].to}. Then the ones: ${step(js[1])}${end}`;
 }

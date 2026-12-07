@@ -31,7 +31,8 @@ export const patternLevel = (id) => PATTERN_LEVELS.find((l) => l.id === id) || P
 // (3 in K; 4 after, but 3 when they reach three digits, so the row still fits a phone).
 // - ones: from 1 to 17 (the □ is at most 20).
 // - tens: 10, 20 … from a ten, to 100.
-// - back: from 10 down, or from 20 down (the K and 1st grade standards), to no lower than 1.
+// - back: from 10 down at most (the K guide: "count backward from a given number between 10 and
+//   1"), to no lower than 1.
 // - to120: 1st grade's counting past 100: from 95 to 116, often across a ten (38, 39, 40).
 // - back20: 1st grade's counting back from 20 (DESIGN.md §4.3's gap): four shown, from 20 down to
 //   11, so the row crosses ten (13, 12, 11, 10, □) or comes to it.
@@ -40,7 +41,7 @@ const range = (a, b, by = 1) => { const out = []; for (let n = a; n <= b; n += b
 function rowsOf(id) {
   if (id === "ones") return range(1, 17).map((a) => ({ a, step: 1, shown: 3 }));
   if (id === "tens") return range(10, 70, 10).map((a) => ({ a, step: 10, shown: 3 }));
-  if (id === "back") return range(4, 20).map((a) => ({ a, step: -1, shown: 3 }));
+  if (id === "back") return range(4, 10).map((a) => ({ a, step: -1, shown: 3 })); // the K guide: back from a number between 10 and 1 (up to 20 until 2026-12)
   if (id === "to120") return range(95, 117).map((a) => ({ a, step: 1, shown: 3 }));
   if (id === "back20") return range(11, 20).reverse().map((a) => ({ a, step: -1, shown: 4 }));
   if (id === "fives") return range(5, 80, 5).map((a) => ({ a, step: 5, shown: 4 }));

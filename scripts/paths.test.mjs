@@ -164,14 +164,15 @@ const cellar = PATHS.cellar;
   // A stratum opened stays open once saved as unlocked, even after a miss.
   assert.ok(openWings({ cellar: { boss: 1 }, hall: { unlocked: true } }, {}, "kinder").includes("hall"));
 }
-// Review steps: the Hall reviews the Cellar's facts within 10, the Mines the Hall's within 20.
+// Review steps: the Hall reviews the Cellar's facts within 10 and its make 10 and number bonds, the
+// Mines the Hall's within 20 (not its unknown addends).
 // (The Tower's adding and subtracting within 1000 was one until 2026-12-05: now it's a ★ step.)
 // Learned ones come back as due reviews to the monsters asking the stratum's band; never-seen ones
 // never come as new, and are placed when a fluent player skips ahead.
 {
   const hall = PATHS.hall, rv = reviewFacts(hall, "first");
-  assert.ok(rv.length === pool("kinder").filter((f) => f.level <= 1).length && rv.every((f) => f.band === "kinder"));
-  assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 2));
+  assert.ok(rv.length === pool("kinder").filter((f) => f.level <= 2).length && rv.every((f) => f.band === "kinder"));
+  assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 3 && f.level !== 2));
   assert.ok(!PATHS.tower.some((s) => s.review) && reviewFacts(PATHS.tower, "third").length === 0, "the Tower reviews nothing");
   const open = openLevels(hall, openSteps(hall, {}, 1).open, "first");
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

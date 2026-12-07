@@ -61,22 +61,24 @@ const step = (name, parts, monsters, chapter, flags = {}) => Object.assign({ nam
 const P = { priority: true };
 // Reading charts (Graphzilla, batch 3, DESIGN.md §4.5): its grade's charts in each stratum, opening
 // with the stratum's last chapter (where the school's guides put data, with measurement and
-// shapes). Data isn't one of the guides' priority standards in any of these grades, so it doesn't
-// count toward opening the next stratum. Ongoing, so it opens with its chapter beside the window
-// of new steps rather than taking a place in it: the steps a player has joined (saved as a count,
-// wings[id].steps) stay the same steps.
+// shapes), but in the Hall with chapter 2, beside the equal sign: 1st grade's data (1.DS.A) is a
+// priority standard in its guide, so there it counts toward opening the Mines (2026-12, the
+// curriculum audit). In the other grades data isn't a priority, so it doesn't count. Ongoing, so
+// it opens with its chapter beside the window of new steps rather than taking a place in it: the
+// steps a player has joined (saved as a count, wings[id].steps) stay the same steps, and moving
+// its chapter needs no conversion.
 // Measuring length (Rulerpillar, batch 3, DESIGN.md §4.6): longer or shorter in the Cellar (not a
 // priority in K: visiting, not toward the 60%); 1st grade's measuring with units in the Hall, a
 // priority standard, with a depth-1 floor (the path's newest step once chapter 3 opens); 2nd
 // grade's rulers in the Mines, priority standards after the three-digit work, visiting. Ongoing,
 // as the charts are, so no saved count of joined steps moves.
 const LENGTH = (name, band, levels, chapter, priority) => step(name, levels.map((l) => [band, l]), ["Rulerpillar"], chapter, { ongoing: true, priority });
-const CHARTS = (band, levels, chapter) => step("Reading charts", levels.map((l) => [band, l]), ["Graphzilla"], chapter, { ongoing: true });
+const CHARTS = (band, levels, chapter, priority = false) => step("Reading charts", levels.map((l) => [band, l]), ["Graphzilla"], chapter, { ongoing: true, priority });
 export const PATHS = {
   cellar: [
     step("How many, and which is more, to 5", [["flashK", "How many dots? To 3"], ["flashK", "How many dots? To 5"], ["flashK", "Dots any way"], ["more", "Which is more, to 5"]], ["Pipsqueak", "Chompers"], 1, { priority: true, ongoing: true }),
     step("Add and take away within 5", [["kinder", "Within 5, with zero"]], ["Plusquito", "Minustaur"], 1, P),
-    step("Count on, count back", [["patK", "Count on by 1s"], ["patK", "Count back by 1s"]], ["Slimelipsis"], 1, { ongoing: true }),
+    step("Count on, count back", [["patK", "Count on by 1s"], ["patK", "Count back by 1s"]], ["Slimelipsis"], 1, { ongoing: true }), // back from 10 at most (patterns.js)
     step("Within 10", [["kinder", "Within 10"], ["flashK", "Dice sums"], ["more", "Which is more, to 10"]], ["Plusquito", "Minustaur", "Pipsqueak", "Chompers"], 1, P),
     // Make 10 moved up to chapter 1 when Coins went last (each chapter keeps 3 to 4 new steps).
     step("Make 10", [["kinder", "Make 10 and number bonds"]], ["Plusquito"], 1, P),
@@ -89,26 +91,31 @@ export const PATHS = {
     step("Coins", [["coinsK", "Find the coin"], ["coinsK", "Each coin"]], ["Trollar"], 2, P)
   ],
   hall: [
-    // The Cellar's facts within 10, kept up as reviews (1st grade builds on them).
-    step("Review: within 10", [["kinder", "Within 5, with zero"], ["kinder", "Within 10"]], ["Plusquito", "Minustaur"], 1, { review: true }),
+    // The Cellar's facts within 10, kept up as reviews (1st grade builds on them), and its make 10
+    // and number bonds (the 1st grade guide's first topic).
+    step("Review: within 10", [["kinder", "Within 5, with zero"], ["kinder", "Within 10"], ["kinder", "Make 10 and number bonds"]], ["Plusquito", "Minustaur"], 1, { review: true }),
     step("Within 20", [["first", "Within 20, not crossing 10"]], ["Plusquito", "Minustaur"], 1, P),
     // Counting on to 120, and back from 20 (new), all year.
     step("Count to 120, and back from 20", [["patH", "Count on to 120"], ["patH", "Count back from 20"]], ["Slimelipsis"], 1, { priority: true, ongoing: true }),
     step("Three numbers", [["three", "Three numbers"]], ["Triceraplus"], 1, P),
-    step("Crossing 10", [["first", "Crossing 10"]], ["Plusquito", "Minustaur"], 1, P),
+    // The unknown addend (8 + □ = 13, 13 − □ = 5; 1.RA.A.4) comes with crossing 10, as the guide
+    // has it before the teens' other work: until 2026-12 it was in the equal sign (chapter 2). A
+    // level of its own in the same step, so no saved count of joined steps moves.
+    step("Crossing 10", [["first", "Crossing 10"], ["first", "Unknown addends"]], ["Plusquito", "Minustaur"], 1, P),
     step("Doubles and near doubles", [["first", "Doubles and near doubles"]], ["Doublet"], 1, P),
     step("The equal sign", [["first", "The equal sign"]], ["Equal Twins", "Quizard"], 2, P),
+    CHARTS("chartsH", ["Tally charts", "Picture charts"], 2, true),
     step("Compare with < = >", [["first", "Compare with < = >"]], ["Chompers"], 2, P),
     step("Add and subtract tens", [["first", "Add and subtract tens"]], ["Haberhasher"], 2, P),
     // Two-digit plus one-digit, then plus two-digit, with and without regrouping (moved from the
     // Mines' first levels; the same keys).
     step("Add two-digit numbers", [["first", "Add two-digit numbers"], ["first", "Add two-digit numbers, regrouping"]], ["Haberhasher", "Plusquito"], 2, P),
-    CHARTS("chartsH", ["Tally charts", "Picture charts"], 3),
     step("Shapes", [["shapesH", "Sides and corners"], ["shapesH", "Halves and fourths"], ["shapesH", "3D shapes"]], ["Polly-Gon"], 3, P),
     step("Time to the hour and half hour", [["timeH", "Hours"], ["timeH", "Half hours"]], ["Tick-Tockus"], 3, P),
     // Coin values (1.GM.C.9, new in the Hall): Trollar visits with the Cellar's "each coin".
     step("Coin values", [["coinsH", "Each coin"]], ["Trollar"], 3, P),
-    step("Count by 5s", [["patH", "Count by 5s"]], ["Slimelipsis"], 3),
+    // Counting by 5s is within 1.NS.A (counting to 120), a priority standard.
+    step("Count by 5s", [["patH", "Count by 5s"]], ["Slimelipsis"], 3, P),
     LENGTH("Measure with units", "lengthH", ["The longest? The shortest?", "Compare with a string", "How many cubes long?", "How many paper clips long?", "Measured the right way?"], 3, true)
   ],
   mines: [
@@ -119,7 +126,8 @@ export const PATHS = {
     step("Time to 5 minutes", [["timeM", "5 minutes"], ["timeM", "What time is it? (5 minutes)"]], ["Tick-Tockus"], 1),
     step("Three-digit place value", [["second", "Hundreds, tens and ones"], ["second", "Tens in a number"], ["patM", "Count by 100s"], ["patM", "What's missing? By 2s, 5s, 10s, 100s"]], ["Haberhasher", "Slimelipsis"], 1, P),
     step("Compare three-digit numbers", [["cmpM", "Compare three-digit numbers"]], ["Chompers"], 2, P),
-    step("10 and 100 more or less", [["second", "10 and 100 more or less"]], ["Haberhasher"], 2, P),
+    // Not a priority standard in the 2nd grade guide (2.NBT.B.10 is supporting).
+    step("10 and 100 more or less", [["second", "10 and 100 more or less"]], ["Haberhasher"], 2),
     step("Add and subtract within 1000", [["second", "Add within 1000"], ["second", "Add within 1000, regrouping"], ["second", "Subtract within 1000"], ["second", "Subtract within 1000, regrouping"]], ["Margot-Rythm", "Haberhasher"], 2, P),
     step("Up to four numbers", [["sumsM", "Three two-digit numbers"], ["sumsM", "Four two-digit numbers"]], ["Triceraplus"], 2),
     LENGTH("Measure with rulers", "lengthM", ["Inches on a ruler", "Centimeters on a ruler", "Feet and meters", "Not from 0", "More or fewer units?", "About how long?", "How much longer?", "Add and subtract lengths", "Add and subtract lengths to 100"], 3, true),
@@ -142,12 +150,14 @@ export const PATHS = {
     step("× 3, 4 and 6", [["third", "× 3, 4 and 6"]], ["Timesaur"], 1, P),
     step("× 7, 8 and 9", [["third", "× 7, 8 and 9"]], ["Timesaur", "Starbot"], 1, P),
     step("Division", [["third", "÷ 1, 2, 5 and 10"], ["third", "÷ 3, 4 and 6"], ["third", "÷ 7, 8 and 9"]], ["Divvy"], 2, P),
-    step("× tens", [["third", "× tens"]], ["Timesaur", "Starbot"], 2, P),
+    // Not a priority standard in the 3rd grade guide (3.NBT.A.3 is supporting).
+    step("× tens", [["third", "× tens"]], ["Timesaur", "Starbot"], 2),
     step("Area and perimeter", [["third", "Area and perimeter"], ["third", "More area and perimeter"]], ["Starbot", "Divvy"], 2, P),
     step("Fractions", [["third", "Fractions of a shape"], ["third", "Fractions on a number line"], ["third", "Equal fractions"], ["third", "Compare fractions"]], ["Halfling", "Chompers"], 3, P),
     step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 3),
     CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs"], 3),
-    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3)
+    // Shape categories (3.GM.A.1) are a priority standard in the 3rd grade guide.
+    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3, P)
     // × and ÷ 11 and 12 left the Tower (2026-11-29): the 3rd grade guide's tables are "products
     // within 100", two one-digit numbers; 12 × 7 is 4th grade's × one digit (the Forge's area
     // model), and ÷ by two digits is 5th grade. Their records stay.
