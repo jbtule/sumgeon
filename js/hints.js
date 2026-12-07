@@ -378,7 +378,7 @@ function hiddenHint(f, worked) {
   if (f.op === "+" && known === 10 && whole > 10) {
     // Before answering the second frame is empty (its dots were the □ to count): count on from 10.
     return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, worked ? fill(f.ans, C.b) : []), `${whole} is 10 and some more`),
-      say: worked ? `${whole} is 10 and some more. ${line}` : `${whole} is 10 and some more. Count on from 10 to ${whole}: 11, … How many more? ${line}`,
+      say: worked ? `${whole} is 10 and some more. ${line}` : `${whole} is 10 and some more. Count on from 10 to ${whole}${whole > 11 ? ": 11, …" : "."} How many more? ${line}`, // to 11, "11, …" was the whole count
       grownups: "Teen numbers as 10 and some more: 14 is a full ten-frame and 4 more, so 10 + 4 = 14." };
   }
   if (f.op === "+" && whole < 10) {
@@ -388,8 +388,9 @@ function hiddenHint(f, worked) {
   }
   // □ + 4 = 14: the □ is the ten, so it's 10 and some more, not counting up.
   if (f.op === "+" && f.ans === 10 && whole > 10) {
-    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, fill(known, C.b)), `${whole} in ten-frames: a full frame and ${known} more`),
-      say: worked ? `${whole} is a full ten and ${known} more. ${line}` : `${whole} is a full ten-frame and ${known} more. How many in the full frame? ${line}`,
+    // Before answering, no "ten" in the words: how many fill the frame is the answer.
+    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, fill(known, C.b)), worked ? `${whole} in ten-frames: a full frame and ${known} more` : `two frames: a full frame and ${known} more`),
+      say: worked ? `${whole} is a full ten and ${known} more. ${line}` : `${whole} is a full frame and ${known} more. How many in the full frame? ${line}`,
       grownups: "Teen numbers as 10 and some more: 14 is a full ten and 4, so □ + 4 = 14 asks for the ten." };
   }
   if (f.op === "+") {
@@ -657,7 +658,7 @@ function roundHint(f, worked) {
   const where = f.n === mid ? "is halfway, so it rounds up" : f.n > mid ? "is past halfway, so it rounds up" : "is before halfway, so it rounds down";
   return { model: svg(260, 70, s, `${f.n} on a number line from ${lo} to ${hi}`),
     // Before answering, which side of halfway is the kid's to see ("so it rounds up" decided it).
-    say: worked ? `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}, and ${f.n} ${where}. □ = ${f.ans}` : `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}. Is ${f.n} before or past halfway? □ = ?`,
+    say: worked ? `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}, and ${f.n} ${where}. □ = ${f.ans}` : f.n === mid ? `${f.n} is between ${lo} and ${hi}. ${f.n} is exactly halfway. Which way does halfway round? □ = ?` : `${f.n} is between ${lo} and ${hi}. Halfway is ${mid}. Is ${f.n} before or past halfway? □ = ?`,
     grownups: "Rounding on a number line: kids find the two tens (or hundreds) a number sits between and which one it's closer to. Halfway rounds up." };
 }
 
@@ -694,7 +695,13 @@ const AREA_WHY = {
 // the ten (its two numbers in gold and coral), then the rest.
 function threeHint(f, worked) {
   const { ten: [a, b], rest } = tenOf(f), end = worked ? f.ans : "?";
-  return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(a, C.a).concat(fill(b, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.a)), `ten-frames: ${a} and ${b} make 10, and ${rest} more`),
+  // Before answering, the three numbers as three groups, one row each in the order shown: a full
+  // frame and 6 more was the total to read off, and which two make the ten is the kid's to find.
+  const three = () => {
+    const n = [f.a, f.b, f.c], colors = [C.a, C.b, C.ink];
+    return svg(34 + 9 * 17, 66, n.map((v, i) => txt(10, 17 + i * 21, v, 14, colors[i]) + dotRow(12 + i * 21, [[v, colors[i]]], 30)).join(""), `three groups: ${n.join(", ")}`);
+  };
+  return { model: worked ? svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(a, C.a).concat(fill(b, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.a)), `ten-frames: ${a} and ${b} make 10, and ${rest} more`) : three(),
     // Before answering, which two make the ten (gold and coral in the frame), then the kid adds.
     say: worked ? `Find the ten: ${a} + ${b} = 10. 10 + ${rest} = ${end}` : `Find two that make 10. Then add the one left. ${f.q.replace(/ =.*/, "")} = ?`,
     grownups: "Three numbers: kids look for two that make 10 (4 + 3 + 6: the 4 and the 6), then add the third. Numbers can be added in any order, so the ten can come first." };
@@ -934,7 +941,10 @@ export function hintFor(f, worked) {
         grownups: `Near doubles: kids use a double they know (${small} + ${small}) and add 1.` };
     }
     const need = 10 - big, rest = small - need;
-    return { model: svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(big, C.a).concat(fill(need, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.b)), `make 10: ${big} and ${need}, then ${rest} more`),
+    // Before answering only the first frame, filled to 10 (the big number and the part of the
+    // small one that makes 10): the leftover isn't drawn, since a full frame and 3 reads as 13.
+    return { model: worked ? svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(big, C.a).concat(fill(need, C.b))) + tenFrame(FRAME_W + 10, 0, fill(rest, C.b)), `make 10: ${big} and ${need}, then ${rest} more`)
+      : svg(FRAME_W, FRAME_H, tenFrame(0, 0, fill(big, C.a).concat(fill(need, C.b))), `make 10: ${big} and ${need}`),
       // Before answering, the split that makes the ten; what's left of the other number is the kid's.
       say: worked ? `Make 10: ${big} + ${need} + ${rest} = 10 + ${rest} = ${end(ans)}` : `Make 10: ${big} + ${need} = 10. Then the rest of the ${small}. ${x} + ${y} = ?`,
       grownups: `Make 10: kids split the ${small} into ${need} + ${rest}, so ${big} becomes an easy 10.` };
@@ -955,13 +965,18 @@ export function hintFor(f, worked) {
     const teenWhy = "10 and some more, taking away: a teen number is a full ten-frame and some more. When there are enough ones (15 − 3), kids take away from the ones and the 10 stays; 14 − 10 takes away the full ten.";
     if (y <= more) {
       if (y === more) return { model: frames(0), say: worked ? `${x} is 10 and ${more}. Take away the ${more}. ${x} − ${y} = ${end(ans)}` : `Cross out ${y}. How many are left? ${x} − ${y} = ?`, grownups: teenWhy };
+      // Before answering the take-away is the kid's (with "2 − 1 = 1. 10 + 1 = ?" only the last
+      // step was left).
+      if (!worked) return { model: frames(more - y), say: more === 10 ? `${x} is 10 and 10. Take ${y} from one 10. The other 10 stays. ${x} − ${y} = ?` : `Take ${y} from the ${more}. The 10 stays. ${x} − ${y} = ?`, grownups: teenWhy };
       return { model: frames(more - y), say: `${more === 10 ? x + " is 10 and 10. " : ""}Take ${y} from the ${more}: ${more} − ${y} = ${more - y}. 10 + ${more - y} = ${end(ans)}`, grownups: teenWhy };
     }
     if (y === 10) return { model: frames(null, 0), say: `${x} is a full ten and some more. Take away the ten. ${x} − ${y} = ${end(ans)}`, grownups: teenWhy };
     // A double: 16 − 8 is half of 16, since 8 + 8 = 16.
     if (ans === y) {
-      return { model: doubleRows(y),
-        say: `Doubles: ${y} + ${y} = ${x}, so ${x} − ${y} = ${end(ans)}`,
+      // Before answering the whole, in ten-frames: two rows of 6 were the answer to read off.
+      return { model: worked ? doubleRows(y) : svg(FRAME_W * 2 + 10, FRAME_H, tenFrame(0, 0, fill(10, C.a)) + tenFrame(FRAME_W + 10, 0, fill(x - 10, C.a)), `${x} in ten-frames`),
+        // Before answering, which double is the question ("6 + 6 = 12" held the answer).
+        say: worked ? `Doubles: ${y} + ${y} = ${x}, so ${x} − ${y} = ${end(ans)}` : `Doubles: which double makes ${x}? □ + □ = ${x}. ${x} − ${y} = ?`,
         grownups: "Doubles to subtract: kids use what they know about addition. 8 + 8 = 16, so 16 − 8 takes away one row and leaves the other 8." };
     }
     if (ans > y) {

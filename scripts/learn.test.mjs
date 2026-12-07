@@ -30,7 +30,7 @@ for (const band of Object.keys(BANDS)) {
 const names = (b) => BANDS[b].levels.map((l) => l.name);
 const at = (b, L) => pool(b).filter((p) => p.level === L).map((p) => factOf(p.key, () => 0.9));
 assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 and number bonds", "10 and some more"]);
-assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
+assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
 // The Tower in a 3rd grade class's order (2026-12-05): rounding first (with adding and subtracting
@@ -49,12 +49,13 @@ assert.ok(pool("first").every((p) => !"×÷¢".includes(p.op) && factOf(p.key).a
 assert.ok(at("first", 0).filter((f) => "+-".includes(f.op)).every((f) => (f.op === "+" ? f.ans > 10 && (f.x % 10) + (f.y % 10) <= 10 : f.x > 10 && f.y % 10 <= f.x % 10)), "not crossing 10");
 assert.ok([1, 2].every((L) => at("first", L).filter((f) => "+-".includes(f.op)).every((f) => (f.op === "+" ? (f.x % 10) + (f.y % 10) > 10 : f.y % 10 > f.x % 10))), "crossing 10");
 // Doubles and near doubles (Doublet's step): 8 + 8, 7 + 8, 16 − 8, 15 − 7.
-assert.ok(at("first", 2).length === 20 && at("first", 2).every((f) => (f.op === "+" ? Math.abs(f.x - f.y) <= 1 : Math.abs(f.x - 2 * f.y) <= 1)), "doubles and near doubles");
-// The equal sign (true or false, fix it, balancing, missing numbers), then comparing with < = >.
+assert.ok(at("first", 3).length === 20 && at("first", 3).every((f) => (f.op === "+" ? Math.abs(f.x - f.y) <= 1 : Math.abs(f.x - 2 * f.y) <= 1)), "doubles and near doubles");
+// The unknown addends (with crossing 10), the equal sign (true or false, fix it, balancing), then
+// comparing with < = >.
 assert.ok(at("first", 0).every((f) => "+-".includes(f.op)), "plain sums and differences first");
-assert.deepEqual([0, 1, 2, 3, 4, 5].map((L) => at("first", L).filter((f) => f.op === "✓" || f.op === "✎").length), [0, 0, 0, 80, 0, 0], "true or false and fix it are the equal sign");
-assert.ok(at("first", 4).every((f) => f.op === "○") && at("first", 3).some((f) => f.op === "=") && at("first", 3).some((f) => f.blank));
-assert.ok(at("first", 5).some((f) => f.ans > 20));
+assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((L) => at("first", L).filter((f) => f.op === "✓" || f.op === "✎").length), [0, 0, 0, 0, 80, 0, 0], "true or false and fix it are the equal sign");
+assert.ok(at("first", 5).every((f) => f.op === "○") && at("first", 4).some((f) => f.op === "=") && at("first", 2).length === 24 && at("first", 2).every((f) => f.blank));
+assert.ok(at("first", 6).some((f) => f.ans > 20));
 // 2nd: two-digit and three-digit + and −. 3rd: × and ÷ only (and fractions, rounding, area).
 assert.ok(pool("second").every((p) => (p.op === "+" || p.op === "-" || p.op === "#") && factOf(p.key).ans > 0), "the Mines are + and −, and place value");
 assert.ok(pool("second").filter((p) => p.op !== "#").every((p) => { const f = factOf(p.key); return Math.max(f.x, f.y) > 20 || f.ans > 20; }), "past 20");
@@ -81,7 +82,7 @@ assert.ok(pool("third").some((p) => p.key === "÷0,5") && !pool("third").some((p
 // No two strata share a fact (but the Cellar's within 10, which the Hall builds on, isn't the Hall's),
 // except two-digit adding: taught in the Hall (moved from the Mines, DESIGN.md §4.3) and kept in
 // the Mines for 2nd grade's fluency within 100, the same keys.
-const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 6).map((p) => p.key));
+const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 7).map((p) => p.key));
 assert.ok(movedToHall.size === 78 && [...movedToHall].every((k) => k[0] === "+"), "two-digit adding: 24 + 24 + 30");
 for (const b of ["kinder", "first", "second", "third"]) for (const p of pool(b)) { assert.ok(!owner[p.key] || (b === "second" && movedToHall.has(p.key)), `${p.key} in ${owner[p.key]} and ${b}`); owner[p.key] = owner[p.key] || b; }
 
@@ -226,7 +227,7 @@ import { patternFacts } from "../js/patterns.js";
   assert.deepEqual(levels("patH"), ["Count on to 120", "Count back from 20", "Count by 5s"]);
   assert.deepEqual(levels("patM"), ["Count by 100s", "What's missing? By 2s, 5s, 10s, 100s", "Count by 2s", "Odd and even to 20", "Odd and even to 100"]);
   assert.deepEqual([sizes("timeH"), sizes("timeM"), sizes("timeT")], [[18, 44], [33, 20], [20, 16, 16, 16, 16]]);
-  assert.deepEqual([sizes("patK"), sizes("patH"), sizes("patM")], [[17, 17, 7], [23, 10, 16], [7, 30, 21, 16, 16]]);
+  assert.deepEqual([sizes("patK"), sizes("patH"), sizes("patM")], [[17, 7, 7], [23, 10, 16], [7, 30, 21, 16, 16]]);
   assert.deepEqual([factOf("…20,19,18,17,□").ans, factOf("…20,19,18,17,□").set, factOf("…20,19,18,□").set], [16, "back20", "back"], "counting back from 20 (4 shown) is the Hall's");
   for (const b of ["timeH", "timeM", "timeT", "patK", "patH", "patM"]) {
     assert.ok(BANDS[b].strand, b);

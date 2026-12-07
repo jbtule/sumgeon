@@ -211,10 +211,13 @@ export function factorFacts() {
 // 2/5 = □/10, 8/12 = □/3 (both ways, multiplying and dividing the top and bottom by the same
 // number). 3rd grade's fraction facts, the same keys ("/3,4,8").
 export function equivFacts4() {
-  const pairs = [[2, 10], [5, 10], [3, 12], [4, 12], [6, 12], [2, 12], [10, 100], [3, 9], [5, 100]];
+  const pairs = [[2, 10], [5, 10], [3, 12], [4, 12], [6, 12], [2, 12], [10, 100], [3, 9], [5, 100]]; // [3, 9] only keeps the sample as it was (below)
   const out = [], seen = new Set(), add = (a, b, d) => { const f = fractionFact(a, b, d); if (Number.isInteger(f.ans) && !seen.has(f.key)) { seen.add(f.key); out.push(tag(f, "equiv4")); } };
   for (const [b, d] of pairs) for (let a = 1; a < b; a++) { add(a, b, d); add((a * d) / b, d, b); }
-  return sample(out, 30, 4501);
+  // Ninths aren't in the 4th grade guide's denominators (2, 3, 4, 5, 6, 8, 10, 12, 100): the
+  // sample is drawn as before with them, then they're left out and the next ones take their place,
+  // so the other facts stay the same.
+  return sample(out, out.length, 4501).filter((f) => f.b !== 9 && f.d !== 9).slice(0, 30);
 }
 // Comparing fractions (4.NF.A.3), with unlike denominators: make the bottoms the same (2/3 ○ 3/4
 // is 8/12 ○ 9/12), or compare to 1/2 (5/8 ○ 1/2), and a few equal (3/5 ○ 6/10). 3rd grade's

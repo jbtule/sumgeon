@@ -47,13 +47,16 @@ function areaModelHint(f, worked) {
   const W = 220, x0 = 30, y0 = 18, rh = rows.length > 1 ? 26 : 40, widths = cols.map((c) => Math.max(34, W * c / big)), tot = widths.reduce((a, b) => a + b, 0), sc = W / tot;
   let s = "", x = x0;
   const parts = [];
+  // With only two boxes (31 × 8), the first box's product left one trivial step (240 + 8), so
+  // before answering none is worked.
+  const two = cols.length * rows.length <= 2, first = (i, j) => !two && !i && !j;
   rows.forEach((r, j) => { x = x0; cols.forEach((c, i) => { const w = widths[i] * sc, y = y0 + j * rh; parts.push([c, r]);
-    s += `<rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${rh}" fill="${(i + j) % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y + rh / 2 + 5, worked || (!i && !j) ? c * r : "?", 12, worked || (!i && !j) ? C.ink : C.b);
+    s += `<rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${rh}" fill="${(i + j) % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y + rh / 2 + 5, worked || first(i, j) ? c * r : "?", 12, worked || first(i, j) ? C.ink : C.b);
     if (!j) s += txt(x + w / 2, y0 - 5, c, 12, C.a); x += w; }); s += txt(x0 - 8, y0 + j * rh + rh / 2 + 5, r, 12, C.b, "end"); });
   const sum = parts.map(([c, r]) => c * r);
   const words = parts.map(([c, r]) => `${c} × ${r} = ${c * r}`).join(", ");
   const [c0, r0] = parts[0];
-  const say = worked ? `Break it apart by place: ${words}. ${sum.join(" + ")} = ${f.ans}` : `Break it apart by place: ${c0} × ${r0} = ${c0 * r0}. Multiply each other box, then add them all. ${f.x} × ${f.y} = ?`;
+  const say = worked ? `Break it apart by place: ${words}. ${sum.join(" + ")} = ${f.ans}` : two ? `Break it apart by place: ${parts.map(([c, r]) => `${c} × ${r}`).join(" and ")}. Multiply each box, then add them. ${f.x} × ${f.y} = ?` : `Break it apart by place: ${c0} × ${r0} = ${c0 * r0}. Multiply each other box, then add them all. ${f.x} × ${f.y} = ?`;
   const model = svg(x0 + W + 8, y0 + rows.length * rh + 6, s, `the area model: ${big} times ${small}, broken apart by place`);
   return { model, say, grownups: "The area model (partial products): a rectangle split by place value, so 27 × 23 is four easy products, 20 × 20, 20 × 3, 7 × 20 and 7 × 3, added up. Kids write each part down, then add them." };
 }
@@ -66,21 +69,30 @@ function chunks(x, y) {
   for (let p = 10 ** (String(x).length - 1); p >= 1; p /= 10) { const k = Math.floor(rest / (y * p)) * y * p; if (k) { out.push(k); rest -= k; } }
   return { out, rest };
 }
+// One part only (200 ÷ 5 is 40 fives): split off a friendly part first, a multiple of ten groups
+// about half the way (5 × 20 = 100), so the parts never show the answer before answering.
+function friendly(out, y, quo) {
+  if (out.length !== 1) return out;
+  // (Not a part that is the answer itself: 81 ÷ 2 is 40 twos, and 2 × 20 is 40.)
+  const p = 10 ** Math.max(1, String(quo).length - 1), q0 = [Math.max(p, Math.floor(quo / 2 / p) * p), p].find((q) => q * y < out[0] && q * y !== quo);
+  return q0 ? [q0 * y, out[0] - q0 * y] : out;
+}
 function partialHint(f, worked) {
-  let { out } = chunks(f.x, f.y);
-  // One part only (200 ÷ 5 is 40 fives): split off one easy part first (50 ÷ 5 = 10), so the
-  // parts never show the answer before answering.
-  if (out.length === 1) { const easy = f.y * 10 ** (String(f.ans).length - 1); out = [f.x - easy, easy]; }
+  const out = friendly(chunks(f.x, f.y).out, f.y, f.ans);
   const qs = out.map((k) => k / f.y);
   const W = 220, x0 = 30, y0 = 18, H = 40, widths = out.map((k) => Math.max(40, W * k / f.x)), sc = W / widths.reduce((a, b) => a + b, 0);
   // Before answering, the first part is taken away and its groups counted; the rest of the parts
   // (their size and how many groups) and adding the groups up are the kid's.
   let s = txt(x0 - 8, y0 + H / 2 + 5, f.y, 14, C.b, "end"), x = x0;
-  out.forEach((k, i) => { const w = widths[i] * sc, on = worked || !i; s += `<rect x="${f1(x)}" y="${y0}" width="${f1(w)}" height="${H}" fill="${i % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y0 + H / 2 + 5, on ? k : i === 1 ? f.x - out[0] : "", 13) + txt(x + w / 2, y0 - 5, on ? qs[i] : "?", 12, on ? C.a : C.b); x += w; });
+  // With two parts, what's left after the first was the last part whole (303 ÷ 3: 3 left, "how
+  // many 3s in 3?"), so it's left for the kid to take away too.
+  const showLeft = out.length > 2;
+  out.forEach((k, i) => { const w = widths[i] * sc, on = worked || !i; s += `<rect x="${f1(x)}" y="${y0}" width="${f1(w)}" height="${H}" fill="${i % 2 ? C.b : C.a}" fill-opacity=".25" stroke="${C.ink}" stroke-width="2"/>` + txt(x + w / 2, y0 + H / 2 + 5, on ? k : i === 1 && showLeft ? f.x - out[0] : "", 13) + txt(x + w / 2, y0 - 5, on ? qs[i] : "?", 12, on ? C.a : C.b); x += w; });
   const left = f.x - out[0];
   const say = worked
     ? `Take away groups of ${f.y}: ${out.map((k, i) => `${f.y} × ${qs[i]} = ${k}`).join(", ")}. ${qs.join(" + ")} = ${f.ans}`
-    : `Take away groups of ${f.y}: ${f.y} × ${qs[0]} = ${out[0]}. ${f.x} − ${out[0]} = ${left}. How many ${f.y}s in ${left}? ${f.x} ÷ ${f.y} = ?`;
+    : showLeft ? `Take away groups of ${f.y}: ${f.y} × ${qs[0]} = ${out[0]}. ${f.x} − ${out[0]} = ${left}. How many ${f.y}s in ${left}? ${f.x} ÷ ${f.y} = ?`
+    : `Take away groups of ${f.y}: ${f.y} × ${qs[0]} = ${out[0]}. Take that from ${f.x}. How many ${f.y}s are left? Add up the groups. ${f.x} ÷ ${f.y} = ?`;
   return { model: svg(x0 + W + 8, y0 + H + 6, s, `${f.x} split into parts, each divided by ${f.y}`), say,
     grownups: "Dividing by taking away (partial quotients): kids take away a big easy group (140 is 20 sevens), see what's left, take away more groups, then add up how many groups they took. On the area model, it's the missing side of a rectangle." };
 }
@@ -109,12 +121,15 @@ function remHint(f, worked) {
     return { model: svg(f1(w * k), f1(h * k), body, `${f.x} dots in groups of ${f.y}`),
       say: worked ? `${f.quo} groups of ${f.y} is ${f.quo * f.y}. ${f.x} − ${f.quo * f.y} = ${f.rem} left: ${f.quo} R ${f.rem}.` : `Ring groups of ${f.y}. How many groups? How many left over?`, grownups: why };
   }
-  const { out, rest } = chunks(f.x, f.y), qs = out.map((k) => k / f.y), first = out.length > 1 ? out.slice(0, out.length - 1) : [], done = first.reduce((a, b) => a + b, 0);
+  // Before answering only the first part, as partialHint (every part but the last left one small
+  // step); a single part (81 ÷ 2 is 40 twos) is split off friendly first (2 × 20).
+  const { rest } = chunks(f.x, f.y), out = friendly(chunks(f.x, f.y).out, f.y, f.quo), qs = out.map((k) => k / f.y), first = worked ? out.slice(0, -1) : out.slice(0, 1), done = first.reduce((a, b) => a + b, 0);
+  const showLeft = out.length > 2;
   let s = "", y = 16;
   first.forEach((k, i) => { s += txt(8, y, `${f.y} × ${qs[i]} = ${k}`, 13, C.a, "start"); y += 18; });
-  s += txt(8, y, worked ? `${f.y} × ${qs[qs.length - 1]} = ${out[out.length - 1]}, ${rest} left` : `${f.x - done} left: how many ${f.y}s?`, 13, C.b, "start");
+  s += txt(8, y, worked ? `${f.y} × ${qs[qs.length - 1]} = ${out[out.length - 1]}, ${rest} left` : showLeft ? `${f.x - done} left: how many ${f.y}s?` : `Take it away. How many more ${f.y}s?`, 13, C.b, "start");
   return { model: svg(220, y + 8, s, `partial quotients for ${f.x} divided by ${f.y}`),
-    say: worked ? `${qs.join(" + ")} = ${f.quo} groups of ${f.y}, and ${rest} left: ${f.quo} R ${f.rem}.` : first.length ? `Take away groups of ${f.y}: ${first.map((k, i) => `${f.y} × ${qs[i]} = ${k}`).join(", ")}. ${f.x} − ${done} = ${f.x - done}. How many more ${f.y}s, and what's left?` : `Take away groups of ${f.y} from ${f.x}. How many groups, and what's left?`, grownups: why };
+    say: worked ? `${qs.join(" + ")} = ${f.quo} groups of ${f.y}, and ${rest} left: ${f.quo} R ${f.rem}.` : `Take away groups of ${f.y}: ${f.y} × ${qs[0]} = ${out[0]}. ${showLeft ? `${f.x} − ${done} = ${f.x - done}. ` : `Take that from ${f.x}. `}How many more ${f.y}s, and what's left?`, grownups: why };
 }
 
 /* ---------- adding and subtracting to a million: the standard algorithm ---------- */
@@ -150,8 +165,12 @@ function algorithmHint(f, worked) {
   }
   // Before answering: the ones only, as a question, and what to do when a place makes ten or more
   // (adding) or hasn't enough (taking away).
+  // Regrouping comes from the next place that has some: 4000 − 1368 has no tens or hundreds, so 1
+  // thousand is regrouped down the places.
+  const from = A.findIndex((d, i) => i > 0 && d > 0), none = NAMES.slice(1, from);
+  const regroup = from === 1 ? "so regroup 1 ten" : `and there are no ${none.join(" or ")}: regroup 1 ${one(NAMES[from])} down the places`;
   const start = sub
-    ? `Start with the ones: ${A[0] < B[0] ? `${A[0]} is less than ${B[0]}, so regroup 1 ten and take ${B[0]} from ${A[0] + 10}` : `take ${B[0]} from ${A[0]}`}. Then each place to the left. ${f.x} − ${f.y} = ?`
+    ? `Start with the ones: ${A[0] < B[0] ? `${A[0]} is less than ${B[0]}, ${regroup}, and take ${B[0]} from ${A[0] + 10}` : `take ${B[0]} from ${A[0]}`}. Then each place to the left. ${f.x} − ${f.y} = ?`
     : `Start with the ones: add ${A[0]} and ${B[0]}. Ten or more? Write the ones, regroup 1 to the next place. Then each place to the left. ${f.x} + ${f.y} = ?`;
   // The drawing: the two numbers in columns, the place names over them, and the answer row filled
   // only as far as the steps shown.
@@ -173,6 +192,8 @@ function algorithmHint(f, worked) {
     grownups: "Adding and subtracting by place value (4th grade: \"use place value to add\" and to subtract, in columns): place by place from the ones. Ten in a place regroups to one of the next place; not enough in a place regroups one from the next place into ten. The words are the place values, not \"carry\" and \"borrow\"." };
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+// "1 tenth", "9 tenths".
+const pl = (n, one) => `${n} ${n === 1 ? one : one + "s"}`;
 
 /* ---------- comparing to a million ---------- */
 function bigCompareHint(f, worked) {
@@ -217,14 +238,52 @@ function equivHint(f, worked) {
 }
 // Comparing with unlike denominators: make the bottoms the same, or compare to 1/2.
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+// The 4th grade guide's denominators: a common one is picked from these, or a benchmark is used.
+export const DENS4 = [2, 3, 4, 5, 6, 8, 10, 12, 100];
+const PIECES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths", 100: "hundredths" };
+const halfOf = (d) => (d % 2 ? `half of ${d} is between ${(d - 1) / 2} and ${(d + 1) / 2}` : `half of ${d} is ${d / 2}`);
+// How to compare two fractions with different bottoms, on the guide's terms (4.NF.A.2):
+// - "half": one is 1/2, or one is more than half and the other less: compare each to 1/2;
+// - "den": a common bottom on the guide's list (2/3 and 3/4 in twelfths, 7/10 and 3/4 in hundredths);
+// - "one": each is one piece short of 1 (5/6, 7/8): how far from 1;
+// - "num": a common top, both bottoms on the list (1/6 and 2/10 as 2/12 and 2/10);
+// - "mid": otherwise how far each is from 1/2 (2/3 is 1/6 past half, 5/8 is 1/8 past).
+export function fracWay(l, r) {
+  const [ln, ld] = l.split("/").map(Number), [rn, rd] = r.split("/").map(Number), side = (n, d) => Math.sign(2 * n - d);
+  if (side(ln, ld) === 0 || side(rn, rd) === 0 || side(ln, ld) * side(rn, rd) < 0) return { way: "half" };
+  const D = DENS4.find((m) => m % ld === 0 && m % rd === 0);
+  if (D) return { way: "den", D };
+  if (ln === ld - 1 && rn === rd - 1) return { way: "one" };
+  const N = ln * rn / gcd(ln, rn);
+  if (DENS4.includes(ld * N / ln) && DENS4.includes(rd * N / rn)) return { way: "num", N };
+  return { way: "mid" };
+}
 function fracCompare4Hint(f, worked) {
-  const [ln, ld] = f.l.split("/").map(Number), [rn, rd] = f.r.split("/").map(Number), D = ld * rd / gcd(ld, rd);
-  const half = (ln * 2 - ld) * (rn * 2 - rd) < 0 && ld !== rd && ![ln * D / ld, rn * D / rd].some((n) => n > 24);
+  const [ln, ld] = f.l.split("/").map(Number), [rn, rd] = f.r.split("/").map(Number), w = fracWay(f.l, f.r);
+  // Before answering each step is a question, never "3/5 = 6/10" (for an equal pair, that's the
+  // answer) and never a denominator off the guide's list.
   let say;
-  if ((ld === 2 && ln === 1) || (rd === 2 && rn === 1) || (half && D > 12)) say = `Compare to 1/2: half of ${ld} is ${ld / 2}, half of ${rd} is ${rd / 2}.`;
-  // Before answering only one fraction is made over (the other is the kid's), and never "= itself".
-  else if (worked) say = `Make the bottoms the same: ${f.l} = ${ln * D / ld}/${D}, ${f.r} = ${rn * D / rd}/${D}.`;
-  else { const [t, tn, td] = ld === D ? [f.r, rn, rd] : [f.l, ln, ld]; say = `Make the bottoms the same: ${t} = ${tn * D / td}/${D}. Now the other one in ${D}ths.`.replace(/(\d+)ths/, (m, d) => ({ 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths", 100: "hundredths" }[d] || m)); }
+  const half = (n, d) => (2 * n > d ? "more" : "less");
+  // Against 1/2 itself ("half of 2 is 1" said nothing): is the other more or less than half?
+  if (w.way === "half") {
+    const other = f.l === "1/2" ? [f.r, rd] : f.r === "1/2" ? [f.l, ld] : null;
+    say = other ? `Compare to 1/2: is ${other[0]} more or less than half? ${cap(halfOf(other[1]))}.` : `Compare each to 1/2: more or less than half? ${cap([...new Set([ld, rd])].map(halfOf).join(", "))}.`;
+  }
+  else if (w.way === "den") {
+    const { D } = w, P = PIECES[D], over = [[f.l, ln, ld], [f.r, rn, rd]].filter(([, , d]) => d !== D);
+    say = worked ? `Make the bottoms the same, in ${P}: ${over.map(([t, n, d]) => `${t} = ${n * D / d}/${D}`).join(", ")}.`
+      : `Make the bottoms the same, in ${P}. ${over.map(([t]) => `How many ${P} is ${t}?`).join(" ")}`;
+  } else if (w.way === "one") say = worked ? `How far from 1? ${f.l} is 1/${ld} away, ${f.r} is 1/${rd} away. Less away is closer to 1.` : `Each is one piece away from 1. Which piece is smaller?`;
+  else if (w.way === "num") {
+    const { N } = w, over = [[f.l, ln, ld], [f.r, rn, rd]].filter(([, n]) => n !== N);
+    say = worked ? `Make the tops the same: ${over.map(([t, n, d]) => `${t} = ${N}/${d * N / n}`).join(", ")}. Same number of pieces: bigger pieces is more.`
+      : `Make the tops the same: ${over.map(([t]) => `${t} is ${N}/what?`).join(" ")} Then bigger pieces is more.`;
+  } else {
+    // How far from 1/2: |2n − d| / 2d, in lowest terms (2/3 is 1/6 past half, 5/8 is 1/8 past).
+    const away = (n, d) => { const t = Math.abs(2 * n - d), b = 2 * d, g = gcd(t, b); return `${t / g}/${b / g}`; };
+    say = worked ? `How far from 1/2? ${f.l} is ${away(ln, ld)} ${2 * ln > ld ? "past" : "short of"} half, ${f.r} is ${away(rn, rd)} ${2 * rn > rd ? "past" : "short of"} half.`
+      : `Both are ${half(ln, ld)} than half. How far is each from 1/2?`;
+  }
   const B = bars([[f.l, ld, ln, C.a], [f.r, rd, rn, C.b]]);
   let s = B.s;
   if (worked) { const i = f.sym === "<" ? 1 : 0; s += `<rect x="46" y="${i * 32}" width="208" height="32" rx="6" fill="none" stroke="${C.a}" stroke-width="3"/>`; }
@@ -242,7 +301,7 @@ function fracOpHint(f, worked) {
   }
   if (f.kind === "tenths") {
     const B = bars([[`${f.a}/10`, 10, f.a, C.a], [`${f.a * 10}/100`, 10, f.a, C.a]]);
-    return { model: svg(B.w, B.h, B.s.replace(`>${f.a * 10}/100<`, worked ? `>${f.a * 10}/100<` : ">□/100<"), "tenths as hundredths"), say: worked ? `1 tenth is 10 hundredths: ${f.a}/10 = ${f.a * 10}/100. ${f.a * 10} + ${f.b} = ${end}` : `1 tenth is 10 hundredths. ${f.a} tenths is how many hundredths? Then add ${f.b}. □ = ?`,
+    return { model: svg(B.w, B.h, B.s.replace(`>${f.a * 10}/100<`, worked ? `>${f.a * 10}/100<` : ">□/100<"), "tenths as hundredths"), say: worked ? `1 tenth is 10 hundredths: ${f.a}/10 = ${f.a * 10}/100. ${f.a * 10} + ${f.b} = ${end}` : f.a === 1 ? `How many hundredths make 1 tenth? Then add ${f.b}. □ = ?` : `1 tenth is 10 hundredths. ${f.a} tenths is how many hundredths? Then add ${f.b}. □ = ?`,
       grownups: "Tenths and hundredths: to add 3/10 and 4/100, make the tenths hundredths first (3/10 = 30/100), then add the tops: 34/100." };
   }
   if (f.kind === "split") {
@@ -266,7 +325,7 @@ function grid(cells, x0, color) {
 }
 function decHint(f, worked) {
   const [, frac] = f.dec.split("."), t = Number(frac[0]), h = frac[1] != null ? Number(frac[1]) : null, end = worked ? f.ans : "?";
-  const say = f.d === 10 ? `The first place after the point is tenths. Tenths = ${end}` : h == null ? `${f.dec} is ${t} tenths, and 1 tenth is 10 hundredths. Hundredths = ${end}` : t ? (worked ? `${f.dec} is ${t} tenths and ${h} hundredths. ${t * 10} + ${h} = ${end}` : `${f.dec} is ${t} tenths and ${h} hundredths. 1 tenth is 10 hundredths. Hundredths = ?`) : `${f.dec} has no tenths, just hundredths. Hundredths = ${end}`;
+  const say = f.d === 10 ? `The first place after the point is tenths. Tenths = ${end}` : h == null ? `${f.dec} is ${pl(t, "tenth")}, and 1 tenth is 10 hundredths. Hundredths = ${end}` : t ? (worked ? `${f.dec} is ${pl(t, "tenth")} and ${pl(h, "hundredth")}. ${t * 10} + ${h} = ${end}` : `${f.dec} is ${pl(t, "tenth")} and ${pl(h, "hundredth")}. 1 tenth is 10 hundredths. Hundredths = ?`) : `${f.dec} has no tenths, just hundredths. Hundredths = ${end}`;
   const s = grid(worked ? Math.round(Number(f.dec) * 100) : t * 10, 8, C.a) + txt(120, 26, f.dec, 18, C.a) + txt(120, 50, worked ? `${f.ans}/${f.d}` : `□/${f.d}`, 16, C.b);
   return { model: svg(160, 68, s, `${f.dec} on a hundred grid`), say,
     grownups: "Decimals: the first place after the point is tenths, the next hundredths. On a hundred grid a tenth is a column of ten squares, so 0.47 is 4 columns and 7 squares: 47 hundredths." };
@@ -275,9 +334,10 @@ function decCompareHint(f, worked) {
   const a = Math.round(Number(f.l) * 100), b = Math.round(Number(f.r) * 100);
   let s = grid(a, 8, C.a) + grid(b, 96, C.b) + txt(38, 76, f.l, 12, C.a) + txt(126, 76, f.r, 12, C.b);
   if (worked) s += compareRing(f.sym === "<" ? 92 : 4);
-  const hund = (t) => (t.split(".")[1].length === 1 ? `${t} is ${t}0` : null);
-  const same = [hund(f.l), hund(f.r)].filter(Boolean).join(", ");
-  return { model: svg(164, 82, s, `${f.l} and ${f.r} on hundred grids`), say: `${same ? "Write them as hundredths: " + same + ". " : ""}Which grid shades more? ${worked ? f.l + " " + f.sym + " " + f.r : f.l + " ? " + f.r}`,
+  // Before answering it's a question: "0.7 is 0.70" was the answer when the other is 0.70.
+  const tenths = [f.l, f.r].filter((t) => t.split(".")[1].length === 1);
+  const same = !tenths.length ? "" : worked ? `Write them as hundredths: ${tenths.map((t) => `${t} is ${t}0`).join(", ")}. ` : `Write them as hundredths: ${tenths.map((t) => `${t} is how many hundredths?`).join(" ")} `;
+  return { model: svg(164, 82, s, `${f.l} and ${f.r} on hundred grids`), say: `${same}Which grid shades more? ${worked ? f.l + " " + f.sym + " " + f.r : f.l + " ? " + f.r}`,
     grownups: "Comparing decimals: line up the points and compare tenths, then hundredths. 0.5 is 0.50, fifty hundredths, more than 0.45. A longer decimal isn't bigger." };
 }
 const compareRing = (x) => `<rect x="${x}" y="0" width="68" height="68" rx="6" fill="none" stroke="${C.a}" stroke-width="3"/>`;
@@ -311,13 +371,14 @@ function unitHint(f, worked) {
   let s = txt(40, 14, U[5], 12, C.a) + txt(110, 14, U[6], 12, C.b) + `<line x1="6" y1="20" x2="150" y2="20" stroke="${C.line}" stroke-width="1.5"/><line x1="76" y1="4" x2="76" y2="${24 + rows * 16}" stroke="${C.line}" stroke-width="1.5"/>`;
   const list = [1, 2, 3].filter((k) => k < f.n).slice(0, rows - 1).concat([f.n]);
   list.forEach((k, i) => { const y = 36 + i * 16; s += txt(40, y, k, 13) + txt(110, y, k === f.n ? (worked ? f.ans : "?") : i < show ? k * U[0] : "", 13, k === f.n ? C.b : C.ink); });
-  return { model: svg(156, 30 + list.length * 16, s, `a table: ${U[5]} and ${U[6]}`), say: `1 ${U[5]} = ${U[0]} ${U[6]}. ${f.n} × ${U[0]} = ${worked ? f.ans : "?"}`.replace("1 $ =", "$1 is").replace(/ ¢/g, "¢"),
+  return { model: svg(156, 30 + list.length * 16, s, `a table: ${U[5]} and ${U[6]}`), say: `1 ${U[5] === "days" ? "day" : U[5]} = ${U[0]} ${U[6]}. ${f.n} × ${U[0]} = ${worked ? f.ans : "?"}`.replace("1 $ =", "$1 is").replace(/ ¢/g, "¢"),
     grownups: "Converting units: a bigger unit is several smaller ones (1 ft = 12 in), so kids make a table, 1 ft is 12 in, 2 ft 24 in, 3 ft 36 in, and see it's multiplying by 12." };
 }
 function rect4Hint(f, worked) {
   const end = worked ? f.ans : "?", model = fitted(rectSvg(f, { worked }), 100, "a rectangle");
   if (f.kind === "s") return { model, say: `Area = length × width. ${f.h} × □ = ${f.area}. ${f.area} ÷ ${f.h} = ${end}`, grownups: "A missing side from the area: area = length × width, so the other side is the area divided by the side you know." };
-  if (f.kind === "q") return { model, say: `Take away the two sides you know: ${f.per} − ${2 * f.h} = ${f.per - 2 * f.h}. ${f.per - 2 * f.h} ÷ 2 = ${end}`, grownups: "A missing side from the perimeter: take away the two sides you know, and the other two are equal, so halve what's left." };
+  // Before answering the taking away is the kid's too ("30 − 12 = 18. 18 ÷ 2" left only halving).
+  if (f.kind === "q") return { model, say: worked ? `Take away the two sides you know: ${f.per} − ${2 * f.h} = ${f.per - 2 * f.h}. ${f.per - 2 * f.h} ÷ 2 = ${end}` : `Take away the two sides you know, ${f.h} and ${f.h}, from ${f.per}. The other two sides are the same: halve what's left. Side = ?`, grownups: "A missing side from the perimeter: take away the two sides you know, and the other two are equal, so halve what's left." };
   if (f.kind === "a") return { model, say: `Area = length × width: ${f.w} × ${f.h} = ${end}`, grownups: "The area formula: A = l × w, the rows and columns of squares, without drawing them." };
   return { model, say: `Perimeter = length + width + length + width: ${f.w} + ${f.h} + ${f.w} + ${f.h} = ${end}`, grownups: "The perimeter formula: all four sides, P = l + w + l + w, or 2 × l + 2 × w." };
 }
@@ -356,7 +417,8 @@ function moneyHint(f, worked) {
   if (f.kind === "cents") {
     const d = Math.floor(f.a / 100), k = f.a % 100;
     return { model: svg(200, 40, txt(100, 26, `${M(f.a)} = ${worked ? f.ans : "□"}¢`, 18, C.a), "dollars as cents"),
-      say: `$1 is 100¢, so $${d} is ${d * 100}¢. ${d * 100} + ${k} = ${worked ? f.ans : "?"}`, grownups: why };
+      // Before answering how many cents the dollars make is the kid's ("$3 is 300¢. 300 + 25" left one step).
+      say: worked ? `$1 is 100¢${d > 1 ? `, so $${d} is ${d * 100}¢` : ""}. ${d * 100} + ${k} = ${f.ans}` : d > 1 ? `$1 is 100¢. How many cents in $${d}? Then add the ${k}¢. □ = ?` : `$1 is 100¢. Then add the ${k}¢. □ = ?`, grownups: why };
   }
   let stops, labels;
   if (f.kind === "change" && f.a % 100 === 0) {
@@ -373,19 +435,23 @@ function moneyHint(f, worked) {
   const n = stops.length, W = 230, x = (i) => 20 + i * (W - 40) / (n - 1), changeUp = f.kind === "change" && f.a % 100 === 0;
   let s = `<line x1="10" y1="40" x2="${W - 10}" y2="40" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/>`;
   stops.forEach((v, i) => {
-    const last = i === n - 1, t = last && !worked && !changeUp ? "?" : M(v);
-    s += `<circle cx="${f1(x(i))}" cy="40" r="4.5" fill="${last ? C.b : C.a}"/>` + txt(x(i), 62, t, 12, last ? C.b : C.ink);
-    // Making change: before answering only the first hop is labeled, the rest "+?" (adding the
-    // hops up is the answer); the last stop is what was paid, so it shows.
-    const hidden = !worked && changeUp && i > 1;
-    if (i) s += `<path d="M${f1(x(i - 1) + 6)} 34 Q${f1((x(i - 1) + x(i)) / 2)} 6 ${f1(x(i) - 6)} 34" fill="none" stroke="${C.a}" stroke-width="2"/>` + txt((x(i - 1) + x(i)) / 2, 14, hidden ? "+?" : labels[i - 1], 11, hidden ? C.b : C.a);
+    // Before answering:
+    // - making change: every hop is "+?" (the cents hop "+?¢": its cents were the answer's), the
+    //   stop between them hidden; the first and last stops (the price, what was paid) show;
+    // - adding and taking away: the first hop (the dollars) is labeled but its stop is "?" (its
+    //   dollars were the answer's), and the last stop is left blank.
+    const last = i === n - 1, mid = i > 0 && !last;
+    const t = worked ? M(v) : changeUp ? (mid ? "?" : M(v)) : last ? "" : mid ? "?" : M(v);
+    s += `<circle cx="${f1(x(i))}" cy="40" r="4.5" fill="${last ? C.b : C.a}"/>` + txt(x(i), 62, t, 12, last || t === "?" ? C.b : C.ink);
+    const hidden = !worked && changeUp, cents = stops[i] - stops[i - 1] < 100;
+    if (i) s += `<path d="M${f1(x(i - 1) + 6)} 34 Q${f1((x(i - 1) + x(i)) / 2)} 6 ${f1(x(i) - 6)} 34" fill="none" stroke="${C.a}" stroke-width="2"/>` + txt((x(i - 1) + x(i)) / 2, 14, hidden ? (changeUp && cents ? "+?¢" : changeUp ? "+?" : labels[i - 1][0] + "?") : labels[i - 1], 11, hidden ? C.b : C.a);
   });
   let say;
   if (f.kind === "change" && f.a % 100 === 0) {
     const parts = labels.map((l) => l.slice(1));
-    say = worked ? `Count up from ${M(f.b)}: ${stops.slice(1).map((v, i) => `${labels[i]} is ${M(v)}`).join(", ")}. ${parts.join(" and ")} is ${M(f.ans)}` : stops.length > 2 ? `Count up from ${M(f.b)}: ${labels[0]} is ${M(stops[1])}. Then up to ${M(f.a)}. How much did you count up?` : `Count up from ${M(f.b)} to ${M(f.a)}. How much is that?`;
+    say = worked ? `Count up from ${M(f.b)}: ${stops.slice(1).map((v, i) => `${labels[i]} is ${M(v)}`).join(", ")}. ${parts.join(" and ")} is ${M(f.ans)}` : stops.length > 2 ? `Count up from ${M(f.b)} to the next dollar. Then up to ${M(f.a)}. How much did you count up?` : `Count up from ${M(f.b)} to ${M(f.a)}. How much is that?`;
   } else {
-    say = `Start at ${M(f.a)}. ${labels[0]} is ${M(stops[1])}. ${labels[1]} is ${worked ? M(f.ans) : "?"}`;
+    say = worked ? `Start at ${M(f.a)}. ${labels[0]} is ${M(stops[1])}. ${labels[1]} is ${M(f.ans)}` : `Start at ${M(f.a)}. Count ${f.kind === "add" ? "on" : "back"} ${labels[0]}, then ${labels[1]}. Where do you land?`;
   }
   return { model: svg(W, 70, s, "counting on with money"), say, grownups: why };
 }

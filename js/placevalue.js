@@ -151,7 +151,8 @@ export function pvHint(p, worked) {
   // by 10s only partway ("10, …"), since "2 hundreds are 20 tens" would be the answer for 200.
   if (p.kind === "tens") {
     if (worked) return { say: `${p.h === 1 ? "1 hundred is" : `${p.h} hundreds are`} ${p.h * 10} tens.${p.t ? ` ${p.h * 10} + ${p.t} = ${p.ans} tens` : ""}` };
-    if (p.h === 1) return { say: `1 hundred is 10 tens. 10 + ${p.t} = ?` };
+    // One hundred: "1 hundred is 10 tens. 10 + 7 = ?" left one step, so the 10 is a question.
+    if (p.h === 1) return { say: `How many tens make 1 hundred?${p.t ? ` Then ${p.t} more ten${p.t === 1 ? "" : "s"}.` : ""} ?` };
     return { say: `Each hundred is 10 tens. Count the tens by 10s: 10, …${p.t ? ` then ${p.t} more.` : ""} ?` };
   }
   if (p.kind === "odd") {

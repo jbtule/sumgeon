@@ -171,7 +171,10 @@ const strandOf = { hall: "chartsH", mines: "chartsM", tower: "chartsT", forge: "
 for (const [id, b] of Object.entries(strandOf)) {
   const w = WINGS.find((x) => x.id === id), steps = PATHS[id].filter((s) => s.monsters.includes("Graphzilla"));
   assert.equal(w.strands.Graphzilla, b);
-  assert.ok(steps.length === 1 && !steps[0].priority && steps[0].ongoing && steps[0].chapter === Math.max(...PATHS[id].map((s) => s.chapter)), `${id}: one step, in the last chapter, not a priority`);
+  // The Hall's is a priority standard in chapter 2, beside the equal sign (1.DS.A, the 1st grade guide);
+  // elsewhere data is in the last chapter and not a priority.
+  const hall = id === "hall";
+  assert.ok(steps.length === 1 && steps[0].priority === hall && steps[0].ongoing && steps[0].chapter === (hall ? PATHS.hall.find((s) => s.name === "The equal sign").chapter : Math.max(...PATHS[id].map((s) => s.chapter))), `${id}: one step, priority in the Hall only, chapter`);
   assert.deepEqual(BANDS[b].levels.map((l) => l.name), CHART_LEVELS.filter((l) => l.stratum === id).map((l) => l.name));
   assert.ok(pool(b).every((f) => CHART_LEVELS.find((l) => l.id === factOfKey(f.key).set).stratum === id));
 }

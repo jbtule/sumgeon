@@ -11,7 +11,7 @@
 // is off by 1 or 2.
 import { spoken } from "./problems.js";
 
-const DK = "#0c171c", GOLD = "#ffc93c", CORAL = "#ff5a4e", INK = "#f3efe4", MUTED = "#a9bec1", TEAL = "#8eeae4";
+const DK = "#0c171c", GOLD = "#ffc93c", CORAL = "#ff5a4e", INK = "#f3efe4", MUTED = "#a9bec1", TEAL = "#8eeae4", VIOLET = "#c9a2ff";
 const f1 = (n) => Math.round(n * 10) / 10;
 
 export const TF_LEVELS = [
@@ -123,7 +123,22 @@ export function tfSvg(p, opt = {}) {
   // The swing, as an SVG animation of the beam's turn: from, past the new tilt and back, to rest.
   const turn = (deg) => `${f1(deg)} ${cx} ${beamY}`;
   const swing = opt.from != null ? `<animateTransform attributeName="transform" type="rotate" dur="1.1s" fill="freeze" calcMode="spline" keyTimes="0;0.55;0.75;0.9;1" keySplines="0.3 0 0.4 1;0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1" values="${(() => { const dir = Math.sign(tilt - opt.from) || 1; return [opt.from, tilt + 4 * dir, tilt - 2 * dir, tilt + 0.7 * dir, tilt]; })().map(turn).join(";")}"/>` : "";
-  const dots = (px, v, color) => Array.from({ length: v }, (_, k) => `<circle cx="${f1(px - 36 + (k % 5) * 18)}" cy="${f1(beamY + 2 - Math.floor(k / 5) * 15)}" r="6.5" fill="${color}" stroke="${DK}" stroke-width="1.5"/>`).join("");
+  // A pan's dots: each number of its side its own group, in its own color (gold, then violet), in
+  // rows of 5 from the pan up, so a side is counted on, never shown as its total. Taking away
+  // draws the whole with the taken ones crossed out (not the result). Fix it's open side holds
+  // only its known number before it's answered (the □ alone: an empty pan).
+  const groups = (terms, op) => (terms.length === 1 ? [[terms[0], GOLD]] : op === "−" ? [[terms[0], GOLD, terms[1]]] : [[terms[0], GOLD], [terms[1], VIOLET]]);
+  const dots = (px, gs, side) => {
+    let s = "", k = 0;
+    for (const [n, color, crossed = 0] of gs) for (let i = 0; i < n; i++, k++) {
+      const x = f1(px - 36 + (k % 5) * 18), y = f1(beamY + 2 - Math.floor(k / 5) * 15), out = i >= n - crossed;
+      s += `<circle cx="${x}" cy="${y}" r="6.5" fill="${color}" stroke="${DK}" stroke-width="1.5" data-side="${side}"${out ? ' data-out="1" opacity=".45"' : ""}/>`;
+      if (out) s += `<path d="M${f1(x - 6)} ${f1(y - 6)} L${f1(x + 6)} ${f1(y + 6)} M${f1(x + 6)} ${f1(y - 6)} L${f1(x - 6)} ${f1(y + 6)}" stroke="${CORAL}" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+    return s;
+  };
+  const open = p.kind === "fix" && opt.value == null && !opt.worked;
+  const sideGroups = (sd) => (open && sd === e.fix ? (e[sd].length > 1 ? [[e[sd][0], GOLD]] : []) : groups(e[sd], sd === "l" ? e.lop : e.rop));
   let s = "";
   if (p.kind === "tf" && opt.worked) s += `<rect x="4" y="4" width="${W - 8}" height="${beamY + 72}" rx="18" fill="${truth === "T" ? GOLD : CORAL}" opacity=".14" stroke="${truth === "T" ? GOLD : CORAL}" stroke-width="3"/>`;
   // opt.bare: no equation over the beam (the game writes it on the line under the scale, bigger).
@@ -132,7 +147,7 @@ export function tfSvg(p, opt = {}) {
   const pan = (px) => `<path d="M${px - 50} ${beamY + 14} Q${px} ${beamY + 36} ${px + 50} ${beamY + 14} Z" fill="${TEAL}" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/>`;
   // The beam turns about the post's top.
   s += `<g transform="rotate(${tilt} ${cx} ${beamY})">${swing}<line x1="20" y1="${beamY}" x2="${W - 20}" y2="${beamY}" stroke="${DK}" stroke-width="10" stroke-linecap="round"/><line x1="20" y1="${beamY}" x2="${W - 20}" y2="${beamY}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>${pan(70)}${pan(W - 70)}`
-    + (showDots ? dots(70, a, GOLD) + dots(W - 70, b, p.kind === "fix" && a !== b ? CORAL : GOLD) : "") + `</g>`;
+    + (showDots ? dots(70, sideGroups("l"), "l") + dots(W - 70, sideGroups("r"), "r") : "") + `</g>`;
   s += `<circle cx="${cx}" cy="${beamY}" r="7" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/>`;
   // Each side's amount under its pan, once it's answered (or worked): before that, a number under
   // a pan could be the answer.
@@ -162,7 +177,8 @@ export function tfHint(p, worked) {
     const e = p.eq, other = e.fix === "r" ? e.l : e.r, op = e.fix === "r" ? e.lop : e.rop, total = sideValue(other, op);
     const open = e[e.fix], fixOp = e.fix === "r" ? e.rop : e.lop;
     if (open.length === 1) return { say: worked ? `${other.join(` ${op} `)} is ${total}.` : `Both sides are the same. ${other.join(` ${op} `)} is ?` };
-    return { say: `Both sides are the same: ${other.join(` ${op} `)} is ${total}. ${open[0]} ${fixOp} ? = ${total}${worked ? `, so ? is ${p.ans}` : ""}` };
+    // Before answering no total ("4 + 2 is 6. 3 + ? = 6" left one step): work out the other side first.
+    return { say: worked ? `Both sides are the same: ${other.join(` ${op} `)} is ${total}. ${open[0]} ${fixOp} ? = ${total}, so ? is ${p.ans}` : `Both sides are the same. Work out ${other.join(` ${op} `)}. Then what makes ${open[0]} ${fixOp} ? the same?` };
   }
   return { say: worked ? tfWorked(p.eq) : "Work out each side. Same on both sides? It balances." };
 }

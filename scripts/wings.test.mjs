@@ -75,9 +75,10 @@ assert.deepEqual(WINGS.map((w) => bandOf(w, named("Polly-Gon"))), ["shapesK", "s
 assert.equal(bandOf(cellar, { n: "Baby Polly", base: "Polly-Gon" }), "shapesK");
 for (const w of [cellar, hall, tower]) assert.ok(w.pool.includes("Polly-Gon") && !w.floors.includes("Polly-Gon"), `Polly-Gon visits ${w.id} from the pool`);
 // Only the path's priority steps (DESIGN.md §4.3) count toward opening the next stratum: not
-// counting on and back in the Cellar, or counting by 5s in the Hall.
+// counting on and back in the Cellar. (Counting by 5s in the Hall is one since 2026-12: it's within
+// 1.NS.A, a priority standard in the 1st grade guide.)
 assert.equal(learnedShare(cellar, Object.fromEntries(pool("patK").filter((f) => f.level < 2).map((f) => [f.key, { b: 4 }]))), 0, "counting on and back isn't a priority step");
-assert.equal(learnedShare(hall, Object.fromEntries(pool("patH").filter((f) => f.level === 2).map((f) => [f.key, { b: 4 }]))), 0, "nor counting by 5s");
+assert.ok(learnedShare(hall, Object.fromEntries(pool("patH").filter((f) => f.level === 2).map((f) => [f.key, { b: 4 }]))) > 0, "counting by 5s is");
 assert.ok(learnedShare(cellar, Object.fromEntries(pool("coinsK").map((f) => [f.key, { b: 4 }]))) > 0, "coins are");
 const run = runFloors(cellar, { captain: 5, rescued: [] }, () => 0);
 assert.equal(run.length, 6);

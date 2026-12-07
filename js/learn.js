@@ -75,12 +75,15 @@ export const BANDS = {
       // Within 10 and 10 and some more (10 + 6, 16 − 6) are the Cellar's: here, the rest of the
       // teens (13 + 4, 17 − 5; a teen take away a teen, 17 − 12, is left out to keep the level short).
       { name: "Within 20, not crossing 10", has: (f) => within(20)(f) && !within(10)(f) && !teen(f) && !crosses(f) && !(f.op === "-" && f.y > 10) },
-      { name: "Crossing 10", has: (f) => within(20)(f) && crosses(f) && !nearDouble(f) },
+      { name: "Crossing 10", has: (f) => within(20)(f) && crosses(f) && !nearDouble(f) && !hidden(f) },
+      // The unknown addend (1.RA.A.4: 8 + □ = 13, 13 − □ = 5), with crossing 10 in the path (the
+      // guide has it before the teens' other work); until 2026-12 part of the equal sign.
+      { name: "Unknown addends", has: hidden },
       // Doubles and near doubles (Doublet, 1.RA.B.1): 8 + 8, 16 − 8, 7 + 8, 15 − 7.
       { name: "Doubles and near doubles", has: (f) => within(20)(f) && crosses(f) && nearDouble(f) },
       // The equal sign (1.OA.D.7): true or false and fix it (the Equal Twins), balancing both
-      // sides, and missing numbers (Quizard).
-      { name: "The equal sign", has: any(hidden, inSet("The other side"), inSet("Balance both sides"), inTF("tf10", "tf20", "fix10", "fix20")) },
+      // sides (and Quizard's missing numbers).
+      { name: "The equal sign", has: any(inSet("The other side"), inSet("Balance both sides"), inTF("tf10", "tf20", "fix10", "fix20")) },
       // Comparing with < = > (Chompers, 1.NBT.B.3): to 10, sums, then two-digit numbers.
       { name: "Compare with < = >", has: any(inSet("Compare to 10"), inSet("Compare sums"), inSet("Compare to 100")) },
       { name: "Add and subtract tens", has: twoLevel("Add tens", "Subtract tens", "10 more", "10 less", "Add tens to a number") },
@@ -296,20 +299,44 @@ export function keyOf(f) {
 // - sums of several numbers of 10 or more (Triceraplus in the Mines), stacked or not.
 // Never a one-digit fact, nor a two-digit + or − that doesn't regroup (fluency within 100,
 // 2.NBT.B.6). p: a problem, or a fact's key.
-export const SCRATCH_SETS = ["addsub4", "x1", "x2", "div1", "rem", "expr"];
+// The curriculum audit (2026-12) added, as the guides have them drawn or written:
+// - lengths within 100 (ℓ adding, taking away and "how much longer?" with a length of 20 or more);
+// - area: adding areas (▭d), the perimeter of an L-shape or a polygon (▭P), comparing two
+//   rectangles (▭c);
+// - a chart's total or difference over 20;
+// - elapsed time across the hour (how long, and minutes later);
+// - bills and coins ($ with both);
+// - 4th grade: money with a decimal point (money4), area and perimeter (rect4), angles that add up
+//   (∠a), factors past the tables (a quotient over 10), comparing unlike fractions (cmpfrac), and
+//   converting units by 16 or 24 and the like (not × 10, 100, 1000 or 60);
+// - 1st grade (band "first" only, keys shared with the Mines): two-digit + two-digit without
+//   regrouping.
+// And took away: 20 − 11 … 20 − 19 (taking away within 20 is done mentally: only a bigger number
+// over 20), and + or − of two multiples of ten (70 + 30, 100 − 20: 7 tens and 3 tens).
+export const SCRATCH_SETS = ["addsub4", "x1", "x2", "div1", "rem", "expr", "money4", "rect4", "cmpfrac"];
 let scratchCache = null;
-export function scratchable(p) {
+const SCRATCH_ASKS = ["t", "to", "m", "f"]; // a chart's total, more and fewer
+export function scratchable(p, band) {
   if (typeof p === "string") p = p ? factOf(p) : null;
   if (!p) return false;
-  if (!scratchCache) scratchCache = new Set(BANDS.fourth.facts().filter((f) => SCRATCH_SETS.includes(f.set)).map(keyOf));
+  if (!scratchCache) scratchCache = new Set(BANDS.fourth.facts().filter((f) => SCRATCH_SETS.includes(f.set)
+    || (f.op === "F" && f.ans > 10) || (f.op === "u" && ![10, 100, 1000, 60].includes(f.per)) || (f.op === "∠" && f.kind === "add")).map(keyOf));
   if (p.key && scratchCache.has(p.key)) return true;
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
+  if (p.op === "ℓ") return p.kind === "addsub" && Math.max(p.a, p.b) >= 20;
+  if (p.op === "▭") return "dPc".includes(p.kind);
+  if (p.op === "▥") return !!p.ask && SCRATCH_ASKS.includes(p.ask.k) && p.ans > 20;
+  if (p.op === "⌚") return (p.kind === "long" || p.kind === "add") && p.h2 !== p.h;
+  if (p.op === "$") return p.kind === "mixed";
   if (p.op !== "+" && p.op !== "-") return false;
   // 10 or 100 more or less, mental: adding 10 or 100 (either addend), or taking 10 or 100 away (not
   // 100 − 77, which regroups across the zeros).
   const ten = (n) => n === 10 || n === 100;
   if (p.op === "+" ? ten(p.x) || ten(p.y) : ten(p.y)) return false;
+  if (p.x % 10 === 0 && p.y % 10 === 0) return false; // whole tens: mental
+  if (p.op === "-" && p.x <= 20) return false; // within 20: mental
   if (Math.max(p.x, p.y) >= 100) return true; // within 1000: worked, regrouping or not
+  if (band === "first" && p.op === "+" && Math.min(p.x, p.y) >= 10 && Math.max(p.x, p.y) < 100) return true;
   return Math.min(p.x, p.y) >= 10 && regroups(p);
 }
 // The scratch pad's frame (DESIGN.md §5.3, the 4th grade guide's area model): for × one digit and
