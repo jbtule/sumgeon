@@ -862,7 +862,7 @@ const LENGTH_WHY = {
   which: "Smaller units, more of them: a centimeter is smaller than an inch, so the same pencil is more centimeters long than inches.",
   estimate: "Estimating: picture the unit laid along it again and again. About how many fit?",
   diff: "How much longer: count on from the shorter one's end to the longer one's, or subtract.",
-  add: "Adding and subtracting lengths: put the pieces end to end on a number line and jump."
+  add: "Adding and subtracting lengths: put the pieces end to end on a number line and jump. Within 100, an open number line: jump the tens, then the ones (back, to take away); how much longer counts up from the shorter to the next ten, by tens, then the rest."
 };
 function lengthHintFor(f, worked) {
   const why = { compare: "compare", order: "compare", indirect: "string", units: "units", gaps: "units", ruler: "ruler", which: "which", estimate: "estimate", diff: "diff", addsub: "add" }[f.kind];

@@ -49,9 +49,12 @@ export const OBJECTS = {
   slime: { one: "slime", many: "slimes", c: "#7fdc5a" },
   mushroom: { one: "mushroom", many: "mushrooms", c: CORAL },
   shield: { one: "shield", many: "shields", c: "#4f8dff" },
-  bone: { one: "bone", many: "bones", c: INK }
+  bone: { one: "bone", many: "bones", c: INK },
+  // Only measured (2nd grade's pencil lengths), never a category in a chart: THINGS leaves it
+  // out, so the other charts' samples (and keys) are as they were.
+  pencil: { one: "pencil", many: "pencils", c: "#ffd23c" }
 };
-const THINGS = Object.keys(OBJECTS);
+const THINGS = Object.keys(OBJECTS).filter((o) => o !== "pencil");
 // Lengths are measured on bones, keys and torches; counts are things in a place (gems in each
 // chest), and a line graph's things are found each day.
 const LENGTHS = ["bone", "key", "torch"];
@@ -82,6 +85,9 @@ const ICON = {
     + `<circle cx="-8" cy="-6" r="3" fill="#fff"/><circle cx="4" cy="-11" r="2.6" fill="#fff"/><circle cx="9" cy="-3" r="2.2" fill="#fff"/>`,
   shield: () => sol(`<path d="M-13 -16 H13 V-3 C13 8 6 14 0 18 C-6 14 -13 8 -13 -3 Z"/>`, "#4f8dff")
     + `<path d="M0 -14 V15 M-11 -4 H11" stroke="${GOLD}" stroke-width="3.5" stroke-linecap="round"/>`,
+  // A yellow pencil lying slanted: a pink eraser, a metal band, the sharpened tip.
+  pencil: () => `<g transform="rotate(-35)">` + sol(`<rect x="-17" y="-4.5" width="7" height="9" rx="2.5"/>`, "#ff8fb1") + sol(`<rect x="-11" y="-5" width="4" height="10"/>`, "#c9d3d6")
+    + sol(`<rect x="-7" y="-5" width="17" height="10"/>`, "#ffd23c") + sol(`<path d="M10 -5 L19 0 L10 5 Z"/>`, "#f2c58a") + `<path d="M15.5 -2 L19 0 L15.5 2 Z" fill="${DK}"/></g>`,
   bone: () => sol(`<g transform="rotate(-25)"><rect x="-11" y="-3.5" width="22" height="7"/><circle cx="-13" cy="-4" r="5"/><circle cx="-13" cy="4" r="5"/><circle cx="13" cy="-4" r="5"/><circle cx="13" cy="4" r="5"/></g>`, INK)
 };
 const k3 = (n) => Math.round(n * 1000) / 1000;
@@ -99,6 +105,7 @@ export const CHART_LEVELS = [
   { id: "pic2", name: "Picture graphs", grade: "2nd", stratum: "mines" },
   { id: "bar2", name: "Bar graphs", grade: "2nd", stratum: "mines" },
   { id: "plot2", name: "Line plots", grade: "2nd", stratum: "mines" },
+  { id: "plot2m", name: "Line plots: the most", grade: "2nd", stratum: "mines" },
   { id: "spic3", name: "Scaled picture graphs", grade: "3rd", stratum: "tower" },
   { id: "sbar3", name: "Scaled bar graphs", grade: "3rd", stratum: "tower" },
   { id: "freq4", name: "Frequency tables", grade: "4th", stratum: "forge" },
@@ -147,7 +154,7 @@ function setOf(f) {
     if (f.scale > 1) return f.form === "P" ? "spic3" : "sbar3";
     return f.form === "B" ? "bar2" : f.cats.length > 3 ? "pic2" : "pic1";
   }
-  if (f.form === "L") return f.ask.k === "me" ? "med5" : isLen(f) && f.den === 1 ? "plot2" : "plot4";
+  if (f.form === "L") return f.ask.k === "me" ? "med5" : isLen(f) && f.den === 1 ? (f.obj === "pencil" ? "plot2m" : "plot2") : "plot4";
   return f.form === "F" ? "freq4" : "line5";
 }
 const qText = (q) => [q.k, q.a, q.b, q.v, q.d, q.d2].filter((x) => x !== undefined).join(".");
@@ -311,6 +318,16 @@ export function chartFacts() {
     add({ form: "L", den: 1, obj, from, to, vals, ask: { k: "at", v: at } });
     add({ form: "L", den: 1, obj, from, to, vals, ask: { k: "gt", v: gt } });
   }
+  // More 2nd grade line plots (2.DS.A.1–2, 4–5; the guide's pencils measured to the nearest
+  // inch): 4 to 9 inches, 7 to 12 pencils, at most 4 at one length and one length with the most.
+  // Each set asks how many are one length (not the most's), how many are longer than one, and
+  // which length has the most ("mo", said in 2nd grade's words, never "mode"). Their own seed.
+  const rnd4 = seeded(2031);
+  for (let i = 0; i < 6; i++) {
+    const from = 4, to = 9, vals = plotVals(from, to, int(7, 12, rnd4), 4, true, rnd4), most = modeOf(vals)[0];
+    const at = pickN([...new Set(vals)].filter((v) => v !== most), 1, rnd4)[0], gt = int(from + 1, to - 2, rnd4);
+    for (const q of [{ k: "at", v: at }, { k: "gt", v: gt }, { k: "mo" }]) add({ form: "L", den: 1, obj: "pencil", from, to, vals, ask: q });
+  }
   return (factCache = out);
 }
 export const chartLevel = (id) => CHART_LEVELS.find((l) => l.id === id) || CHART_LEVELS[0];
@@ -352,6 +369,7 @@ export function chartQuestion(f) {
     if (q.k === "x") return f.form === "B" ? "How many in the tallest bar?" : "How many in the longest row?";
     return "How many in all?";
   }
+  if (q.k === "mo" && isLen(f) && f.den === 1) return `Which length has the most ${many(f.obj)}?`;
   if (q.k === "mo") return "What is the mode?";
   if (q.k === "ra") return "What is the range?";
   if (q.k === "me") return "What is the median?";
@@ -375,6 +393,7 @@ export function spokenChartAnswer(f) {
     if (q.k === "t") return `${N} ${many(q.a)} and ${many(q.b)} together.`;
     return `${N} in all.`;
   }
+  if (q.k === "mo" && isLen(f) && f.den === 1) return `Most ${many(f.obj)} are ${lenWords(f.ans, 1)} long.`;
   if (q.k === "mo" || q.k === "ra" || q.k === "me") return `The ${{ mo: "mode", ra: "range", me: "median" }[q.k]} is ${n}.`;
   if (f.form === "F") return `${N} ${f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]} in all.`;
   if (f.form === "L") return `${N} ${isLen(f) ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]}.`;
@@ -386,6 +405,7 @@ export function chartLine(f) {
   const q = f.ask, M = (o) => cap(many(o));
   let t;
   if (f.cats) t = q.k === "n" ? `${M(q.a)}:` : q.k === "m" ? `More ${many(q.a)} than ${many(q.b)}:` : q.k === "f" ? `Fewer ${many(q.a)} than ${many(q.b)}:` : q.k === "t" ? `${M(q.a)} and ${many(q.b)} together:` : q.k === "x" ? (f.form === "B" ? "Tallest bar:" : "Longest row:") : "In all:";
+  else if (q.k === "mo" && isLen(f) && f.den === 1) t = `Most ${many(f.obj)}, in inches:`;
   else if (q.k === "mo" || q.k === "ra" || q.k === "me") t = `${{ mo: "Mode", ra: "Range", me: "Median" }[q.k]}:`;
   else if (f.form === "F") t = `${cap(PLACES[f.obj][1])} in all:`;
   else if (f.form === "L") t = isLen(f) ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
@@ -743,6 +763,10 @@ export function chartHint(f, worked) {
     const at = (u) => (isLen(f) ? lenLabel(u, f.den) : String(u));
     if (q.k === "at") return { say: worked ? `${A} ${A === 1 ? "X" : "Xs"} at ${at(q.v)}.` : counted(`Find ${at(q.v)}. Count the Xs above it`, upTo(A, 1), false) };
     if (q.k === "gt") return { say: worked ? `${A} ${A === 1 ? OBJECTS[f.obj].one : many(f.obj)} are longer than ${at(q.v)} inches.` : counted(`Longer than ${at(q.v)} is to the right of it. Count those Xs`, upTo(A, 1), false) };
+    if (q.k === "mo" && isLen(f) && f.den === 1) {
+      // The tallest stack; its length is the number under it.
+      return { say: worked ? `${A} has the most Xs. Most ${many(f.obj)} are ${A} inches long.` : "Find the tallest stack of Xs. What number is under it?" };
+    }
     if (q.k === "mo") return { say: worked ? `${A} has the most Xs. The mode is ${A}.` : "The mode has the most Xs. Find the tallest stack." };
     if (q.k === "ra") return { say: worked ? `${f.vals[f.vals.length - 1]} − ${f.vals[0]} = ${A}. The range is ${A}.` : "The range is the biggest minus the smallest. Find both ends." };
     return { say: worked ? `The middle X is at ${A}. The median is ${A}.` : "Cross off one X from each end, again and again. The last X is the median." };

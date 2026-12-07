@@ -2,7 +2,7 @@
 // measure true (each thing's ends on the ruler's ticks, units end to end), hints that never give
 // the answer before answering, and the words.
 import assert from "node:assert/strict";
-import { LENGTH_LEVELS, lengthFacts, lengthFactOf, lengthProblem, lengthSvg, lengthHint, lengthLine, lengthRight, spokenLength, spokenLengthAnswer, keysOf, lengthHit, counted, UNITS, X0, W, STICKS, SMALL, BIG, thing } from "../js/length.js";
+import { LENGTH_LEVELS, jumps100, lengthFacts, lengthFactOf, lengthProblem, lengthSvg, lengthHint, lengthLine, lengthRight, spokenLength, spokenLengthAnswer, keysOf, lengthHit, counted, UNITS, X0, W, STICKS, SMALL, BIG, thing } from "../js/length.js";
 
 const facts = lengthFacts();
 const num = (s) => Number(s);
@@ -15,7 +15,7 @@ const near = (a, b) => Math.abs(a - b) < 0.02;
 assert.equal(new Set(facts.map((f) => f.key)).size, facts.length, "keys are unique");
 for (const lv of LENGTH_LEVELS) assert.ok(facts.some((f) => f.set === lv.id), `${lv.id} has facts`);
 assert.deepEqual(Object.fromEntries(LENGTH_LEVELS.map((lv) => [lv.id, facts.filter((f) => f.set === lv.id).length])),
-  { compare: 20, order: 16, indirect: 12, cubes: 10, clips: 8, gaps: 16, inches: 10, cm: 14, big: 13, from: 24, which: 12, estimate: 13, diff: 16, addsub: 16 });
+  { compare: 20, order: 16, indirect: 12, cubes: 10, clips: 8, gaps: 16, inches: 10, cm: 14, big: 13, from: 24, which: 12, estimate: 13, diff: 16, addsub: 16, addsub100: 22 });
 for (const f of facts) {
   assert.ok(f.key.startsWith("ℓ") && f.op === "ℓ", f.key);
   assert.equal(lengthFactOf(f.key), f);
@@ -141,7 +141,28 @@ for (const f of facts) {
     const tol = f.unit === "cm" ? 2 : 1;
     assert.ok(lengthRight(f, [String(f.len + tol)]) && lengthRight(f, [String(f.len - tol)]) && !lengthRight(f, [String(f.len + tol + 1)]), `${f.key}: close is right`);
   }
-  if (f.kind === "addsub") {
+  if (f.kind === "addsub" && f.set === "addsub100") {
+    // Within 100 (2.GM.C.8–9): the sum, the rest or how much longer, every length at least 12 (its
+    // bar has room for its label), and the hint an open number line: by tens, then ones (back for
+    // taking away), or counting up from the shorter to the longer (to the next ten, by tens, the
+    // rest). Before answering, no number in the hint's words or drawing is the answer.
+    assert.equal(f.ans, f.sign === "+" ? f.a + f.b : f.a - f.b, f.key);
+    assert.ok(["+", "−", ">"].includes(f.sign) && f.a <= 99 && (f.sign !== "+" || f.ans <= 99) && f.ans > 0, f.key);
+    assert.ok(Math.min(f.a, f.b, f.sign === "+" ? 99 : f.ans) >= 11 && f.b % 10 !== 0, `${f.key}: room for each bar's label`);
+    assert.ok(!lengthFacts().some((g) => g !== f && g.set === "addsub" && g.a === f.a && g.b === f.b), `${f.key}: its own key`);
+    const js = jumps100(f), toks = (t) => (t.match(/\d+/g) || []).map(Number);
+    assert.ok(js.length >= 2 && js[js.length - 1].to === (f.sign === ">" ? f.a : f.ans) && js.reduce((s, j) => s + j.by, 0) === (f.sign === ">" ? f.ans : f.b), `${f.key}: the jumps add up`);
+    if (f.sign !== ">") assert.ok(js[0].by % 10 === 0 && js[1].by < 10, `${f.key}: tens, then ones`);
+    else assert.ok(js.slice(1, -1).every((j) => j.from % 10 === 0 && j.to % 10 === 0), `${f.key}: counting up by tens`);
+    assert.ok(before.endsWith("= ?") && !toks(before).includes(f.ans), `${f.key}: ${before}`);
+    const added = [...hint.matchAll(/class="(?:lab|hop)">([^<]*)</g)].map((m) => m[1]);
+    assert.ok(!added.some((t) => toks(t).includes(f.ans)), `${f.key}: the hint draws ${f.ans}: ${added}`);
+    assert.ok(hopLabels(hint).length === js.length && hopLabels(hint).every((t) => /^[+−]\d+$/.test(t)), `${f.key}: each jump labeled`);
+    assert.ok(new RegExp(`\\b${f.ans}\\b`).test(after) && (worked.includes(`>${f.ans}<`) || worked.includes(`>${f.ans} ${UNITS[f.unit].ab}<`)), `${f.key}: worked`);
+    // It fits a phone's hint as the within-20 ones do.
+    const h = Number(hint.match(/viewBox="0 0 360 (\d+)"/)[1]);
+    assert.ok(h <= 170, `${f.key}: ${h} tall`);
+  } else if (f.kind === "addsub") {
     assert.equal(f.ans, f.sign === "+" ? f.a + f.b : f.a - f.b);
     assert.ok(f.ans !== f.a && f.ans !== f.b && f.a <= 20 && (f.sign === "−" || f.ans <= 20), f.key);
     assert.ok(before.endsWith("= ?") && !before.includes(String(f.ans)) || before === `${f.a} ${f.sign} ${f.b} = ?`, before);
@@ -168,6 +189,15 @@ for (const f of facts) {
   else if (!keysOf(f)) assert.equal(d, f.ans);
 }
 assert.equal(lengthHit(lengthFactOf("ℓc:crayon5,snake10")), 10);
+// Within 100.
+const far = lengthFactOf("ℓ>:ft:74,38");
+assert.equal(far.ans, 36);
+assert.equal(spokenLength(far), "A purple ribbon is seventy-four feet. The blue one is thirty-eight. How much longer is the purple one?");
+assert.equal(spokenLengthAnswer(far), "Thirty-six feet longer.");
+assert.equal(lengthHint(far, false).say, "Count up from 38 to 74: 2 + 30 + 4 = ?");
+assert.equal(lengthHint(lengthFactOf("ℓ−:cm:81,33"), false).say, "Back the tens: 81 − 30 = 51. Then the ones: 51 − 3 = ?");
+assert.equal(lengthHint(lengthFactOf("ℓ+:in:29,18"), true).say, "Jump the tens: 29 + 10 = 39. Then the ones: 39 + 8 = 47. 47 in.");
+assert.deepEqual(lengthLine(far), [null, " ft longer"]);
 
 // What the voice says.
 assert.equal(spokenLength(lengthFactOf("ℓc:pencil8,toothbrush6")), "Is the pencil longer or shorter than the toothbrush?");
