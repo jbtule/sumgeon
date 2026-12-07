@@ -339,6 +339,33 @@ export function scratchable(p, band) {
   if (band === "first" && p.op === "+" && Math.min(p.x, p.y) >= 10 && Math.max(p.x, p.y) < 100) return true;
   return Math.min(p.x, p.y) >= 10 && regroups(p);
 }
+// The ten-frame pad (tenframe.js, app.js): the problems worked on two ten-frames in class get a ✏️
+// that opens the frames instead of the chalkboard. A rule of its own, apart from scratchable's
+// written work (they never overlap):
+// - adding two numbers of 1 to 10 that make 10 or more, up to 20: K's make 10 (7 + □ = 10) and 10
+//   and some more (10 + 4, 10 + □ = 14), and K and 1st grade's sums that cross 10 (9 + 5, 8 + 7),
+//   doubles and near doubles past 10 (8 + 8, 7 + 8), 1st grade's unknown addends (8 + □ = 13), and
+//   any of these with a number hidden (Quizard);
+// - three one-digit numbers (1st grade's 4 + 6 + 3);
+// - the teen take-aways counted back through 10 (13 − 4: back 3 to 10, then 1 more), the hint's
+//   "back to 10" kind: not a double (16 − 8) nor close numbers (12 − 8, thought of as adding), and
+//   not when the ones are enough (15 − 3).
+// Never Pipsqueak's dice (counted by sight). p: a problem, or a fact's key.
+export function tenFrameable(p) {
+  if (typeof p === "string") p = p ? factOf(p) : null;
+  if (!p || p.dice) return false;
+  const one = (n) => Number.isInteger(n) && n >= 1 && n <= 9;
+  if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length === 3 && p.nums.every(one) && p.ans <= 20;
+  if (p.blank && p.op === "-") return false;
+  const f = p.blank ? p.fact : p;
+  if (!f || !Number.isInteger(f.x) || !Number.isInteger(f.y)) return false;
+  if (p.op === "+") return f.x >= 1 && f.y >= 1 && f.x <= 10 && f.y <= 10 && f.ans >= 10;
+  if (p.op === "-") {
+    const { x, y } = f, more = x - 10, ans = x - y;
+    return x > 10 && x < 20 && one(y) && y > more && ans > y;
+  }
+  return false;
+}
 // The scratch pad's frame (DESIGN.md §5.3, the 4th grade guide's area model): for × one digit and
 // two-digit × two-digit, the rectangle cut by place, its sides labeled (884 × 6: 800 | 80 | 4 by
 // 6; 27 × 23: 20 | 7 by 20 | 3) and its boxes empty, for the kid to fill in and add up. Only a
