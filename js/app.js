@@ -4,7 +4,8 @@ import { DEV_SHA } from "./build.js";
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
 import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
-import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
+import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, tenFrameable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
+import * as TF from "./tenframe.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
@@ -1314,6 +1315,11 @@ function presentProblem(key, flipped, restored, elapsed) {
   if (G.fix && !G.fix.swapped) { const cur = G.cur; setTimeout(() => { if (G.cur === cur && G.fix && !G.fix.swapped) fixSwap(); }, FIX_SWAP_MS); }
   probUI();
   scratchClose(true); scratchUI(); // a fresh scratch pad, with its ✏️ for paper-work problems
+  // The first ten-frame problem a player meets: the ✏️ nudges, and the voice says what it's for.
+  if (!$("scratchBtn").hidden && scratch.mode === "frames" && once("tenFrame")) {
+    $("scratchBtn").classList.add("nudge");
+    say("p", PHRASE.tenFrameHow, false, asked(G.cur));
+  }
   clockArt();
   jerseyArt();
   kaijuStomp(restored);
@@ -1592,7 +1598,7 @@ function hintNudge(cur) {
     if (G.cur !== cur || G.hinted || $("hintBtn").hidden || !G.running) return;
     // Waits out an attack, a card or the pause (G.t0 moves on by the pause), and doesn't nudge
     // while they're typing or drawing: they aren't stuck.
-    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratch.strokes.length || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
+    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
     $("hintBtn").classList.add("nudge");
     if (once("hintNudge", 3)) say("p", PHRASE.hintNudge, false, () => G.cur === cur && !G.busy && !G.hinted);
   }, Math.max(500, left));
@@ -2678,7 +2684,7 @@ function pause(auto) {
     G.paused = { at: performance.now() };
     saveRun("problem"); // with the answer time so far
     musicNow(MUSIC_PAUSE_FADE);
-    $("scratch").hidden = true; // the scratch pad waits, strokes and all, for Keep fighting
+    $("scratch").hidden = true; $("tenPad").hidden = true; // the scratch pad waits, strokes (or counters) and all, for Keep fighting
   }
   stopSpeech();
   if (justPaused && !(auto === true && document.hidden) && once("pause", 3)) say("p", PHRASE.paused);
@@ -2718,7 +2724,7 @@ function resume() {
   G.t0 += performance.now() - p.at;
   musicNow();
   slotsUI(); // slots set from the pause screen's 🎒 Items
-  if (scratch.open) { $("scratch").hidden = false; paintScratch(); }
+  if (scratch.open) { scratchEl().hidden = false; if (scratch.mode === "frames") { fitFrames(); paintFrames(); } else paintScratch(); }
   // The dot flash's dots waited through the pause: their whole look again.
   if (G.flash && G.flash.held) { G.flash.held = false; flashHide(G.cur); }
 }
@@ -5628,9 +5634,12 @@ function wireBoard(c, b, can) {
   wireWheel(c, b, can);
 }
 function scratchUI() {
-  const can = !!G.cur && scratchable(G.cur, curBand()) && !G.cur.spell && !G.cur.draw;
-  scratch.frame = can ? scratchFrame(G.cur) : null;
+  const own = !!G.cur && !G.cur.spell && !G.cur.draw, board = own && scratchable(G.cur, curBand()), frames = own && !board && tenFrameable(G.cur);
+  const can = board || frames;
+  scratch.mode = frames ? "frames" : "board";
+  scratch.frame = board ? scratchFrame(G.cur) : null;
   $("scratchBtn").hidden = !can;
+  $("scratchBtn").setAttribute("aria-label", frames ? "Ten frames" : "Scratch pad");
   $("scratchBtn").parentElement.classList.toggle("scratchy", can); // the buttons stack (styles.css)
   if (!can) scratchClose(true);
   requestAnimationFrame(fitProb);
@@ -5638,7 +5647,9 @@ function scratchUI() {
 function scratchOpen() {
   if (G.busy || !G.running || scratch.open) return;
   scratch.open = true;
-  $("scratch").hidden = false; $("scratchBtn").setAttribute("aria-pressed", "true");
+  $("scratchBtn").setAttribute("aria-pressed", "true"); $("scratchBtn").classList.remove("nudge");
+  if (scratch.mode === "frames") return framesOpen();
+  $("scratch").hidden = false;
   paintScratch();
   if (once("scratch")) say("p", PHRASE.scratchHow, false, asked(G.cur));
 }
@@ -5646,14 +5657,74 @@ function scratchOpen() {
 // problem, a hit or a miss).
 function scratchClose(wipe) {
   scratch.open = false; scratch.drawing = null;
-  if (wipe) { scratch.strokes = []; scratch.y = 0; }
-  $("scratch").hidden = true; $("scratchBtn").setAttribute("aria-pressed", "false");
+  if (wipe) { scratch.strokes = []; scratch.y = 0; scratch.tf = null; $("scratchBtn").classList.remove("nudge"); }
+  $("scratch").hidden = true; $("tenPad").hidden = true; $("scratchBtn").setAttribute("aria-pressed", "false");
 }
+// The scratch pad's element for this problem: the chalkboard, or the ten frames.
+const scratchEl = () => $(scratch.mode === "frames" ? "tenPad" : "scratch");
+// Is anything on it? (The 💡 nudge waits while they're working.)
+const scratchUsed = () => scratch.strokes.length > 0 || (!!scratch.tf && TF.total(scratch.tf) > 0);
 function paintScratch() { if (!$("scratch").hidden) paintBoard($("scratchPad"), scratch); }
 wireBoard($("scratchPad"), scratch, () => scratch.open && !G.paused);
 $("scratchBtn").onclick = () => (scratch.open ? scratchClose() : scratchOpen());
 $("scratchClear").onclick = () => { scratch.strokes = []; scratch.drawing = null; paintScratch(); };
 $("scratchClose").onclick = () => scratchClose();
+
+/* ---------- the ten-frame pad ----------
+   Make-10 and crossing-10 problems (learn.js tenFrameable: 7 + □ = 10, 10 + 4, 9 + 5, 8 + 8,
+   4 + 6 + 3, 13 − 4) get a ✏️ that opens two empty ten-frames over the monster's box instead of the
+   chalkboard, and the kid fills them, as in class (the rules in tenframe.js): a tap on an empty
+   square puts a counter in the next square in order (gold for the first number, then coral, then
+   teal for a third), a tap on a counter takes one of that color away, and Clear empties them. No
+   total is ever shown or said: the kid counts. Like the chalkboard it isn't a hint and changes
+   nothing (record, timing, damage, streak, stars); the problem, answer and number pad stay put, and
+   it clears with the problem. The first time a player meets one, the ✏️ nudges and the voice says
+   "Tap the pencil to use ten frames!" (once("tenFrame")). */
+function framesOpen() {
+  if (!scratch.tf) scratch.tf = TF.fresh(TF.groupsOf(G.cur));
+  const box = $("tfFrames");
+  if (!box.children.length) {
+    box.innerHTML = [0, 1].map((f) => `<div class="tf-frame">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="tf-sq" data-i="${f * 10 + i}"></button>`).join("")}</div>`).join("");
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest(".tf-sq");
+      if (!b || !scratch.tf || !scratch.open || G.paused || G.busy) return;
+      const i = Number(b.dataset.i), did = TF.tap(scratch.tf, i);
+      if (did === "full") return;
+      const at = did === "fill" ? TF.total(scratch.tf) - 1 : -1;
+      paintFrames(at);
+      sfx.tick();
+      // The focus follows the counter just placed, so a keyboard or switch user hears what it did.
+      if (at >= 0 && at !== i && document.activeElement === b) box.querySelector(`[data-i="${at}"]`).focus();
+    });
+  }
+  $("tenPad").hidden = false;
+  fitFrames(); paintFrames();
+}
+// Each square's color and name; at: the square just filled (it pops in, unless reduced motion).
+function paintFrames(at = -1) {
+  const s = scratch.tf; if (!s) return;
+  const cs = TF.cells(s);
+  $("tfFrames").querySelectorAll(".tf-sq").forEach((b) => {
+    const i = Number(b.dataset.i), c = cs[i];
+    b.className = "tf-sq" + (c >= 0 ? " " + TF.COLORS[c] : "");
+    b.setAttribute("aria-label", TF.squareLabel(s, i));
+    if (i === at && !reduced() && b.animate) b.animate([{ transform: "scale(.4)" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+  });
+}
+// The squares as big as the box allows: side by side when that's roomy, otherwise (a narrow phone
+// box) one frame over the other, if that makes them a good deal bigger.
+function fitFrames() {
+  const el = $("tenPad"); if (el.hidden) return;
+  const W = el.clientWidth - 20, H = el.clientHeight - 58;
+  if (W <= 0 || H <= 0) return;
+  const side = Math.min(W / 11.9, H / 2.7), stack = Math.min(W / 5.7, H / 5.9);
+  const stacked = side < 48 && stack > side * 1.15;
+  el.classList.toggle("stack", stacked);
+  el.style.setProperty("--sq", Math.floor(Math.max(24, Math.min(84, stacked ? stack : side))) + "px");
+}
+if (window.ResizeObserver) new ResizeObserver(fitFrames).observe($("tenPad"));
+$("tfClear").onclick = () => { if (scratch.tf && !G.paused) { TF.clear(scratch.tf); paintFrames(); } };
+$("tfClose").onclick = () => scratchClose();
 
 // The number pad, or for a comparison (Chompers) the < = > keys, filling the same space.
 // Delete is drawn (a ⌫ from a font came out far smaller than the Bungee digits), sized in em so
