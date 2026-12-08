@@ -670,11 +670,13 @@ h1 b{color:var(--coral);font-weight:400}
    stays that size with the hint open, which only puts a piece in); a tap adds a piece, a tap on a
    piece takes the last away, Clear empties it; full, the edge glows. */
 .game.find .prob svg.shape.compose{height:min(24dvh,220px);max-width:min(78vw,360px)}
-@media (min-width: 760px){.game.find .prob svg.shape.compose,.game.hinted.find .prob svg.shape.compose{height:min(24dvh,240px);max-width:min(36vw,400px)}}
+/* iPad and desktop: as wide as the right column's problem box allows (about 250 px; wider, the row
+   shrank the problem's line to fit), its height from its shape. */
+@media (min-width: 760px){.game.find .prob svg.shape.compose,.game.hinted.find .prob svg.shape.compose{width:min(250px,32vw);height:auto;max-width:none;max-height:min(26dvh,250px)}}
 @media (max-width: 759px) and (max-height: 700px){.game.find .prob svg.shape.compose{height:21dvh}}
 .game.find .prob svg.shape.fill{height:min(25dvh,230px);max-width:min(78vw,360px);touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-@media (min-width: 760px){.game.find .prob svg.shape.fill,.game.hinted.find .prob svg.shape.fill{height:min(26dvh,250px);max-width:min(36vw,400px)}}
 @media (max-width: 759px) and (max-height: 700px){.game.find .prob svg.shape.fill{height:22dvh}}
+@media (min-width: 760px){.game.find .prob svg.shape.fill{height:auto}}
 .prob svg.fill [data-fill]{cursor:pointer}
 .prob svg.fill .fl-pop{transform-box:fill-box;transform-origin:center;animation:flPop .18s ease-out}
 @keyframes flPop{from{transform:scale(.5);opacity:.3}to{transform:none;opacity:1}}
