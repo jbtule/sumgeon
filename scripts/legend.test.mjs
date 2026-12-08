@@ -237,9 +237,16 @@ console.log("✓ legend: when it's due, the exam, saving");
   assert.equal(legendProgress(w, at(3)), 0.5 / 0.8);
   assert.equal(legendProgress(w, at(4)), 1);
   assert.ok(legendReady(w, at(4)));
-  const need = Math.ceil(0.8 * fs.length - 1e-9), one = Object.fromEntries(fs.map((f, i) => [f.key, { b: i < need - 1 ? 4 : 0 }]));
+  // One fact short of ready: the most facts, in order, that leave it under LEGEND_AT (a step's skill
+  // facts count as a class once enough are mastered, learn.js masteredSet, so that can be fewer than
+  // 80% of them by count).
+  const upto = (k, rest) => Object.fromEntries(fs.map((f, i) => [f.key, { b: i < k ? 4 : rest }]));
+  let need = Math.ceil(0.8 * fs.length - 1e-9);
+  while (need > 1 && legendReady(w, upto(need - 1, 0))) need--;
+  assert.ok(legendReady(w, upto(need, 0)), "one more fact makes it ready");
+  const one = upto(need - 1, 0);
   assert.ok(legendProgress(w, one) < 1 && !legendReady(w, one));
-  assert.equal(legendProgress(w, Object.fromEntries(fs.map((f, i) => [f.key, { b: i < need - 1 ? 4 : 3 }]))), 0.99, "just under until it's ready");
+  assert.equal(legendProgress(w, upto(need - 1, 3)), 0.99, "just under until it's ready");
   // A mastered fact missed since (box 0, marked top) still counts whole.
   one[fs[need - 1].key] = { b: 0, top: 1 };
   assert.equal(legendProgress(w, one), 1);

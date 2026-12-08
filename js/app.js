@@ -6,13 +6,15 @@ import { chompPose, morePose, lessPose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS 
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, tenFrameable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import * as TF from "./tenframe.js";
+import { picSvg, fillSvg } from "./compose.js";
+import { findSvg, FIND_KINDS } from "./findshapes.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
 import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
-import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
+import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, fillAsk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
 import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, convertWings, markPath, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
@@ -818,6 +820,28 @@ function markTap(e) {
   if (!told.marked) { told.marked = 1; store.player(PID).set("told", told); }
 }
 $("prob").addEventListener("click", markTap);
+/* ---------- building with shapes: filling an outline (compose.js) ----------
+   A tap inside the outline puts a piece in the next open spot of its tiling (the pieces always
+   sit together, wherever the kid tapped); a tap on a placed piece takes the last one away; Clear
+   empties it. Full, the outline glows and the voice asks how many it took (once a problem). The
+   game never counts for the kid: the question is on screen from the start, and the answer is
+   typed and recorded like any. Mouse and touch alike (a click). */
+function fillTap(e) {
+  const t = e.target.closest("[data-fill]"), p = G.cur;
+  if (!t || !G.fill || !p || p.kind !== "fill" || G.busy || G.paused || !G.running) return;
+  const N = p.ans, was = G.fill.n, act = t.dataset.fill;
+  G.fill.n = act === "clear" ? 0 : act === "take" ? Math.max(0, was - 1) : Math.min(N, was + 1);
+  if (G.fill.n === was) return;
+  G.fill.pop = G.fill.n > was;
+  sfx.tick();
+  $("prob").innerHTML = shapeHTML(p);
+  ansUI();
+  if (G.fill.n === N) {
+    sfx.powerUp();
+    if (!G.fill.told) { G.fill.told = true; say("m", fillAsk(G.cur), false, asked(G.cur)); }
+  }
+}
+$("prob").addEventListener("click", fillTap);
 // A shape problem (Polly-Gon): what to draw (the voice says it too; the body flashes it), or the
 // shape to count over its line, with the hint drawn on it once it's open.
 function shapeHTML(p) {
@@ -826,6 +850,11 @@ function shapeHTML(p) {
   if (p.kind === "is") return countSvg(p, { hint: G.hinted }) + `<span class="find tfask isask">Is every <b>${esc(p.subj)}</b> ${article(p.cat)}<b>${esc(p.cat)}</b>?</span>`;
   if (p.kind === "flat") return `<div class="solidpic" id="solidPic"></div><span class="find">Flat faces = ${BLANK}</span>`;
   if (p.kind === "cut") return `<span class="drawask">Cut it into <b>${CUT_WORD[p.n]}</b></span>`;
+  // Building with shapes: a picture made of shapes (its hint counts the asked kind on it), or an
+  // outline to fill, tapped (fillTap), with its question under it from the start.
+  if (FIND_KINDS.includes(p.kind)) return findSvg(p, { hint: G.hinted }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
+  if (p.kind === "pic") return picSvg(p, { hint: G.hinted }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
+  if (p.kind === "fill") return fillSvg(p, { n: G.fill ? G.fill.n : 0, tap: true, pop: G.fill && G.fill.pop && !reduced() }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
   const pic = countSvg(p, { hint: G.hinted });
   if (p.kind === "unit") return pic + `<span class="find">Each part = <span class="frac"><span>1</span><span>${BLANK}</span></span></span>`;
@@ -938,6 +967,7 @@ function shownFact(p, ans) {
     if (p.kind === "cut") return `${p.n} equal parts: ${b(CUT_WORD[p.n])}`;
     if (p.kind === "which") return `This is the ${b(p.solid)}.`;
     if (p.kind === "is") return `Is every ${esc(p.subj)} ${article(p.cat)}${esc(p.cat)}? ${b(p.sym === "Y" ? "Yes" : "No")}`;
+    if (p.kind === "pic" || p.kind === "fill" || FIND_KINDS.includes(p.kind)) return esc(p.q).replace("□", b(p.ans));
     if (p.kind === "flat") return `A ${esc(p.solid)} has ${b(p.ans)} flat face${p.ans === 1 ? "" : "s"}`;
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
@@ -1321,6 +1351,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Fix it: the false equation shows whole for a second, then its wrong number lifts out of the
   // way (at once with reduced motion, or as soon as anything's typed).
   G.fix = G.cur.op === "✎" ? { swapped: reduced(), done: false } : null;
+  // Building with shapes (compose.js): the outline starts empty (fillTap).
+  G.fill = G.cur.op === "◇" && G.cur.kind === "fill" ? { n: 0, told: false, pop: false } : null;
   if (G.fix && !G.fix.swapped) { const cur = G.cur; setTimeout(() => { if (G.cur === cur && G.fix && !G.fix.swapped) fixSwap(); }, FIX_SWAP_MS); }
   probUI();
   scratchClose(true); scratchUI(); // a fresh scratch pad, with its ✏️ for paper-work problems
@@ -1352,6 +1384,7 @@ function presentProblem(key, flipped, restored, elapsed) {
   if (G.cur.op === "⌚" && G.cur.draw) { setMsg(`Draw the hands for ${digital(G.cur.h, G.cur.m)}!`, "good"); if (once("hands", 3)) say("p", PHRASE.handsHow, false, asked(G.cur)); }
   else if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
   else if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
+  else if (G.fill && once("fill", 3)) say("p", PHRASE.fillHow, false, asked(G.cur));
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
   if (G.cur.op === "P" && once("prime", 2)) say("p", PHRASE.primeHow, false, asked(G.cur));
@@ -1609,7 +1642,7 @@ function hintNudge(cur) {
     if (G.cur !== cur || G.hinted || $("hintBtn").hidden || !G.running) return;
     // Waits out an attack, a card or the pause (G.t0 moves on by the pause), and doesn't nudge
     // while they're typing or drawing: they aren't stuck.
-    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
+    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || (G.fill && G.fill.n) || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
     $("hintBtn").classList.add("nudge");
     if (once("hintNudge", 3)) say("p", PHRASE.hintNudge, false, () => G.cur === cur && !G.busy && !G.hinted);
   }, Math.max(500, left));
@@ -1625,6 +1658,7 @@ function openHint() {
   // A shape to draw: words only too (its dots to join gave the drawing away).
   const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
+  if (G.fill && !G.fill.n) { G.fill.n = 1; G.fill.pop = true; } // building with shapes: the first piece goes in
   // Redrawing the problem resets a drawing pad: what's drawn so far is kept.
   if (inline) { const kept = strokes; probUI(); ansUI(); clockArt(h.layer); if (G.cur.draw || G.cur.spell) { strokes = kept; paintSigil(); } }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them

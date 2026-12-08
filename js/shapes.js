@@ -14,6 +14,8 @@ import { cloud, cloudMatch } from "./sigil.js";
 import { spoken } from "./problems.js";
 import { fractionWords, unitName } from "./third.js";
 import { SOLID_IDS, SOLIDS, sayWhich, sayFlat, answerWhich, answerFlat } from "./solids.js";
+import { COMPOSE_KEYS, isComposeKey, composeFactOf, spokenCompose, spokenComposeAnswer, composeSquawk } from "./compose.js";
+import { FIND_LEVELS, FIND_KINDS, isFindKey, findFactOf, spokenFind, spokenFindAnswer, findSquawk } from "./findshapes.js";
 
 const DK = "#0c171c", GOLD = "#ffc93c", CORAL = "#ff5a4e", CREAM = "#f3efe4";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -582,6 +584,8 @@ function namedPts(shape, rnd) {
 const PARTS = /^(circle|rect)(\d)([adxg]?)$/, CUT = { a: "across", d: "down", x: "diagonal", g: "grid" };
 // A fact from its key; rnd turns a named shape and draws an uneven one.
 export function shapeFactOf(key, rnd = Math.random) {
+  if (isComposeKey(key)) return composeFactOf(key); // building with shapes (compose.js)
+  if (isFindKey(key)) return findFactOf(key); // finding shapes, solids, and where things are (findshapes.js)
   const [kind, arg] = key.slice(1).split(":"), base = { op: "◇", kind, key };
   if (kind === "cut") { const m = /^(circle|rect)(\d)$/.exec(arg), whole = m[1] === "circle" ? "circle" : "rectangle", n = Number(m[2]); return Object.assign(base, { draw: true, whole, n, ans: n, q: `Cut it into ${CUT_WORD[n]}` }); }
   if (kind === "draw") { const shape = SHAPE_CODE[arg]; return Object.assign(base, { draw: true, shape, ans: SIDES[shape], q: `Draw ${article(shape)}${shape}` }); }
@@ -613,7 +617,15 @@ export const SHAPE_STRANDS = {
   // straight sides).
   shapesK: [
     { name: "Circles, squares, triangles, rectangles", keys: [...K("draw", ["circle", "sq", "tri", "rect"]), ...K("sides", ["tri", "sq", "rect", "circle"]), ...K("corners", ["tri", "sq", "rect", "circle"])] },
-    { name: "Hexagons, sides and corners", keys: [...K("draw", ["hex"]), ...K("sides", ["hex", 3, 4, 5, 6]), ...K("corners", ["hex", 3, 4, 5, 6])] }
+    { name: "Hexagons, sides and corners", keys: [...K("draw", ["hex"]), ...K("sides", ["hex", 3, 4, 5, 6]), ...K("corners", ["hex", 3, 4, 5, 6])] },
+    // K.GM.C.6 and the solids K.GM.C names (findshapes.js): how many triangles among shapes of
+    // every size, turned every way; how many cubes, spheres, cones or cylinders among flat shapes;
+    // and K.GM.C.7, how many stars are above, below or next to a table.
+    ...FIND_LEVELS,
+    // K.GM.C.10, composing shapes (compose.js): how many triangles in a picture made of shapes, and
+    // filling an outline with pattern blocks (a hexagon from 6 triangles, 3 rhombuses or 2
+    // trapezoids), then how many it took.
+    { name: "Building with shapes", keys: COMPOSE_KEYS }
   ],
   // 1st (1.GM.A.1, A.3): defining attributes (sides and corners, whatever the shape's size or
   // turn), then halves and fourths of circles and rectangles.
@@ -668,6 +680,8 @@ export function spokenShape(p) { return sayShapes(spokenShapeText(p)); }
 export function spokenShapeAnswer(p) { return sayShapes(spokenShapeAnswerText(p)); }
 export function squawkLine(p) { return sayShapes(squawkLineText(p)); }
 function spokenShapeText(p) {
+  if (p.kind === "pic" || p.kind === "fill") return spokenCompose(p);
+  if (FIND_KINDS.includes(p.kind)) return spokenFind(p);
   if (p.kind === "which") return sayWhich(p.solid);
   if (p.kind === "flat") return sayFlat(p.solid);
   if (p.kind === "cut") return `Cut the ${p.whole} into ${CUT_WORD[p.n]}!`;
@@ -688,6 +702,8 @@ const DRAWN = { circle: "A circle is round, with no corners.", triangle: "A tria
   rectangle: "A rectangle has four sides and four square corners.", rhombus: "A rhombus has four sides, all the same length.", pentagon: "A pentagon has five sides and five corners.",
   hexagon: "A hexagon has six sides and six corners.", quadrilateral: "A quadrilateral has four sides and four corners." };
 function spokenShapeAnswerText(p) {
+  if (p.kind === "pic" || p.kind === "fill") return spokenComposeAnswer(p);
+  if (FIND_KINDS.includes(p.kind)) return spokenFindAnswer(p);
   if (p.kind === "cut") return `${p.n === 2 ? "Two" : "Four"} equal parts: ${CUT_WORD[p.n]}.`;
   if (p.kind === "draw") return DRAWN[p.shape];
   if (p.shape === "circle") return p.kind === "sides" ? "A circle has no straight sides. It's round all the way." : "A circle has no corners. It's round all the way.";
@@ -704,6 +720,8 @@ function spokenShapeAnswerText(p) {
 // Polly-Gon's squawk before each problem: "Squawk! Polly want a
 // triangle!" for a drawing, the shape's name for a named one, else what's counted.
 function squawkLineText(p) {
+  if (p.kind === "pic" || p.kind === "fill") return composeSquawk(p);
+  if (FIND_KINDS.includes(p.kind)) return findSquawk(p);
   if (p.kind === "cut") return `Squawk! ${cap(CUT_WORD[p.n])}!`;
   if (p.kind === "draw") return `Squawk! Polly want ${article(p.shape)}${p.shape}!`;
   if (p.shape) return `Squawk! ${cap(p.shape)}!`;

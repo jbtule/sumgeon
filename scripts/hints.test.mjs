@@ -317,6 +317,8 @@ const opening = { "Ten-frame": /^Put together/, "Draw and cross out": /^Take awa
   "Drawing shapes": /^A triangle has 3 sides and 3 corners\.$/, "Counting sides": /^Count each side, going round: 1, 2, 3, 4, 5, 6\. A hexagon has 6 sides\.$/,
   "Faces of a cube": /^You can see 3 faces\. 3 more hide on the back\. 3 \+ 3 = 6$/, "Equal shares": /^Count the parts: 1, 2, 3, 4\. 4 equal parts\.$/,
   "Rows and columns of squares": /^4 \+ 4 \+ 4 = 12$/, "Unit fractions": /^Count the equal parts: 1, 2, 3, 4\. Each part is 1\/4\.$/,
+  "Shapes in a picture": /^Count the triangles: 1, 2, 3, 4\. The rocket has 4 triangles\.$/, "Building with shapes": /^Count the pieces: 1, 2, 3, 4, 5, 6\. It took 6 triangles\.$/,
+  "Shapes any way": /^Count the triangles: 1, 2, 3\. There are 3 triangles\.$/, "Solid shapes": /^Count the spheres: 1, 2, 3\. There are 3 spheres\.$/, "Above, below, next to": /^Count the stars above the table: 1, 2, 3\. 3 stars\.$/,
   // Reading charts (Graphzilla).
   "Tally charts": /5, 6, 7\. 7 potions\.$/, "How many more on a chart": /^7 − 3 = 4\. 4 more potions\.$/, "Bar graphs": /^25 − 10 = 15\. 15 fewer torches\.$/,
   "Line plots: the mode": /The mode is 3\.$/,

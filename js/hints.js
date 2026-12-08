@@ -11,6 +11,8 @@ import { lineSvg, lineHint, lineFactOf, shadeSvgOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
+import { picSvg, fillSvg, composeHint } from "./compose.js";
+import { findSvg, findHint, FIND_KINDS } from "./findshapes.js";
 import { solidSvg as solid3Svg, allSolidsSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
@@ -824,9 +826,19 @@ const SHAPE_WHY = {
   squares: "Rows and columns: a rectangle cut into same-size squares. Kids count a row, then count on by rows (4, 8, 12), the start of area and multiplication.",
   unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole.",
   is: "Shape categories (3rd grade): a shape belongs to a group when it has what the group needs. A rectangle needs 4 square corners, a rhombus 4 sides the same length, a quadrilateral 4 sides. A square has all of these, so it's a rectangle, a rhombus and a quadrilateral, but not every rectangle is a square.",
-  quads: "Quadrilaterals: any shape with 4 straight sides, whatever its corners or how long its sides are. Squares, rectangles and rhombuses are all quadrilaterals. Kids count each shape's sides to sort them."
+  quads: "Quadrilaterals: any shape with 4 straight sides, whatever its corners or how long its sides are. Squares, rectangles and rhombuses are all quadrilaterals. Kids count each shape's sides to sort them.",
+  many: "Shapes any way (kindergarten, K.GM.C.6): a shape is still that shape whatever its size or which way it's turned. A triangle on its tip is a triangle; a square turned on its corner is a square, not a new shape. Kids look for the sides and corners, not the way it sits.",
+  solid: "Solid shapes (kindergarten, K.GM.C): cubes, spheres, cones and cylinders, matched to things kids hold: a block, a ball, an ice cream cone, a can. A flat shape is like paper; a solid one you can pick up.",
+  pos: "Where things are (kindergarten, K.GM.C.7): above, below and next to, said about one thing (the table). Kids point the way the word goes, then count what's there.",
+  pic: "Shapes make pictures (kindergarten, K.GM.C.10): a house is a square and a triangle. Kids describe a picture by the shapes in it, touching each one as they count, so none is counted twice.",
+  fill: "Building with shapes (kindergarten, K.GM.C.10): kids fill an outline with pattern blocks, as in class. A hexagon is 6 triangles, 3 rhombuses or 2 trapezoids; the pieces fit with no gaps and no overlaps, and counting them tells how many it took."
 };
 function shapeHintFor(f, worked) {
+  // Building with shapes (compose.js): the picture with the asked kind counted partway, or the
+  // outline with its first piece in. In a fight, drawn on the problem's own picture (app.js).
+  if (f.kind === "pic") return { model: fitted(picSvg(f, { hint: true, worked }), 130, "the picture, with the hint on it"), say: composeHint(f, worked).say, grownups: SHAPE_WHY.pic };
+  if (FIND_KINDS.includes(f.kind)) return { model: fitted(findSvg(f, { hint: true, worked }), 110, "the shapes, with the hint on them"), say: findHint(f, worked).say, grownups: SHAPE_WHY[f.kind] };
+  if (f.kind === "fill") return { model: fitted(fillSvg(f, worked ? { worked } : { n: 1 }), 110, "the outline, with a piece in it"), say: composeHint(f, worked).say, grownups: SHAPE_WHY.fill };
   if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };
   // A 3D shape: which one is it? Before answering, what to look for (in a fight, only the words
   // open, by the tiles); worked, the shape. Its flat faces: lit gold (on the turning shape in a
@@ -1164,6 +1176,11 @@ export const STRATEGIES = [
   { title: "Equal shares", grade: "1st–2nd", f: shapeFactOf("◇parts:rect4g") },
   { title: "Rows and columns of squares", grade: "2nd", f: shapeFactOf("◇squares:3,4") },
   { title: "Unit fractions", grade: "3rd", f: shapeFactOf("◇unit:circle4") },
+  { title: "Shapes in a picture", grade: "K", f: shapeFactOf("◇pic:rocket:tri") },
+  { title: "Shapes any way", grade: "K", f: shapeFactOf("◇many:tri:a") },
+  { title: "Solid shapes", grade: "K", f: shapeFactOf("◇solid:sphere:d") },
+  { title: "Above, below, next to", grade: "K", f: shapeFactOf("◇pos:a:star:above") },
+  { title: "Building with shapes", grade: "K", f: shapeFactOf("◇fill:hex:tri") },
   { title: "Equal fractions", grade: "3rd", f: fractionFact(1, 2, 4) },
   { title: "Compare fractions: same size pieces", grade: "3rd", f: fracCompareFact("3/8", "5/8") },
   { title: "Compare fractions: same number of pieces", grade: "3rd", f: fracCompareFact("2/3", "2/6") },

@@ -20,6 +20,7 @@ import { lineFacts } from "./numberline.js";
 import { pvFacts } from "./placevalue.js";
 import { dollarFacts } from "./dollars.js";
 import { shapeFacts, squawkLine } from "./shapes.js";
+import { fillAskLine } from "./compose.js";
 import { flashFacts, spokenFlash, flashFactOf } from "./flash.js";
 import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
@@ -87,6 +88,8 @@ export var PHRASE = {
   scratchHow: "Use the chalkboard to work it out!",
   // The ten-frame pad (app.js): the first make-10 or crossing-10 problem a player meets, as the ✏️ nudges.
   tenFrameHow: "Tap the pencil to use ten frames!",
+  // Filling an outline with shapes (Polly-Gon, compose.js), the first 3 times.
+  fillHow: "Tap inside the shape to put a piece in!",
   // An answer typed ones first (a stacked problem, or anything on Margot-Rythm's floor), the first 3 times.
   onesFirst: "Start with the ones!",
   // Marking regrouping on stacked problems with two-digit numbers or bigger (twodigit.js markable), the first time each.
@@ -261,6 +264,8 @@ export function trait2Line(m) { return (m && m.trait2 && TRAIT2_LINE[m.base || m
 // Polly-Gon's squawk before each problem (shapes.js squawkLine): "Squawk! Polly
 // want a triangle!", in its monster sprite.
 export function squawk(p) { return squawkLine(p); }
+// Once an outline is full (compose.js): "How many triangles did it take?", in its monster sprite.
+export function fillAsk(p) { return fillAskLine(p); }
 export function luckyLine(d) { return "Answers with " + aDigit(d) + " hit double!"; }
 // The line for monster m's trait, or null (Plusquito has none).
 export function traitLine(m) {
@@ -550,7 +555,7 @@ export function spokenLines() {
   lengthGameFacts().forEach(function (f) { add("q", spokenProblem(f), "Length"); add("q", spokenFact(f), "Length"); });
   // Shapes (Polly-Gon): "Draw a triangle!", "How many sides does this hexagon have?", and what the
   // shape is or how many after a miss; and its squawks, in its monster sprite ("names").
-  shapeFacts().forEach(function (f) { add("q", spokenProblem(f), "Shapes"); add("q", spokenFact(f), "Shapes"); add("m", squawk(f), "Shapes", "names"); });
+  shapeFacts().forEach(function (f) { add("q", spokenProblem(f), "Shapes"); add("q", spokenFact(f), "Shapes"); add("m", squawk(f), "Shapes", "names"); if (f.kind === "fill") add("m", fillAsk(f), "Shapes", "names"); });
   // The dot flash (Pipsqueak in the Cellar): "How many dots?", and "Two and two make four."
   add("q", spokenFlash(), "Dot flash");
   add("q", spokenFlash(flashFactOf("⁙t7")), "Dot flash"); // counting a set: "How many?"
@@ -644,11 +649,11 @@ function index() {
   arrivals().forEach(function (a) { names[newMonsterLine(a.m, a.w)] = "m-" + slug(a.m.n); });
   HEROES.forEach(function (h) { [heroName(h), monsterName(cursedMonster(h.d)), heroJoins(h), heroCursed(h), heroRescue(h), heroAlmost(h), heroHelps(h)].forEach(function (t) { names[t] = "heroes"; }); });
   // Polly-Gon's squawks are only said on its floor, so they're in its sprite.
-  shapeFacts().forEach(function (f) { names[squawk(f)] = "m-polly-gon"; });
+  shapeFacts().forEach(function (f) { names[squawk(f)] = "m-polly-gon"; if (f.kind === "fill") names[fillAsk(f)] = "m-polly-gon"; });
   // Phrases by when they're said: the start screen and a run's end, explanations, and the fight.
   [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.stratumFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5, PHRASE.rift, PHRASE.riftBest]
     .concat(WINGS.map(wingCleared), WINGS.map(wingOpened), WINGS.map(wingEnter)).forEach(function (t) { phrases[t] = "phrases-start"; });
-  [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
+  [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.fillHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
     .concat(Object.values(TRAIT_LINE), Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
     .forEach(function (t) { phrases[t] = "phrases-explain"; });
   // Problems: every line a band can say, found from its facts the way the game asks them (both

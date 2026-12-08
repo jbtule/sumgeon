@@ -88,7 +88,7 @@ export const PATHS = {
     LENGTH("Longer or shorter", "lengthK", ["Longer or shorter?"], 1, false),
     step("Add and take away within 5", [["kinder", "Within 5, with zero"]], ["Plusquito", "Minustaur"], 1, P),
     step("Count on, count back", [["patK", "Count on by 1s"], ["patK", "Count back by 1s"]], ["Slimelipsis"], 1, { ongoing: true }), // back from 10 at most (patterns.js)
-    step("Shapes", [["shapesK", "Circles, squares, triangles, rectangles"], ["shapesK", "Hexagons, sides and corners"]], ["Polly-Gon"], 1, P),
+    step("Shapes", [["shapesK", "Circles, squares, triangles, rectangles"], ["shapesK", "Hexagons, sides and corners"], ["shapesK", "Find the shape"], ["shapesK", "Solid shapes"], ["shapesK", "Above, below, next to"], ["shapesK", "Building with shapes"]], ["Polly-Gon"], 1, P),
     // Counting a set of 6 to 10 (K.NS.B): Pipsqueak's counters on a ten-frame, in a row, scattered.
     step("How many, 6 to 10", [["flashK", "How many? To 10"]], ["Pipsqueak"], 1, P),
     step("Which is more, less or equal, to 10", [["more", "Which is more, to 10"], ["more", "Which is less, to 10"]], ["Chompers"], 2, P),

@@ -64,6 +64,7 @@ export function factText(key) {
   else if (f.op === "▭") text = `${f.kind === "a" ? "Area" : "Perimeter"} of ${f.w} by ${f.h} = ${a}`;
   else if (f.op === "✓") text = `${f.q}: ${f.sym === "T" ? "true" : "false"}`;
   else if (f.op === "◇" && f.draw) text = f.q;
+  else if (f.op === "◇" && /^(pic|fill|many|solid|pos)$/.test(f.kind)) text = said.replace(/\.$/, "").replace(/\b(two|three|four|five|six|seven|eight)\b/i, String(a)).replace(/a-gon/, "agon");
   else if (f.op === "◇" && f.shape) text = `${fill(f.q, a)} (${f.shape})`;
   else if (f.op === "⁙") text = { d: `A die's ${a}`, f: `${a} on a five-frame`, o: `A domino, ${f.groups.join(" and ")}: ${a}`, s: `Dots in groups, ${f.groups.join(" + ")}: ${a}` }[f.kind] || fill(f.q, a);
   else if (f.op === "↔" && f.kind === "where") text = `${a}/${f.d} on a number line`;

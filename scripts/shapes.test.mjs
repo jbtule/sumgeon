@@ -153,12 +153,12 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
   const STRANDS = ["shapesK", "shapesH", "shapesM", "shapesT"];
   const levels = (b) => BANDS[b].levels.map((l) => l.name), sizes = (b) => BANDS[b].levels.map((_, i) => pool(b).filter((f) => f.level === i).length);
   assert.deepEqual(STRANDS.map(levels), [
-    ["Circles, squares, triangles, rectangles", "Hexagons, sides and corners"],
+    ["Circles, squares, triangles, rectangles", "Hexagons, sides and corners", "Find the shape", "Solid shapes", "Above, below, next to", "Building with shapes"],
     ["Sides and corners", "Halves and fourths", "3D shapes"],
     ["Sides, corners and faces", "Equal shares", "Rows and columns of squares"],
     ["Quadrilaterals", "Shape categories", "Unit fractions"]]);
-  assert.deepEqual(STRANDS.map(sizes), [[12, 11], [17, 12, 8], [17, 11, 12], [12, 23, 11]]);
-  assert.equal(shapeFacts().length, 96, "each fact once, though strands share some");
+  assert.deepEqual(STRANDS.map(sizes), [[12, 11, 7, 9, 9, 22], [17, 12, 8], [17, 11, 12], [12, 23, 11]]);
+  assert.equal(shapeFacts().length, 143, "each fact once, though strands share some (47 of them building and finding shapes)");
   assert.equal(new Set(shapeFacts().map((f) => f.key)).size, shapeFacts().length);
   for (const b of STRANDS) {
     assert.ok(BANDS[b].strand, `${b} is a strand`);
@@ -174,7 +174,7 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
       if (f.key.startsWith("∠R:")) { assert.equal(b, "shapesT"); continue; }
       const g = factOf(f.key, () => 0.3);
       assert.equal(g.key, f.key, `${f.key} round-trips`);
-      assert.ok(g.op === "◇" && /^◇(draw|cut|sides|corners|faces|parts|squares|unit|which|flat|is|quads):/.test(f.key), f.key);
+      assert.ok(g.op === "◇" && /^◇(draw|cut|sides|corners|faces|parts|squares|unit|which|flat|is|quads|pic|fill|many|solid|pos):/.test(f.key), f.key);
       assert.ok(Number.isInteger(g.ans) && g.ans >= 0, `${f.key}: a whole number`);
       if (!g.draw) assert.ok(g.kind === "flat" ? g.ans === { cube: 6, cylinder: 2, cone: 1, sphere: 0 }[g.solid] : g.kind === "which" ? g.sym === g.solid && g.ans === 4 : g.kind === "is" ? /^[YN]$/.test(g.sym) && g.ans === 4 : g.shape === "circle" ? g.ans === 0 : g.ans >= 2 && g.ans <= 20, `${f.key}: ${g.ans} to type`); // a circle: 0 straight sides, 0 corners
       // Asked and answered in words, recorded (lines.test checks the plan has them).
@@ -194,13 +194,14 @@ import { spokenProblem, spokenFact } from "../js/problems.js";
   // unit fractions. Each stratum's own.
   const keys = (b) => pool(b).map((f) => f.key);
   assert.ok(["◇draw:circle", "◇draw:sq", "◇draw:tri", "◇draw:rect", "◇draw:hex", "◇sides:tri", "◇corners:5"].every((k) => keys("shapesK").includes(k)));
-  assert.ok(!keys("shapesK").some((k) => /pent|parts|faces|squares|unit|rhom|quad/.test(k)), "K: no pentagons, parts, faces or fractions");
+  // (Building with shapes fills outlines with pattern blocks, rhombuses among them: compose.test.)
+  assert.ok(!keys("shapesK").filter((k) => !/^◇(pic|fill|many|solid|pos):/.test(k)).some((k) => /pent|parts|faces|squares|unit|rhom|quad/.test(k)), "K: no pentagons, parts, faces or fractions");
   assert.ok(keys("shapesH").includes("◇parts:circle4") && !keys("shapesH").some((k) => /circle3|rect3|squares|unit|faces/.test(k)), "1st: halves and fourths, not thirds");
   assert.ok(["◇draw:pent", "◇faces:cube", "◇faces:pyramid", "◇parts:circle3", "◇squares:3,4"].every((k) => keys("shapesM").includes(k)));
   assert.ok(["◇draw:quad", "◇draw:rhom", "◇unit:circle8", "◇unit:rect6g"].every((k) => keys("shapesT").includes(k)) && BANDS.shapesT.strict);
   assert.deepEqual(["◇faces:cube", "◇faces:pyramid", "◇squares:3,4", "◇unit:rect6g", "◇parts:rect2x"].map((k) => factOf(k).ans), [6, 5, 12, 6, 2]);
   // A drawing hits for its strand's typical answer: the mean of its counting answers.
-  assert.deepEqual(STRANDS.map(drawHit), [4, 4, 6, 4]);
+  assert.deepEqual(STRANDS.map(drawHit), [3, 4, 6, 4]);
   // 3rd grade's shape categories (3.GM.A.1): every square is a rectangle, a rhombus and a
   // quadrilateral; not every rectangle (or rhombus) is a square; a triangle isn't a quadrilateral.
   const cat = (k) => factOf(k);
