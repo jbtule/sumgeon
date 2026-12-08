@@ -817,7 +817,9 @@ const SHAPE_WHY = {
   cut: "Cutting into equal shares (1st grade): one straight line through the middle makes halves; a second across it makes fourths. Any cut counts if the parts are the same size: a rectangle in four strips is fourths too.",
   parts: "Equal shares: a whole cut into same-size parts. 2 equal parts are halves, 3 thirds, 4 fourths (or quarters); more parts make each one smaller.",
   squares: "Rows and columns: a rectangle cut into same-size squares. Kids count a row, then count on by rows (4, 8, 12), the start of area and multiplication.",
-  unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole."
+  unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole.",
+  is: "Shape categories (3rd grade): a shape belongs to a group when it has what the group needs. A rectangle needs 4 square corners, a rhombus 4 sides the same length, a quadrilateral 4 sides. A square has all of these, so it's a rectangle, a rhombus and a quadrilateral, but not every rectangle is a square.",
+  quads: "Quadrilaterals: any shape with 4 straight sides, whatever its corners or how long its sides are. Squares, rectangles and rhombuses are all quadrilaterals. Kids count each shape's sides to sort them."
 };
 function shapeHintFor(f, worked) {
   if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };

@@ -304,7 +304,7 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
 // was open stays open (by name), whatever its chapter now, and a converted one is left alone.
 {
   const tower = WINGS.find((w) => w.id === "tower"), path = PATHS.tower, old = OLD_PATHS.tower[1];
-  assert.equal(PATH_VERSION.tower, 2);
+  assert.equal(PATH_VERSION.tower, 3);
   // The old path's new steps' chapters (its review step, adding within 1000, was open from the start).
   const oldChapter = [1, 1, 1, 1, 2, 2, 2, 3, 3];
   const names = (o) => o.open.map((i) => path[i].name);
@@ -314,7 +314,7 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
     const saved = { boss: 1, best: 6, megas, steps, depth: 5 * megas + 1 };
     const p = convertWing("tower", saved);
     assert.notEqual(p, saved, "a copy"); assert.equal(saved.path, undefined, "the saved one isn't changed");
-    assert.equal(p.path, 2); assert.equal(p.megas, megas, "the chapter is untouched");
+    assert.equal(p.path, 3); assert.equal(p.megas, megas, "the chapter is untouched");
     const o = stepsOpen(tower, { tower: p }, {});
     const was = old.steps.slice(0, steps).flatMap((n) => old.as[n] || [n]);
     for (const n of was) assert.ok(names(o).includes(n), `old ${steps} at chapter ${megas + 1}: "${n}" stays open (${names(o)})`);
@@ -327,18 +327,19 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
   assert.deepEqual([d.steps, d.kept], [5, 5]);
   assert.deepEqual(names(stepsOpen(tower, { tower: d }, {})), ["Round, add and subtract within 1000", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division"]);
   // Fractions was open in chapter 2 (old 6): it stays open in chapter 2, with Area and perimeter
-  // (now before it); Time to the minute (old 7) wasn't, and waits for chapter 3.
+  // and Two-step problems (now before it); Time to the minute (old 7) wasn't, and waits for
+  // chapter 3.
   const f = convertWing("tower", { boss: 0, best: 3, megas: 1, steps: 6 });
-  assert.deepEqual([f.steps, f.kept], [8, 8]);
+  assert.deepEqual([f.steps, f.kept], [9, 9]);
   const fo = names(stepsOpen(tower, { tower: f }, {}));
-  assert.ok(fo.includes("Fractions") && fo.includes("Area and perimeter") && !fo.includes("Time to the minute") && !fo.includes("Shapes"), fo.join(", "));
+  assert.ok(fo.includes("Fractions") && fo.includes("Area and perimeter") && fo.includes("Two-step problems") && !fo.includes("Time to the minute") && !fo.includes("Shapes"), fo.join(", "));
   // Nothing joined yet: nothing to keep, just marked.
-  assert.deepEqual(convertWing("tower", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 2 });
+  assert.deepEqual(convertWing("tower", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 3 });
   // convertWings: in place, once; other strata and progress made now (marked) are left alone.
   const prog = { cellar: { boss: 1, best: 6, steps: 3 }, tower: { boss: 0, best: 3, steps: 2 } };
   assert.equal(convertWings(prog), true);
   assert.deepEqual(prog.cellar, { boss: 1, best: 6, steps: 3 });
-  assert.deepEqual([prog.tower.steps, prog.tower.kept, prog.tower.path], [3, 3, 2]);
+  assert.deepEqual([prog.tower.steps, prog.tower.kept, prog.tower.path], [3, 3, 3]);
   const again = JSON.parse(JSON.stringify(prog));
   assert.equal(convertWings(prog), false); assert.deepEqual(prog, again, "only once");
   assert.equal(convertWings({ tower: markPath("tower", { boss: 0, best: 0, steps: 4 }) }), false, "a count saved in the new order is never converted");
@@ -346,5 +347,16 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
   // kept opens steps past the chapter; without it (had alone) they still wait for their chapter.
   assert.equal(openSteps(path, {}, 1, 5).joined, 4, "had alone stops at the chapter");
   assert.equal(openSteps(path, {}, 1, 5, {}, 5).joined, 5, "kept doesn't");
+  // Version 2 to 3 (2026-12-07): Two-step problems came in after Division. A count up to Division
+  // is the same; past it, one more, so every step that was open stays open and Two-step problems
+  // opens with them.
+  const v2 = OLD_PATHS.tower[2];
+  for (let steps = 0; steps <= v2.steps.length; steps++) {
+    const p = convertWing("tower", { boss: 1, best: 6, megas: 2, steps, path: 2 }), was = v2.steps.slice(0, steps), o = names(stepsOpen(tower, { tower: p }, {}));
+    assert.equal(p.path, 3);
+    assert.equal(p.steps || 0, steps + (steps > v2.steps.indexOf("Division") + 1 ? 1 : 0), `v2 ${steps}`);
+    for (const n of was) assert.ok(o.includes(n), `v2 ${steps}: "${n}" stays open`);
+    assert.equal(o.includes("Two-step problems"), steps > v2.steps.indexOf("Division") + 1, `v2 ${steps}: two steps open with what came after Division`);
+  }
   console.log("✓ the Tower's reordered path: saved steps converted once, nothing open closes");
 }

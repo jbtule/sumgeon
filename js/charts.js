@@ -108,6 +108,7 @@ export const CHART_LEVELS = [
   { id: "plot2m", name: "Line plots: the most", grade: "2nd", stratum: "mines" },
   { id: "spic3", name: "Scaled picture graphs", grade: "3rd", stratum: "tower" },
   { id: "sbar3", name: "Scaled bar graphs", grade: "3rd", stratum: "tower" },
+  { id: "plot3", name: "Line plots and tables", grade: "3rd", stratum: "tower" },
   { id: "freq4", name: "Frequency tables", grade: "4th", stratum: "forge" },
   { id: "plot4", name: "Line plots: mode, range", grade: "4th", stratum: "forge" },
   { id: "graph4", name: "Graphs by 10s", grade: "4th", stratum: "forge" },
@@ -116,6 +117,9 @@ export const CHART_LEVELS = [
 ];
 
 /* ---------- facts and keys ---------- */
+// 3rd grade's questions of a line plot or a frequency table (plot3): "ct.5" how many at 5, "dm.5.3"
+// how many more at 5 than at 3, "al" how many in all.
+const THIRD = ["ct", "dm", "al"];
 const countOf = (f, o) => (f.cats.find((c) => c[0] === o) || [0, 0])[1];
 const sum = (a) => a.reduce((s, x) => s + x, 0);
 // The thing with the most (a set's counts are all different, so it's one).
@@ -131,6 +135,13 @@ function answerOf(f) {
     if (q.k === "t") return countOf(f, q.a) + countOf(f, q.b);
     if (q.k === "x") return Math.max(...f.cats.map((c) => c[1]));
     return sum(f.cats.map((c) => c[1]));
+  }
+  // 3rd grade's (plot3): how many at one value, how many more at one than another, in all.
+  if (THIRD.includes(q.k)) {
+    const at = (v) => (f.form === "L" ? f.vals.filter((x) => x === v).length : (f.rows.find((r) => r[0] === v) || [0, 0])[1]);
+    if (q.k === "ct") return at(q.v);
+    if (q.k === "dm") return at(q.v) - at(q.w);
+    return f.form === "L" ? f.vals.length : sum(f.rows.map((r) => r[1]));
   }
   if (f.form === "L") {
     if (q.k === "at") return f.vals.filter((v) => v === q.v).length;
@@ -148,6 +159,7 @@ function answerOf(f) {
   return Math.abs(f.vals[q.d2 - 1] - f.vals[q.d - 1]);
 }
 function setOf(f) {
+  if (THIRD.includes(f.ask.k)) return "plot3";
   if (f.form === "T") return "tally";
   if (f.form === "P" || f.form === "B") {
     if (f.scale === 10) return "graph4";
@@ -157,7 +169,7 @@ function setOf(f) {
   if (f.form === "L") return f.ask.k === "me" ? "med5" : isLen(f) && f.den === 1 ? (f.obj === "pencil" ? "plot2m" : "plot2") : "plot4";
   return f.form === "F" ? "freq4" : "line5";
 }
-const qText = (q) => [q.k, q.a, q.b, q.v, q.d, q.d2].filter((x) => x !== undefined).join(".");
+const qText = (q) => [q.k, q.a, q.b, q.v, q.w, q.d, q.d2].filter((x) => x !== undefined).join(".");
 function keyOf(f) {
   if (f.cats) return `▥${f.form}${f.scale}:${f.cats.map(([o, n]) => o + n).join(",")}:${qText(f.ask)}`;
   if (f.form === "L") return `▥L${f.den}:${f.obj}:${f.from}-${f.to}:${f.vals.join(",")}:${qText(f.ask)}`;
@@ -177,6 +189,7 @@ export function chartFact(spec) {
 }
 function parseQ(s, form) {
   const [k, x, y] = s.split(".");
+  if (THIRD.includes(k)) return Object.assign({ k }, x === undefined ? {} : { v: Number(x) }, y === undefined ? {} : { w: Number(y) });
   if (form === "L") return x === undefined ? { k } : { k, v: Number(x) };
   if (form === "G") return y === undefined ? { k, d: Number(x) } : { k, d: Number(x), d2: Number(y) };
   if (form === "F") return { k };
@@ -328,6 +341,30 @@ export function chartFacts() {
     const at = pickN([...new Set(vals)].filter((v) => v !== most), 1, rnd4)[0], gt = int(from + 1, to - 2, rnd4);
     for (const q of [{ k: "at", v: at }, { k: "gt", v: gt }, { k: "mo" }]) add({ form: "L", den: 1, obj: "pencil", from, to, vals, ask: q });
   }
+  // 3rd grade (3.DS.A.3–4, the guide's "Measure Length and Plot Data on Line Plots", and its
+  // frequency tables, 3.DS.A.1): whole-inch line plots of things measured, and small frequency
+  // tables (things in each place), each asked how many at one value, how many more at one than
+  // another, and how many in all. Lengths in halves and fourths stay out (decided 2026-11-27).
+  // Their own seed, so no other grade's keys move.
+  const rnd5 = seeded(2032);
+  // Two values with different counts, the bigger first, neither empty.
+  const twoOf = (vals, count) => {
+    for (;;) { const [a, b] = pickN(vals, 2, rnd5), ca = count(a), cb = count(b); if (ca > 0 && cb > 0 && ca !== cb) return ca > cb ? [a, b] : [b, a]; }
+  };
+  for (let i = 0; i < 4; i++) {
+    const obj = LEN[i], from = int(2, 5, rnd5), to = from + 4, vals = plotVals(from, to, int(8, 12, rnd5), 5, false, rnd5);
+    const count = (v) => vals.filter((x) => x === v).length, have = [...new Set(vals)];
+    const [v, w] = twoOf(have, count);
+    for (const q of [{ k: "ct", v: pickN(have, 1, rnd5)[0] }, { k: "dm", v, w }, { k: "al" }]) add({ form: "L", den: 1, obj, from, to, vals, ask: q });
+  }
+  for (let i = 0; i < 4; i++) {
+    const obj = Object.keys(PLACES)[i];
+    let rows;
+    do rows = pickN([1, 2, 3, 4, 5, 6], int(3, 4, rnd5), rnd5).sort((a, b) => a - b).map((v) => [v, int(1, 6, rnd5)]); while (new Set(rows.map((r) => r[1])).size < 2);
+    const count = (v) => rows.find((r) => r[0] === v)[1], have = rows.map((r) => r[0]);
+    const [v, w] = twoOf(have, count);
+    for (const q of [{ k: "ct", v: pickN(have, 1, rnd5)[0] }, { k: "dm", v, w }, { k: "al" }]) add({ form: "F", obj, rows, ask: q });
+  }
   return (factCache = out);
 }
 export const chartLevel = (id) => CHART_LEVELS.find((l) => l.id === id) || CHART_LEVELS[0];
@@ -370,6 +407,12 @@ export function chartQuestion(f) {
     return "How many in all?";
   }
   if (q.k === "mo" && isLen(f) && f.den === 1) return `Which length has the most ${many(f.obj)}?`;
+  if (THIRD.includes(q.k)) {
+    const len = f.form === "L", P = len ? null : PLACES[f.obj];
+    if (q.k === "al") return len ? `How many ${many(f.obj)} in all?` : `How many ${P[1]} in all?`;
+    if (q.k === "ct") return len ? `How many ${many(f.obj)} are ${lenWords(q.v, 1)} long?` : `How many ${P[1]} have ${spoken(q.v)} ${q.v === 1 ? OBJECTS[f.obj].one : many(f.obj)}?`;
+    return len ? `How many more ${many(f.obj)} are ${lenWords(q.v, 1)} long than ${lenWords(q.w, 1)}?` : `How many more ${P[1]} have ${spoken(q.v)} ${many(f.obj)} than ${spoken(q.w)}?`;
+  }
   if (q.k === "mo") return "What is the mode?";
   if (q.k === "ra") return "What is the range?";
   if (q.k === "me") return "What is the median?";
@@ -394,6 +437,10 @@ export function spokenChartAnswer(f) {
     return `${N} in all.`;
   }
   if (q.k === "mo" && isLen(f) && f.den === 1) return `Most ${many(f.obj)} are ${lenWords(f.ans, 1)} long.`;
+  if (THIRD.includes(q.k)) {
+    const what = f.form === "L" ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1];
+    return q.k === "dm" ? `${N} more ${what}.` : q.k === "al" ? `${N} ${what} in all.` : `${N} ${what}.`;
+  }
   if (q.k === "mo" || q.k === "ra" || q.k === "me") return `The ${{ mo: "mode", ra: "range", me: "median" }[q.k]} is ${n}.`;
   if (f.form === "F") return `${N} ${f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]} in all.`;
   if (f.form === "L") return `${N} ${isLen(f) ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]}.`;
@@ -406,6 +453,10 @@ export function chartLine(f) {
   let t;
   if (f.cats) t = q.k === "n" ? `${M(q.a)}:` : q.k === "m" ? `More ${many(q.a)} than ${many(q.b)}:` : q.k === "f" ? `Fewer ${many(q.a)} than ${many(q.b)}:` : q.k === "t" ? `${M(q.a)} and ${many(q.b)} together:` : q.k === "x" ? (f.form === "B" ? "Tallest bar:" : "Longest row:") : "In all:";
   else if (q.k === "mo" && isLen(f) && f.den === 1) t = `Most ${many(f.obj)}, in inches:`;
+  else if (THIRD.includes(q.k)) {
+    const len = f.form === "L";
+    t = q.k === "al" ? `${len ? M(f.obj) : cap(PLACES[f.obj][1])} in all:` : q.k === "ct" ? (len ? `${q.v} inches:` : `${cap(PLACES[f.obj][1])} with ${q.v}:`) : (len ? `More at ${q.v} in than ${q.w} in:` : `More with ${q.v} than ${q.w}:`);
+  }
   else if (q.k === "mo" || q.k === "ra" || q.k === "me") t = `${{ mo: "Mode", ra: "Range", me: "Median" }[q.k]}:`;
   else if (f.form === "F") t = `${cap(PLACES[f.obj][1])} in all:`;
   else if (f.form === "L") t = isLen(f) ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
@@ -661,9 +712,18 @@ function plotSvg(f, o) {
   const column = (v) => { const n = f.vals.filter((x) => x === v).length; return ring(g.x(v) - 11, g.xs(n - 1) - 11, 22, g.y - g.xs(n - 1) + 15); };
   const label = (p, t) => text(p.x + 9, p.y - 5, t, { size: 11, color: GOLD, anchor: "start", halo: true });
   if (o.hint) {
-    if (q.k === "at" || q.k === "gt") {
-      const mine = xs.filter((p) => (q.k === "at" ? p.v === q.v : p.v > q.v)), k = shownOf(mine.length, o.worked);
-      if (q.k === "at") back += band(g.x(q.v) - 13, 30, 26, g.y - 22);
+    if (q.k === "dm") {
+      // How many more at one than another: both stacks ringed; worked, each counted at its top.
+      back += column(q.v) + column(q.w);
+      if (o.worked) for (const v of [q.v, q.w]) { const n = f.vals.filter((x) => x === v).length; over += label({ x: g.x(v), y: g.xs(n - 1) }, n); }
+    } else if (q.k === "al") {
+      // In all: every X counted, about half before answering, then "?" on the last.
+      const k = shownOf(N, o.worked);
+      xs.forEach((p, j) => { if (j < k) over += label(p, j + 1); });
+      if (!o.worked) over += label(xs[N - 1], "?");
+    } else if (q.k === "at" || q.k === "gt" || q.k === "ct") {
+      const at = q.k !== "gt", mine = xs.filter((p) => (at ? p.v === q.v : p.v > q.v)), k = shownOf(mine.length, o.worked);
+      if (at) back += band(g.x(q.v) - 13, 30, 26, g.y - 22);
       else {
         const mid = (g.x(q.v) + g.x(q.v + 1)) / 2;
         back += band(mid, 30, W - 14 - mid, g.y - 22);
@@ -708,8 +768,10 @@ function freqSvg(f, o) {
   if (o.hint) {
     const col = (x, w) => ring(x - w / 2, 32, w, top - 32 + R * rowH + 2);
     const rowRing = (i) => ring(22, rowY(i) + 2, W - 44, rowH - 4);
-    if (q.k === "mo" || q.k === "to") back += col(C3, 96);
+    if (q.k === "mo" || q.k === "to" || q.k === "al") back += col(C3, 96);
     else back += col(C1, 96);
+    // 3rd grade's: the row (or rows) to read across.
+    if (q.k === "ct" || q.k === "dm") [q.v, q.w].filter((v) => v != null).forEach((v) => (back += rowRing(f.rows.findIndex((r) => r[0] === v))));
     if (o.worked && q.k === "mo") back += rowRing(f.rows.findIndex((r) => r[0] === f.ans));
     if (q.k === "ra") back += rowRing(0) + rowRing(R - 1);
   }
@@ -758,6 +820,22 @@ export function chartHint(f, worked) {
     if (!rows) return { say: q.k === "a" ? "Read every bar. Then add them all." : "Read both bars. Then add them." };
     const first = q.k === "a" ? 0 : Math.min(idx(q.a), idx(q.b));
     return { say: counted("Count one row, then count on", rowSteps(f, g, first).map((p) => p.v), false, by) };
+  }
+  // 3rd grade's: how many at one value, how many more at one than another, in all.
+  if (THIRD.includes(q.k)) {
+    const len = f.form === "L", count = (v) => (len ? f.vals.filter((x) => x === v).length : f.rows.find((r) => r[0] === v)[1]);
+    const P = len ? null : PLACES[f.obj], them = len ? (A === 1 ? OBJECTS[f.obj].one : many(f.obj)) : A === 1 ? P[0] : P[1];
+    if (q.k === "ct") {
+      if (len) return { say: worked ? `${A} ${A === 1 ? "X" : "Xs"} at ${q.v}. ${A} ${them}.` : counted(`Find ${q.v}. Count the Xs above it`, upTo(A, 1), false) };
+      return { say: worked ? `${A} ${them} have ${q.v} ${many(f.obj)}.` : `Find ${q.v} in the ${cap(many(f.obj))} column. Read across to the ${cap(P[1])}.` };
+    }
+    if (q.k === "dm") {
+      if (worked) return { say: `${count(q.v)} − ${count(q.w)} = ${A}. ${A} more ${them}.` };
+      return { say: len ? `Count the Xs at ${q.v}, then at ${q.w}. Take away to find how many more.` : `Read the ${P[1]} for ${q.v}, then for ${q.w}. Take away to find how many more.` };
+    }
+    const stacks = len ? [...new Set(f.vals)].map(count) : f.rows.map((r) => r[1]);
+    if (worked) return { say: `${stacks.join(" + ")} = ${A}. ${A} ${them} in all.` };
+    return { say: `Add ${len ? "the stacks" : `the ${cap(P[1])} column`}: ${stacks.slice(0, Math.max(1, Math.floor(stacks.length / 2))).join(" + ")} + … = ?` };
   }
   if (f.form === "L") {
     const at = (u) => (isLen(f) ? lenLabel(u, f.den) : String(u));

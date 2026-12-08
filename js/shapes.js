@@ -388,6 +388,7 @@ const labelOf = (i, n, worked) => (i < partsCounted(n, worked) ? i + 1 : i === n
 // The counting drawing. opt.hint: number what's counted, partway (partsCounted); opt.worked: all
 // of it.
 export function countSvg(p, opt = {}) {
+  if (p.kind === "is" || p.kind === "quads") return categorySvg(p, opt);
   const hint = opt.hint, worked = opt.worked;
   // A circle (K: "Circle: 0 sides, 0 corners"): round all the way. The hint traces its edge in
   // gold, a curve with nothing straight or pointy to count.
@@ -524,6 +525,7 @@ function gridSvg(p, hint, worked) {
 // Before answering, sides, corners and parts are counted about halfway ("1, 2, … How many?");
 // worked, all the way, and the shape's name when it has one ("A hexagon has 6 sides.").
 export function countHint(p, worked) {
+  if (p.kind === "is" || p.kind === "quads") return categoryHint(p, worked);
   const upto = partsCounted(p.n, worked), nums = Array.from({ length: upto }, (_, i) => i + 1).join(", ");
   const count = (what) => (worked ? `${what}: ${nums}.` : upto ? `${what}: ${nums}, … How many?` : `${what}. How many?`);
   const whose = p.shape ? `${cap(article(p.shape))}${p.shape} has` : "It has";
@@ -594,6 +596,10 @@ export function shapeFactOf(key, rnd = Math.random) {
   if (kind === "which") return Object.assign(base, { solid: arg, sym: arg, ans: 4, q: `Tap the ${arg}` });
   if (kind === "flat") return Object.assign(base, { solid: arg, ans: SOLIDS[arg].flat, q: "Flat faces = □" });
   if (kind === "squares") { const [rows, cols] = arg.split(",").map(Number); return Object.assign(base, { rows, cols, ans: rows * cols, q: "Squares = □" }); }
+  // Shape categories (3rd grade): "Is every square a rectangle?" on the Yes and No keys, and how
+  // many of a row of shapes are quadrilaterals.
+  if (kind === "is") { const [subj, cat] = arg.split(",").map((c) => SHAPE_CODE[c]); return Object.assign(base, { subj, cat, sym: isEvery(subj, cat) ? "Y" : "N", ans: 4, q: `Is every ${subj} ${article(cat)}${cat}? □` }); }
+  if (kind === "quads") { const shapes = arg.split(",").map((c) => SHAPE_CODE[c]); return Object.assign(base, { shapes, ans: shapes.filter((sh) => SIDES[sh] === 4).length, q: "Quadrilaterals = □" }); }
   const m = PARTS.exec(arg), n = Number(m[2]), whole = m[1] === "circle" ? "circle" : "rectangle";
   return Object.assign(base, { whole, n, cut: whole === "circle" ? "slices" : CUT[m[3]], ans: n, q: kind === "unit" ? "1/□" : "Equal parts = □" });
 }
@@ -632,6 +638,12 @@ export const SHAPE_STRANDS = {
   // into equal areas, each part a unit fraction of the whole.
   shapesT: [
     { name: "Quadrilaterals", keys: [...K("draw", ["quad", "sq", "rect", "rhom"]), ...K("sides", ["rhom", 4, 5, 6]), ...K("corners", ["rhom", 4, 5, 6])] },
+    // Shape categories (3.GM.A.1, a priority standard): is every one of these one of those, how
+    // many quadrilaterals in a row of shapes, and 4th grade's right angles counted (angles.js
+    // "∠R:…", the same keys, learn.js adds their facts), with no acute or obtuse.
+    { name: "Shape categories", keys: [...K("is", ["sq,rect", "sq,rhom", "sq,quad", "rect,quad", "rhom,quad", "rect,sq", "rhom,sq", "rect,rhom", "rhom,rect", "tri,quad", "pent,quad"]),
+      ...K("quads", ["sq,tri,rhom,hex,pent,tri", "rect,pent,quad,tri,sq,hex", "quad,rhom,sq,rect,tri,rect", "hex,rhom,pent,tri,quad,sq", "tri,rect,hex,pent,rhom,tri", "rect,sq,quad,rhom,pent,sq", "pent,hex,sq,tri,tri,rhom"]),
+      ...["square", "rect", "rtri", "trap", "house"].map((sh) => `∠R:${sh}`)] },
     { name: "Unit fractions", keys: K("unit", ["circle2", "circle3", "circle4", "circle6", "circle8", "rect2a", "rect3d", "rect4a", "rect4g", "rect6g", "rect8g"]) }
   ]
 };
@@ -639,7 +651,8 @@ let factCache = null;
 // Every shape fact once (the strands share some: a triangle's sides are K's and 1st grade's).
 export function shapeFacts() {
   if (factCache) return factCache;
-  const keys = [...new Set(Object.values(SHAPE_STRANDS).flat().flatMap((l) => l.keys))];
+  // (Not 4th grade's right angles, "∠R:…", which are angles.js's facts.)
+  const keys = [...new Set(Object.values(SHAPE_STRANDS).flat().flatMap((l) => l.keys))].filter((k) => k[0] === "◇");
   return (factCache = keys.map((k) => shapeFactOf(k, () => 0.5)));
 }
 
@@ -664,6 +677,8 @@ function spokenShapeText(p) {
   if (p.kind === "faces") return `How many faces does this ${p.solid === "cube" ? "cube" : "pyramid"} have?`;
   if (p.kind === "parts") return "How many equal parts?";
   if (p.kind === "squares") return "How many squares in all?";
+  if (p.kind === "is") return `Is every ${p.subj} ${article(p.cat)}${p.cat}?`;
+  if (p.kind === "quads") return "Which shapes are quadrilaterals? How many?";
   return "The whole is cut into equal parts. Each part is one what?";
 }
 // Said after a miss: what the shape is ("A triangle has three sides and three corners."), or the
@@ -682,6 +697,8 @@ function spokenShapeAnswerText(p) {
   if (p.kind === "flat") return answerFlat(p.solid);
   if (p.kind === "parts") return `${cap(spoken(p.n))} equal parts: ${unitName(p.n)}.`;
   if (p.kind === "squares") return `${cap(spoken(p.rows))} rows of ${spoken(p.cols)} make ${spoken(p.ans)} squares.`;
+  if (p.kind === "is") return p.sym === "Y" ? `Yes. Every ${p.subj} is ${article(p.cat)}${p.cat}.` : `No. Not every ${p.subj} is ${article(p.cat)}${p.cat}.`;
+  if (p.kind === "quads") return `${cap(spoken(p.ans))} shapes are quadrilaterals.`;
   return `Each part is ${fractionWords(1, p.n, spoken)}.`;
 }
 // Polly-Gon's squawk before each problem: "Squawk! Polly want a
@@ -694,10 +711,11 @@ function squawkLineText(p) {
   if (p.kind === "which" || p.kind === "flat") return "Squawk! 3D shapes!";
   if (p.kind === "parts" || p.kind === "unit") return "Squawk! Equal parts!";
   if (p.kind === "squares") return "Squawk! Squares!";
+  if (p.kind === "is" || p.kind === "quads") return "Squawk! Quadrilaterals!";
   return "Squawk! Count with me!";
 }
 // The screen's words for a count (app.js): "Sides = □".
-export const SHAPE_LINE = { sides: "Sides", corners: "Corners", faces: "Faces", parts: "Equal parts", squares: "Squares" };
+export const SHAPE_LINE = { sides: "Sides", corners: "Corners", faces: "Faces", parts: "Equal parts", squares: "Squares", quads: "Quadrilaterals" };
 
 /* ---------- drawing it: the hint and the clean shape ---------- */
 // The hint for a drawing: the shape's corners as dots to join, numbered going round, the first
@@ -855,4 +873,117 @@ export function cutHintSvg(whole, n, worked) {
 export function cutHint(whole, n, worked) {
   if (worked) return { say: n === 2 ? "Two equal parts: halves. Each part is the same size." : "Four equal parts: fourths. Each part is the same size." };
   return { say: n === 2 ? "Halves are 2 equal parts, the same size. One straight line through the middle!" : "Fourths are 4 equal parts, the same size. Cut through the middle, then across that!" };
+}
+
+/* ---------- shape categories (3rd grade, 3.GM.A.1–2, a priority standard) ----------
+   The guide's "Understand Categories of Shapes" and "Classify Quadrilaterals": shapes in different
+   categories share attributes, and the shared attributes define a larger one. Two kinds (with
+   4th grade's right angles counted, angles.js "∠R:…", in the same level: learn.js shapesT):
+   - "◇is:sq,rect": "Is every square a rectangle?", answered on the Yes and No keys (as length's
+     Yes and No are). Its sym is "Y" or "N"; it hits for 4, a quadrilateral's sides (a choice's
+     typical count, as "Tap the cone" hits for 4).
+   - "◇quads:sq,tri,rhom,hex,pent,tri": a row of shapes, "Which are quadrilaterals? How many?",
+     typed.
+   Below 4th grade: no acute or obtuse, no parallel sides. The hint names the attribute to check
+   ("A rectangle has 4 square corners. Does every square?") and marks it on the category's
+   shape, never saying yes or no; worked, the subject's marks too. */
+// Each shape as it's drawn here, in a 200 box: a long rectangle, a slanted rhombus (every side
+// 110), a quadrilateral with no two sides alike.
+const CAT_PTS = {
+  square: [[30, 30], [170, 30], [170, 170], [30, 170]],
+  rectangle: [[10, 50], [190, 50], [190, 150], [10, 150]],
+  rhombus: [[10, 145], [120, 145], [175, 49.7], [65, 49.7]],
+  quadrilateral: [[40, 60], [170, 35], [160, 170], [25, 150]],
+  triangle: x2(polygon(3, 0)),
+  pentagon: x2(polygon(5, 0)),
+  hexagon: x2(polygon(6, 0))
+};
+// What makes each category: square corners (rectangle), sides all the same length (rhombus), both
+// (square), or 4 sides (quadrilateral).
+const DEFINES = { rectangle: ["corners"], rhombus: ["ticks"], square: ["corners", "ticks"], quadrilateral: ["sides"] };
+const ATTR_WORDS = { rectangle: "A rectangle has 4 square corners.", rhombus: "A rhombus has 4 sides, all the same length.",
+  square: "A square has 4 square corners and 4 sides the same length.", quadrilateral: "A quadrilateral has 4 sides." };
+// Is every one of these (subject) one of those (category)?
+export const isEvery = (subj, cat) => {
+  if (cat === "quadrilateral") return SIDES[subj] === 4;
+  if (cat === "rectangle") return subj === "square" || subj === "rectangle";
+  if (cat === "rhombus") return subj === "square" || subj === "rhombus";
+  if (cat === "square") return subj === "square";
+  return false;
+};
+// Why, after answering: "Yes. A square has 4 square corners, so it's a rectangle."
+function whyEvery(subj, cat) {
+  const S = cap(article(subj)) + subj;
+  if (isEvery(subj, cat)) {
+    if (cat === "quadrilateral") return `Yes. ${S} has 4 sides, so it's a quadrilateral.`;
+    if (cat === "rectangle") return `Yes. ${S} has 4 square corners, so it's a rectangle.`;
+    return `Yes. ${S}'s 4 sides are all the same length, so it's a rhombus.`;
+  }
+  if (cat === "quadrilateral") return `No. ${S} has ${SIDES[subj]} sides.`;
+  if (subj === "rhombus") return "No. A slanted rhombus has no square corners.";
+  return "No. A long rectangle's sides aren't all the same length.";
+}
+// The angle at each corner is square (90°)?
+const squareAt = (pts) => pts.map((p, i) => {
+  const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length], u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]];
+  return Math.abs((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))) < 0.03;
+});
+const sideLen = (pts, i) => { const a = pts[i], b = pts[(i + 1) % pts.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
+// The marks for an attribute on a shape's corners: a little square in each square corner (and,
+// worked, a coral dot in a corner that isn't); one tick on each side for sides of the first
+// length, two for the next; each side traced gold (counting sides).
+function marks(pts, attrs, k = 1) {
+  let s = "";
+  const n = pts.length, cx = pts.reduce((t, q) => t + q[0], 0) / n, cy = pts.reduce((t, q) => t + q[1], 0) / n;
+  if (attrs.includes("sides")) pts.forEach((a, i) => { const b = pts[(i + 1) % n]; s += `<path d="M${f1(a[0])} ${f1(a[1])} L${f1(b[0])} ${f1(b[1])}" stroke="${GOLD}" stroke-width="${f1(6 / k)}" stroke-linecap="round"/>`; });
+  if (attrs.includes("corners")) squareAt(pts).forEach((sq, i) => {
+    const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], u = (q) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); return [dx / l * 20, dy / l * 20]; };
+    if (!sq) { s += `<circle cx="${f1(p[0] + (cx - p[0]) * 0.12)}" cy="${f1(p[1] + (cy - p[1]) * 0.12)}" r="${f1(7 / k)}" fill="${CORAL}" stroke="${DK}" stroke-width="2"/>`; return; }
+    const [ax, ay] = u(a), [bx, by] = u(b);
+    s += `<path d="M${f1(p[0] + ax)} ${f1(p[1] + ay)} L${f1(p[0] + ax + bx)} ${f1(p[1] + ay + by)} L${f1(p[0] + bx)} ${f1(p[1] + by)}" fill="none" stroke="${GOLD}" stroke-width="${f1(5 / k)}"/>`;
+  });
+  if (attrs.includes("ticks")) {
+    const lens = [...new Set(pts.map((_, i) => Math.round(sideLen(pts, i))))];
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, l = sideLen(pts, i), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l;
+      const t = lens.indexOf(Math.round(l)) + 1;
+      for (let j = 0; j < t; j++) { const o = (j - (t - 1) / 2) * 9; s += `<path d="M${f1(mx + ux * o - uy * 12)} ${f1(my + uy * o + ux * 12)} L${f1(mx + ux * o + uy * 12)} ${f1(my + uy * o - ux * 12)}" stroke="${t === 1 ? GOLD : CORAL}" stroke-width="${f1(5 / k)}" stroke-linecap="round"/>`; }
+    });
+  }
+  return s;
+}
+const nameTag = (x, y, t) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="24" fill="${CREAM}">${t}</text>`;
+// "Is every square a rectangle?": the square, then the rectangle, each named under it, with an
+// arrow between. opt.hint: the category's attribute marked on it; opt.worked: on both.
+// "Which are quadrilaterals?": the shapes in two rows of three; the hint rings and numbers the
+// quadrilaterals partway (partsCounted), "?" on the last.
+export function categorySvg(p, opt = {}) {
+  if (p.kind === "is") {
+    const A = CAT_PTS[p.subj], B = CAT_PTS[p.cat].map(([x, y]) => [x + 260, y]), attrs = DEFINES[p.cat];
+    let s = house(poly(A), COLORS[A.length]) + house(poly(B), COLORS[4]);
+    s += `<path d="M206 100 H246 M234 88 L248 100 L234 112" fill="none" stroke="${CREAM}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>`;
+    if (opt.hint || opt.worked) s += marks(B, attrs);
+    if (opt.worked) s += marks(A, attrs);
+    s += nameTag(100, 222, p.subj) + nameTag(360, 222, p.cat);
+    return svgBox(460, 230, s, `${article(p.subj)}${p.subj} and ${article(p.cat)}${p.cat}`, 16);
+  }
+  const k = 0.5, cell = 112, quads = p.shapes.map((sh, i) => (SIDES[sh] === 4 ? i : -1)).filter((i) => i >= 0);
+  const shown = partsCounted(quads.length, opt.worked);
+  let s = "";
+  p.shapes.forEach((sh, i) => {
+    const ox = (i % 3) * cell, oy = Math.floor(i / 3) * cell, pts = CAT_PTS[sh].map(([x, y]) => [ox + 6 + x * k, oy + 6 + y * k]);
+    const j = quads.indexOf(i), dim = opt.worked && j < 0 ? ' opacity=".35"' : "";
+    s += `<g${dim}>` + house(poly(pts), COLORS[pts.length]) + "</g>";
+    if (!(opt.hint || opt.worked) || j < 0) return;
+    const lab = j < shown ? j + 1 : j === quads.length - 1 ? "?" : null;
+    if (lab != null) s += `<rect x="${ox + 1}" y="${oy + 1}" width="${cell - 6}" height="${cell - 6}" rx="12" fill="none" stroke="${GOLD}" stroke-width="3"/>` + badge(ox + cell - 18, oy + 14, lab, j === quads.length - 1);
+  });
+  return svgBox(cell * 3, cell * 2, s, "shapes, some of them quadrilaterals", 12);
+}
+// The hint's words.
+export function categoryHint(p, worked) {
+  if (p.kind === "is") return { say: worked ? whyEvery(p.subj, p.cat) : `${ATTR_WORDS[p.cat]} Does every ${p.subj}?` };
+  const quads = p.shapes.filter((sh) => SIDES[sh] === 4).length, upto = partsCounted(quads, worked), nums = Array.from({ length: upto }, (_, i) => i + 1).join(", ");
+  if (worked) return { say: `A quadrilateral has 4 sides. Count them: ${nums}. ${quads} quadrilaterals.` };
+  return { say: `A quadrilateral has 4 sides. Count the sides of each shape.${upto ? ` ${nums}, …` : ""} How many?` };
 }

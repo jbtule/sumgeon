@@ -286,3 +286,112 @@ export function fracCompareFacts() {
   const eq = [["2/4", "1/2"], ["1/3", "2/6"], ["3/4", "6/8"], ["4/6", "2/3"]];
   return (fcCache = pick(den, 10, 8807).concat(pick(num, 10, 9901), eq).map(([x, y]) => fracCompareFact(x, y)));
 }
+
+/* ---------- two-step problems with a letter (3.RA.D.9, a priority standard) ----------
+   The guide's "Write and solve two-step problems involving variables using any of the four
+   operations", after its multiplication and division topics ("Solve Two-Step Word Problems Using
+   the Four Operations"). Two steps within 100, × and ÷ within the tables, the unknown a letter, n:
+   - an equation, n on either side: "4 × 6 + 5 = n", "n = 30 − 3 × 7", "n = 36 ÷ 4 + 8",
+     "n = 45 + 27 − 19". The × or ÷ is the first step wherever it is (no parentheses), else left
+     to right;
+   - a short story problem, read aloud (the screen shows it too): "A knight has 3 bags of 8 gems.
+     She spends 5. How many gems are left?", answered "n = □".
+   Keys (the problem as written, - for −): "E4×6+5=n" (n on the right), "En=30-3×7" (n on the
+   left), "Esgems:3×8-5" (story "gems" with its numbers). 4th grade's (fourth.js exprFact) never
+   end "=n" or start "n=" or "s", so the two never meet. A fact: { op: "E", grade3: true, a, o1, b,
+   o2, c, step1: [x, op, y], first, step2: [x, op, y], ans, expr, eq, at, story, q, parts, key }. */
+const SIGN3 = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
+const apply3 = (a, op, b) => ({ "+": a + b, "-": a - b, "×": a * b, "÷": a / b })[op];
+const strong = (op) => op === "×" || op === "÷";
+// The stories (dungeon things, as the charts use): the text with {a} {b} {c} (capitalized, {A},
+// to start a sentence), its operations, and what's said after a miss. Each read in about 6 s.
+export const STORIES = {
+  gems: { ops: "×-", text: "A knight has {a} bags of {b} gems. She spends {c}. How many gems are left?", answer: "{N} gems are left.", unit: "gems" },
+  potions: { ops: "×+", text: "{A} shelves hold {b} potions each. {C} more are on the floor. How many potions in all?", answer: "{N} potions in all.", unit: "potions" },
+  bats: { ops: "÷+", text: "{A} bats hang in {b} equal rows. {C} more join each row. How many bats in a row now?", answer: "{N} bats in a row now.", unit: "bats" },
+  keys: { ops: "÷-", text: "{A} keys are shared equally in {b} chests. A troll takes {c} from one. How many are left in it?", answer: "{N} keys are left in it.", unit: "keys" },
+  coins: { ops: "+×", text: "Sam has {a} coins. He finds {b} piles of {c} coins. How many coins now?", answer: "Sam has {n} coins now.", unit: "coins" },
+  torches: { ops: "-×", text: "A dragon has {a} torches. It gives {b} friends {c} torches each. How many are left?", answer: "{N} torches are left.", unit: "torches" },
+  slimes: { ops: "+-", text: "{A} slimes are in a cave. {B} more ooze in, then {c} ooze out. How many are left?", answer: "{N} slimes are left.", unit: "slimes" }
+};
+// Parsed: [a, o1, b, o2, c] from "30-3×7".
+const parse3 = (t) => { const m = /^(\d+)([+\-×÷])(\d+)([+\-×÷])(\d+)$/.exec(t); return m && [+m[1], m[2], +m[3], m[4], +m[5]]; };
+// The two steps of a, o1, b, o2, c: the × or ÷ first, wherever it is; else left to right.
+function steps3(a, o1, b, o2, c) {
+  const right = strong(o2) && !strong(o1);
+  const step1 = right ? [b, o2, c] : [a, o1, b], first = apply3(...step1);
+  const step2 = right ? [a, o1, first] : [first, o2, c];
+  return { step1, first, step2, ans: apply3(...step2) };
+}
+export const isTwoStep = (key) => { const k = String(key), t = k.slice(1); return k[0] === "E" && (t.startsWith("n=") || t.endsWith("=n") || /^s[a-z]+:/.test(t)); };
+export function twoStepFact(key) {
+  const t = key.slice(1);
+  let story = null, at = "r", body;
+  if (t[0] === "s") [story, body] = t.slice(1).split(":");
+  else if (t.startsWith("n=")) { at = "l"; body = t.slice(2); }
+  else body = t.slice(0, -2);
+  const [a, o1, b, o2, c] = parse3(body);
+  const expr = `${a} ${SIGN3[o1]} ${b} ${SIGN3[o2]} ${c}`, eq = at === "l" ? `n = ${expr}` : `${expr} = n`;
+  const f = Object.assign({ op: "E", grade3: true, a, o1, b, o2, c }, steps3(a, o1, b, o2, c), { expr, eq, at, story, q: eq, key });
+  // A story shows over its line, "n = □"; the Oops card and the progress page show the equation it
+  // makes (q). An equation is its own line: "4 × 6 + 5 = n,  n = □".
+  if (story) { f.text = fill3(STORIES[story].text, f); f.parts = ["n = ", null]; }
+  else f.parts = [eq + ",  n = ", null];
+  return f;
+}
+// A template filled: digits on screen, words (spoken) for the voice; {A} starts a sentence.
+function fill3(tpl, f, words) {
+  const v = { a: f.a, b: f.b, c: f.c, n: f.ans };
+  return tpl.replace(/\{([a-zA-Z])\}/g, (_, k) => {
+    const n = v[k.toLowerCase()];
+    if (!words) return String(n);
+    const w = words(n);
+    return k !== k.toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w;
+  });
+}
+const OPW3 = { "+": "plus", "-": "minus", "×": "times", "÷": "divided by" };
+// "Four times six plus five equals n. What is n?", "n equals thirty minus three times seven. What
+// is n?", or the story, read whole.
+export function spokenTwoStep(f, spoken) {
+  if (f.story) return fill3(STORIES[f.story].text, f, spoken);
+  const e = `${spoken(f.a)} ${OPW3[f.o1]} ${spoken(f.b)} ${OPW3[f.o2]} ${spoken(f.c)}`;
+  return f.at === "l" ? `n equals ${e}. What is n?` : `${e[0].toUpperCase() + e.slice(1)} equals n. What is n?`;
+}
+// After a miss: "n is twenty-nine.", or the story's answer, "Nineteen gems are left."
+export function spokenTwoStepAnswer(f, spoken) {
+  return f.story ? fill3(STORIES[f.story].answer, f, spoken) : `n is ${spoken(f.ans)}.`;
+}
+let twoCache = null;
+export function twoStepFacts() {
+  if (twoCache) return twoCache;
+  let s = 3907;
+  const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, d = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const keys = [], seen = new Set();
+  // Within 100, a whole answer of 2 or more, never the first step's (there's a step to take), and
+  // none of the numbers shown.
+  const ok = (body) => {
+    const [a, o1, b, o2, c] = parse3(body), x = steps3(a, o1, b, o2, c);
+    return Number.isInteger(x.first) && Number.isInteger(x.ans) && x.ans >= 2 && x.ans <= 100 && x.first <= 100 && x.ans !== x.first && ![a, b, c].includes(x.ans);
+  };
+  const add = (k, body) => { if (seen.has(k) || !ok(body)) return false; seen.add(k); keys.push(k); return true; };
+  const times = (count, make) => { for (let k = 0, tries = 0; k < count && tries < 999; tries++) if (make()) k++; };
+  // Equations (24): × then + or −, ÷ then + or −, and n on the left: a number + or − a product,
+  // and + then −.
+  times(4, () => { const body = `${d(2, 9)}×${d(3, 9)}+${d(2, 19)}`; return add(`E${body}=n`, body); });
+  times(4, () => { const a = d(3, 9), b = d(3, 9), body = `${a}×${b}-${d(2, Math.min(19, a * b - 3))}`; return add(`E${body}=n`, body); });
+  times(4, () => { const b = d(2, 9), body = `${b * d(3, 9)}÷${b}+${d(2, 12)}`; return add(r() < 0.5 ? `En=${body}` : `E${body}=n`, body); });
+  times(3, () => { const b = d(2, 9), q = d(4, 10), body = `${b * q}÷${b}-${d(1, q - 2)}`; return add(`E${body}=n`, body); });
+  times(3, () => { const a = d(3, 9), b = d(3, 9), body = `${d(a * b + 2, Math.max(a * b + 2, 60))}-${a}×${b}`; return add(`En=${body}`, body); });
+  times(3, () => { const body = `${d(5, 40)}+${d(2, 6)}×${d(3, 9)}`; return add(`En=${body}`, body); });
+  times(3, () => { const a = d(15, 60), b = d(11, 39), body = `${a}+${b}-${d(5, Math.min(a + b - 5, 49))}`; return add(`En=${body}`, body); });
+  // Stories (14): two of each.
+  const tell = (id, make) => times(2, () => { const body = make(); return add(`Es${id}:${body}`, body); });
+  tell("gems", () => { const a = d(3, 6), b = d(4, 9); return `${a}×${b}-${d(3, Math.min(15, a * b - 3))}`; });
+  tell("potions", () => `${d(3, 6)}×${d(4, 8)}+${d(3, 12)}`);
+  tell("bats", () => { const b = d(3, 6); return `${b * d(4, 8)}÷${b}+${d(2, 6)}`; });
+  tell("keys", () => { const b = d(3, 6), q = d(5, 9); return `${b * q}÷${b}-${d(2, q - 2)}`; });
+  tell("coins", () => `${d(6, 25)}+${d(3, 5)}×${d(4, 9)}`);
+  tell("torches", () => { const b = d(3, 5), c = d(3, 6); return `${d(b * c + 4, 50)}-${b}×${c}`; });
+  tell("slimes", () => { const a = d(12, 40), b = d(6, 20); return `${a}+${b}-${d(4, Math.min(a + b - 4, 30))}`; });
+  return (twoCache = keys.map((k) => Object.assign(twoStepFact(k), { set: k[1] === "s" ? "story3" : "steps3" })));
+}

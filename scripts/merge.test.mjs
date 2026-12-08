@@ -168,22 +168,22 @@ test("wings: stars, depths, chapters and steps' waits only grow; boss wins add u
 });
 
 test("wings: the Tower's reordered path (2026-12-05): an old-order steps count is converted before it's merged", () => {
-  // a updated and converted on load: old 4 (× to Division) is 5 in the new order (the first step,
-  // rounding and adding within 1000, comes before them).
+  // a updated and converted on load to path 2 (old 4, × to Division, was 5 there: rounding and
+  // adding within 1000 came first); path 3 put Two-step problems after Division, so 5 is still 5.
   const a = device("a"), b = device("b");
   a.data.wings.tower = { boss: 1, best: 6, megas: 0, steps: 5, kept: 5, path: 2 };
   // b still has the old order's count (saved before the update): old 6 opened Fractions, which
-  // is new step 8 (Area and perimeter, now before it, opens with it).
+  // is new step 9 (Area and perimeter and Two-step problems, now before it, open with it).
   b.data.wings.tower = { boss: 2, best: 6, megas: 1, steps: 6 };
   let server = sync(b, null);
-  assert.equal(server.wings.tower.path, 2, "the record is in the new order");
-  assert.deepEqual([server.wings.tower.steps, server.wings.tower.kept], [8, 8]);
+  assert.equal(server.wings.tower.path, 3, "the record is in the new order");
+  assert.deepEqual([server.wings.tower.steps, server.wings.tower.kept], [9, 9]);
   server = sync(a, server);
-  for (const d of [a, b]) assert.deepEqual([d.data.wings.tower.steps, d.data.wings.tower.kept, d.data.wings.tower.path], [8, 8, 2], "not max(5, 6) read in the wrong order");
+  for (const d of [a, b]) assert.deepEqual([d.data.wings.tower.steps, d.data.wings.tower.kept, d.data.wings.tower.path], [9, 9, 3], "not max(5, 6) read in the wrong order");
   // An old record (a server copy from before the update) merged with a converted one: converted too.
   const old = { ...clone(server), wings: { tower: { boss: { c: 3 }, best: 6, megas: 1, steps: 9 } } };
   const m = merge(old, server);
-  assert.deepEqual([m.wings.tower.steps, m.wings.tower.kept, m.wings.tower.path], [10, 10, 2], "old 9 (Shapes) is every step");
+  assert.deepEqual([m.wings.tower.steps, m.wings.tower.kept, m.wings.tower.path], [11, 11, 3], "old 9 (Shapes) is every step");
   assert.equal(canon(merge(m, m)), canon(m), "merging it again changes nothing");
   // Only the Tower's path moved: the others' counts are left alone.
   const c = device("c");

@@ -72,6 +72,9 @@ for (const band of Object.keys(BANDS)) {
     if (f.op === "◇") {
       // A 3D shape: which one? The thing it's like, never the shape, before; "This is a cone." after.
       if (f.kind === "which") assert.ok(before.say.endsWith("?") && after.say.endsWith(`This is a ${f.solid}.`) && !/class="solid"[^>]*aria-label="a (cube|cone|cylinder|sphere)"/.test(before.model), `${p.key}: ${before.say} / ${after.say}`);
+      // A shape category (3rd grade): the attribute to check before ("Does every square?"), never
+      // yes or no; after, "Yes." or "No." and why.
+      else if (f.kind === "is") assert.ok(before.say.endsWith("?") && !/\b(Yes|No)\b/.test(before.say) && after.say.startsWith(f.sym === "Y" ? "Yes. " : "No. "), `${p.key}: ${before.say} / ${after.say}`);
       else if (f.kind === "cut") assert.ok(before.say.endsWith("!") && /equal parts/.test(after.say) && !/halves|fourths/.test(before.model.replace(/aria-label="[^"]*"/, "")), `${p.key}: ${before.say} / ${after.say}`);
       else if (f.draw) assert.ok((f.shape === "circle" ? /back to where you started\.$/ : new RegExp(`Make ${f.ans} dots, then join them`)).test(before.say) && !/<path|<polygon/.test(before.model) && (f.shape === "circle" ? /no corners/.test(after.say) : after.say.includes(`has ${f.ans} sides`) || after.say.includes("4 sides")), `${p.key}: ${before.say} / ${after.say}`);
       else assert.ok(before.say.endsWith("?") && (f.kind === "unit" ? after.say.endsWith(`1/${f.ans}.`) : new RegExp(`\\b${f.ans}\\b`).test(after.say)), `${p.key}: ${before.say} / ${after.say}`);

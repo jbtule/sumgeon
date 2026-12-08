@@ -150,14 +150,17 @@ export const PATHS = {
     step("× 3, 4 and 6", [["third", "× 3, 4 and 6"]], ["Timesaur"], 1, P),
     step("× 7, 8 and 9", [["third", "× 7, 8 and 9"]], ["Timesaur", "Starbot"], 1, P),
     step("Division", [["third", "÷ 1, 2, 5 and 10"], ["third", "÷ 3, 4 and 6"], ["third", "÷ 7, 8 and 9"]], ["Divvy"], 2, P),
+    // Two-step problems with a letter for the unknown (3.RA.D.9, ★; PATH_VERSION 3): the guide's
+    // algebraic-thinking unit ends with them, after the × and ÷ facts. Equations, then stories.
+    step("Two-step problems", [["third", "Two steps with n"], ["third", "Two-step stories"]], ["Divvy", "Timesaur"], 2, P),
     // Not a priority standard in the 3rd grade guide (3.NBT.A.3 is supporting).
     step("× tens", [["third", "× tens"]], ["Timesaur", "Starbot"], 2),
     step("Area and perimeter", [["third", "Area and perimeter"], ["third", "More area and perimeter"]], ["Starbot", "Divvy"], 2, P),
     step("Fractions", [["third", "Fractions of a shape"], ["third", "Fractions on a number line"], ["third", "Equal fractions"], ["third", "Compare fractions"]], ["Halfling", "Chompers"], 3, P),
     step("Time to the minute", [["timeT", "To the minute"], ["timeT", "How long? In the hour"], ["timeT", "Minutes later, in the hour"], ["timeT", "How long? Across the hour"], ["timeT", "Minutes later, across the hour"]], ["Tick-Tockus"], 3),
-    CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs"], 3),
+    CHARTS("chartsT", ["Scaled picture graphs", "Scaled bar graphs", "Line plots and tables"], 3),
     // Shape categories (3.GM.A.1) are a priority standard in the 3rd grade guide.
-    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3, P)
+    step("Shapes", [["shapesT", "Quadrilaterals"], ["shapesT", "Shape categories"], ["shapesT", "Unit fractions"]], ["Polly-Gon"], 3, P)
     // × and ÷ 11 and 12 left the Tower (2026-11-29): the 3rd grade guide's tables are "products
     // within 100", two one-digit numbers; 12 × 7 is 4th grade's × one digit (the Forge's area
     // model), and ÷ by two digits is 5th grade. Their records stay.
@@ -229,12 +232,18 @@ export function stepsOpen(wing, progress, recs, chapter) {
    treats it like any joined step, done at once if its facts are already learned). `kept` (the
    same count) keeps them open even where their chapter is now later than the player's
    (learn.js openSteps). megas (the chapter) is untouched. Run once: it marks `path`. */
-export const PATH_VERSION = { tower: 2 };
+export const PATH_VERSION = { tower: 3 };
 export const OLD_PATHS = {
   tower: {
     1: {
       steps: ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division", "× tens and rounding", "Fractions", "Time to the minute", "Area and perimeter", "Shapes"],
       as: { "× tens and rounding": ["× tens", "Round, add and subtract within 1000"] }
+    },
+    // Version 3 (2026-12-07) put "Two-step problems" after Division: a count past Division opens it
+    // too, so every step that was open stays open.
+    2: {
+      steps: ["Round, add and subtract within 1000", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division", "× tens", "Area and perimeter", "Fractions", "Time to the minute", "Shapes"],
+      as: {}
     }
   }
 };

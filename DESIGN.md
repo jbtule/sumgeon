@@ -299,14 +299,15 @@ Left out everywhere, as before: word problems, and the K calendar unit (days of 
 
 **The Tables Tower (3rd)** (the guide gives topics, not lesson numbers; **reordered 2026-12-05 to a 3rd grade class's order this year**: September rounding and adding and subtracting three-digit numbers; October and November multiplication strategies (order, grouping, place value to multiply), then division and fact families; December area (regular shapes, then irregular ones, then shapes sharing a side); then, likely, fractions, measurement and time, and data.)
 
-As built since 2026-12-05 (chapters in brackets; `PATH_VERSION` 2 in wings.js, with saved progress converted once, below):
+As built since 2026-12-05 (chapters in brackets; `PATH_VERSION` 3 in wings.js since 2026-12-07, with saved progress converted once, below):
 1. ★ Round, add and subtract within 1000 [1] (3.NBT.A.1–2, priority standards: no longer a review; Margot-Rythm with the Mines' facts, the `addT` strand, and Starbot, who likes 10s, for the rounding).
 2. ★ × 0, 1, 2, 5, 10 [1]; ★ × 3, 4, 6 [1]; ★ × 7, 8, 9 [1].
 3. ★ Division [2] (chapter 2's first step, so each chapter has 3 or 4 new steps).
+3½. ★ Two-step problems [2] (added 2026-12-07, `PATH_VERSION` 3; 3.RA.D.9, a priority standard: the guide's algebraic-thinking unit ends "Solve Two-Step Word Problems Using the Four Operations", after its × and ÷ topics). Two steps within 100, × and ÷ within the tables, the unknown a letter: equations ("4 × 6 + 5 = n", "n = 60 − 7 × 6"), then short story problems read aloud ("A knight has 3 bags of 8 gems. She spends 7. How many gems are left?", "n = □"). The hint does the first step and stops: "First 3 × 8 = 24 gems. Then 24 − 7 = ?". Divvy and Timesaur. Scratchable.
 4. ★ × tens [2] (place value to multiply).
 5. ★ Area and perimeter, with adding areas, a side, any polygon and graph paper [2].
-6. ★ Fractions [3]; Time to the minute [3]; Reading charts (ongoing) [3]; Shapes [3].
-- **Saved progress** (locked: no dungeon version bump): `wings.tower.steps` counted steps in the old order, so it's converted on load, once (`convertWing`, marked `path: 2`): every step that was open by name stays open, a step now ahead of one of them opens too (a count can't skip it; one already learned is done at once), and `kept` keeps them open even where their chapter is now later than the player's (Fractions and Time moved from chapter 2 to 3, Division from 1 to 2). The sync record (version 9) converts an older copy before merging.
+6. ★ Fractions [3]; Time to the minute [3]; Reading charts (ongoing) [3], with "Line plots and tables" since 2026-12-07 (the guide's "Measure Length and Plot Data on Line Plots" and frequency tables: whole-inch line plots and small tables, how many at one value, how many more at one than another, in all; halves and fourths still out); ★ Shapes [3], with "Shape categories" since 2026-12-07 (3.GM.A.1: "Is every square a rectangle?" on Yes and No keys, how many quadrilaterals in a set, right angles counted; the hint names the attribute to check, never yes or no; no acute or obtuse, which is 4th grade's).
+- **Saved progress** (locked: no dungeon version bump): `wings.tower.steps` counted steps in the old order, so it's converted on load, once (`convertWing`, marked `path: 2`, then `path: 3` when Two-step problems came in after Division: a count past Division moves up one): every step that was open by name stays open, a step now ahead of one of them opens too (a count can't skip it; one already learned is done at once), and `kept` keeps them open even where their chapter is now later than the player's (Fractions and Time moved from chapter 2 to 3, Division from 1 to 2). The sync record (version 9) converts an older copy before merging.
 
 The order before 2026-12-05:
 1. Review: add and subtract within 1000 (Margot-Rythm).
@@ -499,7 +500,7 @@ Graphs and data were the one strand of every grade's standards with nothing in t
 |---|---|---|
 | 1st (the Balance Hall) | Tally charts and picture charts, three things, totals within 20 | How many potions? How many more (or fewer) potions than keys? How many in all? |
 | 2nd (the Crystal Mines) | Picture graphs and bar graphs, four things, scale 1; line plots of lengths in whole inches (torches, keys, shields, bones; then pencils, 4 to 9 inches, 7 to 12 of them) | Put together and compare: torches and keys together; how many more, how many fewer; how many in the tallest bar (the longest row); how many (bar graphs only). Line plots: how many are 6 inches long, how many are longer than 5, and which length has the most pencils (a length, typed; never "mode") |
-| 3rd (the Tables Tower) | Scaled picture graphs (each picture = 2, with halves, or 5), scaled bar graphs (by 2s, 5s) | How many; how many more or fewer; two together |
+| 3rd (the Tables Tower) | Scaled picture graphs (each picture = 2, with halves, or 5), scaled bar graphs (by 2s, 5s); whole-inch line plots and small frequency tables (2026-12-07) | How many; how many more or fewer; two together; on a line plot or table, how many at one value, how many more at one than another, in all |
 | 4th (the Fraction Forge) | Frequency tables (value, tally, how many), line plots of counts, bar and picture graphs by 10s | The mode, the range, how many in all, how many at a value; more, fewer, together |
 | 5th (the Parenthesis Pyramid) | Line plots with an odd number of values; line graphs over six days, by 2s, 5s or 10s | The median; a day's value; how many more (or fewer) on one day than another |
 

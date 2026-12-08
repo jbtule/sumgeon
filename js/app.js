@@ -553,10 +553,14 @@ function givenAnswer(p) {
     if (p.op === "✓") return G.input === "T" ? "True" : "False";
     if (p.op === "P") return G.input === "P" ? "prime" : "composite";
     if (p.op === "ℓ") return keyWord(p, G.input);
+    if (isYesNo(p)) return G.input === "Y" ? "Yes" : "No";
     return G.input;
   }
   return bigText(G.input);
 }
+// A shape category's question (3rd grade, "Is every square a rectangle?"), answered on the Yes and
+// No keys: length's two big keys.
+const isYesNo = (p) => !!p && p.op === "◇" && p.kind === "is";
 // The problem as shown: "3 + 4 =", or with a glowing □ for a missing number ("3 + □ = 7").
 const BLANK = '<span class="blank" id="blank">?</span>';
 const side = (lr, t) => `<span class="side" data-side="${lr}">${t}</span>`;
@@ -657,7 +661,8 @@ function probUI() {
   // 4th grade's (fourth.js, angles.js): a line of parts with the answer's □ (or two slots: a
   // remainder, a mixed number) in place, fractions stacked; an angle or a shape drawn over it.
   else if (p.op === "P") box.innerHTML = `<span class="pnum">${p.n}</span><span class="tfask">Prime or composite?</span>`;
-  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : "") + `<span class="${p.op === "∠" ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
+  // A two-step story (3rd grade, third.js): the story over its line, "n = □" (the voice reads it).
+  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : p.story ? `<span class="story">${esc(p.text)}</span>` : "") + `<span class="${p.op === "∠" || p.story ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
   // A comparison: each side in its own box, so Chompers can eat the bigger one (chompAct).
   // Fractions (the Tower) stacked, as the Tower shows them: 3/8 ○ 5/8. Big numbers (the Forge)
   // with commas, a little smaller.
@@ -694,12 +699,12 @@ function probUI() {
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
   document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓ".includes(p.op));
-  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
+  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.sym ? "cmp" : "num");
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
-  document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
@@ -817,6 +822,8 @@ $("prob").addEventListener("click", markTap);
 // shape to count over its line, with the hint drawn on it once it's open.
 function shapeHTML(p) {
   if (p.kind === "which") return `<span class="drawask">Tap the <b>${esc(p.solid)}</b></span>`;
+  // A shape category (3rd grade): the two shapes, and the question over the Yes and No keys.
+  if (p.kind === "is") return countSvg(p, { hint: G.hinted }) + `<span class="find tfask isask">Is every <b>${esc(p.subj)}</b> ${article(p.cat)}<b>${esc(p.cat)}</b>?</span>`;
   if (p.kind === "flat") return `<div class="solidpic" id="solidPic"></div><span class="find">Flat faces = ${BLANK}</span>`;
   if (p.kind === "cut") return `<span class="drawask">Cut it into <b>${CUT_WORD[p.n]}</b></span>`;
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
@@ -930,6 +937,7 @@ function shownFact(p, ans) {
   if (p.op === "◇") {
     if (p.kind === "cut") return `${p.n} equal parts: ${b(CUT_WORD[p.n])}`;
     if (p.kind === "which") return `This is the ${b(p.solid)}.`;
+    if (p.kind === "is") return `Is every ${esc(p.subj)} ${article(p.cat)}${esc(p.cat)}? ${b(p.sym === "Y" ? "Yes" : "No")}`;
     if (p.kind === "flat") return `A ${esc(p.solid)} has ${b(p.ans)} flat face${p.ans === 1 ? "" : "s"}`;
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
@@ -1346,6 +1354,7 @@ function presentProblem(key, flipped, restored, elapsed) {
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
   if (G.cur.op === "P" && once("prime", 2)) say("p", PHRASE.primeHow, false, asked(G.cur));
+  if (isYesNo(G.cur) && once("yesno", 2)) say("p", PHRASE.yesNoHow, false, asked(G.cur));
   // Length's two big keys, the first couple of times each.
   if (G.cur.op === "ℓ" && G.cur.sym) {
     const keys = lengthKeys(G.cur)[0][0];
@@ -5100,7 +5109,7 @@ function press(k) {
   }
   if (G.cur && G.cur.slots && G.slot) return slotPress(k);
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
-  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && G.cur.kind === "which"))) return tfPress(k);
+  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && (G.cur.kind === "which" || G.cur.kind === "is")))) return tfPress(k);
   if (G.fix && !G.fix.swapped && k !== "go") fixSwap();
   if (k === "go") return submit();
   const cmp = !!(G.cur && G.cur.sym), sym = "<=>".includes(k);
@@ -5121,8 +5130,8 @@ function press(k) {
 const TF_PRESS_MS = 160;
 function tfPress(k) {
   // A 3D shape: a tile, or 1 to 4 on a keyboard (the tiles in order).
-  if (G.cur.op === "◇" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
-  const keys = G.cur.op === "◇" ? SOLID_IDS : [...(G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
+  if (G.cur.op === "◇" && G.cur.kind === "which" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
+  const keys = G.cur.op === "◇" && G.cur.kind === "which" ? SOLID_IDS : [...(isYesNo(G.cur) ? "YN" : G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
   if (!keys.includes(k)) return;
   sfx.tick();
   G.input = k; G.busy = true;
@@ -5797,6 +5806,8 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Enter") { e.preventDefault(); press("go"); }
   // Length's two keys on a keyboard: L and S, Y and N, M and F.
   else if (G.cur && G.cur.op === "ℓ" && G.cur.sym && /^[lsynmf]$/i.test(e.key)) press(e.key.toUpperCase());
+  // A shape category's Yes and No: Y and N.
+  else if (isYesNo(G.cur) && /^[yn]$/i.test(e.key)) press(e.key.toUpperCase());
   // True or false on a keyboard: T and F.
   else if (/^[tf]$/i.test(e.key)) { if (G.cur && G.cur.op === "✓") press(e.key.toUpperCase()); }
   // Prime or composite: P or C.

@@ -4,7 +4,7 @@
 // table, the protractor. Like hints.js (which sends 4th grade's facts here): { model, say,
 // grownups }, the drawing an SVG string; worked false never shows the answer.
 import { angleSvg, angleHint } from "./angles.js";
-import { rectSvg } from "./third.js";
+import { rectSvg, STORIES } from "./third.js";
 import { UNITS, factorPairs, moneyText4 } from "./fourth.js";
 
 const C = { a: "var(--gold)", b: "var(--coral)", line: "var(--hint-line)", ink: "var(--ink)", muted: "var(--muted)", empty: "var(--hint-empty)" };
@@ -343,7 +343,29 @@ function decCompareHint(f, worked) {
 const compareRing = (x) => `<rect x="${x}" y="0" width="68" height="68" rx="6" fill="none" stroke="${C.a}" stroke-width="3"/>`;
 
 /* ---------- algebraic thinking ---------- */
+// 3rd grade's two steps (third.js twoStepFacts): the guide's "solve two-step problems", one step
+// at a time. Drawn: the problem as an equation (a story's written out for it), the first step
+// underlined with what it makes under it, then the second step under that, "?" until answered.
+// Said: "First 3 × 7 = 21. Then 30 − 21 = ?": the first step done, the second left to do.
+const SG = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
+function twoStepHint(f, worked) {
+  const end = worked ? f.ans : "?", [x1, p1, y1] = f.step1, [x2, p2, y2] = f.step2;
+  const one = `${x1} ${SG[p1]} ${y1}`, two = `${x2} ${SG[p2]} ${y2}`, size = 17;
+  // Where the first step sits in the line, from its characters' widths, estimated (bold at 17: a
+  // digit or sign about 9.6, a space 4.6).
+  const wOf = (t) => [...t].reduce((w, ch) => w + (ch === " " ? 4.6 : 9.6), 0);
+  const line = f.eq, at = wOf(line.slice(0, line.indexOf(one))), W = Math.max(wOf(line), wOf(two) + 40) + 24, x0 = 12;
+  let s = txt(x0, 22, line, size, C.ink, "start");
+  const ux = x0 + at, uw = wOf(one);
+  s += `<path d="M${f1(ux)} 30 h${f1(uw)}" stroke="${C.a}" stroke-width="3" stroke-linecap="round"/>` + txt(ux + uw / 2, 48, `${f.first}`, 15, C.a);
+  s += txt(x0, 76, `${two} = ${end}`, size, worked ? C.b : C.ink, "start");
+  const unit = f.story ? " " + STORIES[f.story].unit : "";
+  const say = `${f.story ? `Write it: ${f.eq}. ` : ""}First ${one} = ${f.first}${f.story && p1 !== "÷" ? unit : ""}. Then ${two} = ${end}`;
+  return { model: svg(W, 84, s, "two steps, the first underlined"), say,
+    grownups: "Two-step problems: find the first step (the multiplying or dividing, wherever it is, or else left to right), work it out, then use what it makes in the second step. A letter, n, stands for the number to find; a story is written as an equation first." };
+}
 function exprHint(f, worked) {
+  if (f.grade3) return twoStepHint(f, worked);
   const end = worked ? f.ans : "?";
   if (f.kind === "n") {
     const inv = { "+": ["−", f.b - f.a], "-": ["+", f.b + f.a], "÷": ["×", f.b * f.a], "×": ["÷", f.b / f.a] }[f.vop];

@@ -4,7 +4,7 @@
 // a remainder or a mixed number in two slots (the quotient, then the remainder; the whole, then
 // the numerator), and fractions and decimals with a whole number hidden (3/4 = □/8, 0.47 = □/100).
 // No decimal key: that waits for 5th grade. No DOM: runs in Node for the tests.
-import { fractionFact, fracCompareFact, roundFact, rectFact, fractionWords, unitName } from "./third.js";
+import { fractionFact, fracCompareFact, roundFact, rectFact, fractionWords, unitName, isTwoStep, twoStepFact, spokenTwoStep, spokenTwoStepAnswer } from "./third.js";
 import { spoken } from "./problems.js";
 
 // A fixed shuffle (a small LCG), so the samples never change between builds.
@@ -171,6 +171,8 @@ export function remFacts() {
 const SIGN = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
 const apply = (a, op, b) => ({ "+": a + b, "-": a - b, "×": a * b, "÷": a / b })[op];
 export function exprFact(key) {
+  // 3rd grade's two steps with n (third.js): "E4×6+5=n", "En=30-3×7", "Esgems:3×8-5".
+  if (isTwoStep(key)) return twoStepFact(key);
   const t = key.slice(1);
   if (t[0] === "n" || /×n=|n÷/.test(t)) {
     // n + a = b, n − a = b, a × n = b, n ÷ a = b.
@@ -362,6 +364,7 @@ export function spokenFourth(p) {
   if (p.op === "P") return spokenPrime(p);
   if (p.op === "D") return spokenMoney4(p);
   if (p.op === "R") return `${cap(spoken(p.x))} divided by ${spoken(p.y)} is what, remainder what?`;
+  if (p.op === "E" && p.grade3) return spokenTwoStep(p, spoken);
   if (p.op === "E" && p.kind === "n") return p.vop === "×" ? `${cap(spoken(p.a))} times n equals ${spoken(p.b)}. What is n?` : `n ${OPW[p.vop]} ${spoken(p.a)} equals ${spoken(p.b)}. What is n?`;
   if (p.op === "E") return `${spoken(p.a)} ${OPW[p.o1]} ${spoken(p.b)}, ${OPW[p.o2]} ${spoken(p.c)}`;
   if (p.op === "F") return `${spoken(p.n)} equals ${spoken(p.a)} times what?`;
@@ -383,6 +386,7 @@ export function spokenFourthAnswer(p) {
   if (p.op === "P") return spokenPrimeAnswer(p);
   if (p.op === "D") return spokenMoney4Answer(p);
   if (p.op === "R") return `${cap(spoken(p.x))} divided by ${spoken(p.y)} is ${spoken(p.quo)}, remainder ${spoken(p.rem)}.`;
+  if (p.op === "E" && p.grade3) return spokenTwoStepAnswer(p, spoken);
   if (p.op === "E" && p.kind === "n") return `n is ${spoken(p.ans)}.`;
   if (p.op === "E") return `${spokenFourth(p)}, is ${spoken(p.ans)}`;
   if (p.op === "F") return `${spoken(p.n)} equals ${spoken(p.a)} times ${spoken(p.ans)}`;
