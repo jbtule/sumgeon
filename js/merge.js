@@ -99,7 +99,10 @@ import { riftBetter, convertWing } from "./wings.js";
 //    copy before combining them, but an older app would take the larger of an old-order count
 //    and a new-order one as is (and keep path: 2 on it), opening the wrong steps, so it waits for
 //    its update.
-export const RECORD_VERSION = 9;
+// 10 (2026-12-07): the Counting Cellar's path reordered to a K class's order, the same way
+//    (wings.cellar.path 2, kept), and the Tower's path 3 (two-step problems after Division): an
+//    older app would mix an old-order count of either with a new one.
+export const RECORD_VERSION = 10;
 // The keys a record carries (store.js OWN_KEYS minus the device's own). The test checks every
 // saved key is here or in LOCAL_KEYS.
 export const SYNCED_KEYS = ["settings", "best", "facts", "heroes", "wings", "bestiary", "dungeon", "spells", "told", "moments", "wallet", "items", "wardrobe", "shop", "achievements", "shared"];

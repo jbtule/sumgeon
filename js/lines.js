@@ -9,7 +9,7 @@ import { facts, spokenProblem, spokenFact, spoken } from "./problems.js";
 import { missingOf, spokenMissing, canHide } from "./missing.js";
 import { coinFacts } from "./coins.js";
 import { twoDigitFacts, TWO_LEVELS } from "./twodigit.js";
-import { balanceFacts, moreFacts, moreFact, compare1000Facts } from "./balance.js";
+import { balanceFacts, moreFacts, moreFact, lessFacts, lessFact, compare1000Facts } from "./balance.js";
 import { timesTens, fractionFacts, roundFacts, rectFacts, fracCompareFacts, twoStepFacts } from "./third.js";
 import { threeFacts, sumFacts } from "./three.js";
 import { arrayFacts } from "./arrays.js";
@@ -20,7 +20,7 @@ import { lineFacts } from "./numberline.js";
 import { pvFacts } from "./placevalue.js";
 import { dollarFacts } from "./dollars.js";
 import { shapeFacts, squawkLine } from "./shapes.js";
-import { flashFacts, spokenFlash } from "./flash.js";
+import { flashFacts, spokenFlash, flashFactOf } from "./flash.js";
 import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
 import { traitOf } from "./traits.js";
@@ -513,6 +513,11 @@ export function spokenLines() {
   moreFacts().forEach(function (f) {
     [f, moreFact(f.y, f.x)].forEach(function (g) { add("q", spokenProblem(g), "Which is more"); add("q", spokenFact(g), "Which is more"); });
   });
+  // Which is less (K), and two the same: "Which is less, seven or four?", "Four is less than seven.",
+  // "Five and five are equal."
+  lessFacts().forEach(function (f) {
+    [f, lessFact(f.y, f.x)].forEach(function (g) { add("q", spokenProblem(g), "Which is more"); add("q", spokenFact(g), "Which is more"); });
+  });
   // 1st grade's three numbers (Triceraplus), 2nd grade's arrays (Squaresquatch), and 3rd grade's
   // fractions, rounding, and area and perimeter.
   // 3rd grade's two steps with n: "Four times six plus five equals n. What is n?", the stories read
@@ -548,6 +553,7 @@ export function spokenLines() {
   shapeFacts().forEach(function (f) { add("q", spokenProblem(f), "Shapes"); add("q", spokenFact(f), "Shapes"); add("m", squawk(f), "Shapes", "names"); });
   // The dot flash (Pipsqueak in the Cellar): "How many dots?", and "Two and two make four."
   add("q", spokenFlash(), "Dot flash");
+  add("q", spokenFlash(flashFactOf("⁙t7")), "Dot flash"); // counting a set: "How many?"
   flashFacts().forEach(function (f) { add("q", spokenFact(f), "Dot flash"); });
   // Coins (Trollar): "two dimes and three pennies. How many cents?", and the answer.
   coinFacts().forEach(function (f) { add("q", spokenProblem(f), "Coins"); add("q", spokenFact(f), "Coins"); });
@@ -627,7 +633,7 @@ export function estSeconds(text) { return text.length / CHARS_PER_S + SPRITE_GAP
 // (runSprites).
 export var ALWAYS = ["phrases-start", "phrases-fight", "phrases-explain", "heroes", "quips", "captains", "bosses", "loot", "money", "depths", "shop", "change", "clothes", "achievements"];
 var slug = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
-var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4" };
+var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4" };
 var memo = null;
 function index() {
   if (memo) return memo;

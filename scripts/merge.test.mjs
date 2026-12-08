@@ -52,10 +52,12 @@ const SHAPE = {
   8: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"],
   // 9: the same keys; the Tower's steps count is in its reordered path's order (wings.tower.path 2,
   // kept), and an older copy is converted before merging.
-  9: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
+  9: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"],
+  // 10: the same keys; the Cellar's steps count is in its reordered path's order too.
+  10: ["ach", "best", "bestiary", "dungeon", "facts", "items", "moments", "owned", "plush", "reg", "run", "spells", "told", "v", "wallet", "wings"]
 };
 // Inside the record's achievements, by version (3 added the practice days and comebacks).
-const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"], 8: ["c", "d", "e", "s"], 9: ["c", "d", "e", "s"] };
+const ACH_SHAPE = { 2: ["e", "s"], 3: ["c", "d", "e", "s"], 4: ["c", "d", "e", "s"], 5: ["c", "d", "e", "s"], 6: ["c", "d", "e", "s"], 7: ["c", "d", "e", "s"], 8: ["c", "d", "e", "s"], 9: ["c", "d", "e", "s"], 10: ["c", "d", "e", "s"] };
 test("the record's shape matches its version", () => {
   const rec = busyRecord();
   assert.equal(rec.v, RECORD_VERSION);
@@ -148,8 +150,8 @@ test("settings: the music pick (the jukebox) syncs like any setting, latest edit
 
 test("wings: stars, depths, chapters and steps' waits only grow; boss wins add up; the Legend keeps the earliest", () => {
   const a = device("a"), b = device("b");
-  a.data.wings.cellar = { boss: 2, best: 5, stars: [3, 1, 2], depth: 3, depthStars: { 1: 9, 2: 6 }, megas: 0, steps: 4, waits: { "Make 10": 1, "Coins": 3 } };
-  b.data.wings.cellar = { boss: 1, best: 6, stars: [1, 3], depth: 2, depthStars: { 1: 12 }, megas: 1, steps: 3, legendOpen: true, waits: { "Make 10": 2, "Shapes": 1 } };
+  a.data.wings.cellar = { boss: 2, best: 5, stars: [3, 1, 2], depth: 3, depthStars: { 1: 9, 2: 6 }, megas: 0, steps: 4, path: 2, waits: { "Make 10": 1, "Coins": 3 } };
+  b.data.wings.cellar = { boss: 1, best: 6, stars: [1, 3], depth: 2, depthStars: { 1: 12 }, megas: 1, steps: 3, path: 2, legendOpen: true, waits: { "Make 10": 2, "Shapes": 1 } };
   b.data.wings.hall = { boss: 0, best: 1, unlocked: true };
   let server = sync(a, null); server = sync(b, server); server = sync(a, server);
   const w = a.data.wings.cellar;
@@ -185,11 +187,27 @@ test("wings: the Tower's reordered path (2026-12-05): an old-order steps count i
   const m = merge(old, server);
   assert.deepEqual([m.wings.tower.steps, m.wings.tower.kept, m.wings.tower.path], [11, 11, 3], "old 9 (Shapes) is every step");
   assert.equal(canon(merge(m, m)), canon(m), "merging it again changes nothing");
-  // Only the Tower's path moved: the others' counts are left alone.
+  // A stratum whose path didn't move keeps its count as it is.
   const c = device("c");
-  c.data.wings.cellar = { boss: 1, best: 6, steps: 4 };
-  assert.deepEqual(sync(c, null).wings.cellar.steps, 4);
-  assert.equal(sync(c, null).wings.cellar.path, undefined);
+  c.data.wings.mines = { boss: 1, best: 6, steps: 4 };
+  assert.deepEqual(sync(c, null).wings.mines.steps, 4);
+  assert.equal(sync(c, null).wings.mines.path, undefined);
+});
+
+test("wings: the Cellar's reordered path (2026-12-07): an old-order steps count is converted before it's merged", () => {
+  // b saved before the update: old 4 (to 10 and some more) opens new 8 (Count to 100, which took
+  // its counting by 10s); a converted on load, at new 5 (to Within 10).
+  const a = device("a"), b = device("b");
+  a.data.wings.cellar = { boss: 1, best: 6, megas: 1, steps: 5, kept: 5, path: 2 };
+  b.data.wings.cellar = { boss: 2, best: 6, megas: 1, steps: 4 };
+  let server = sync(b, null);
+  assert.deepEqual([server.wings.cellar.steps, server.wings.cellar.kept, server.wings.cellar.path], [8, 8, 2]);
+  server = sync(a, server);
+  for (const d of [a, b]) assert.deepEqual([d.data.wings.cellar.steps, d.data.wings.cellar.kept, d.data.wings.cellar.path], [8, 8, 2], "not max(4, 5) read in the wrong order");
+  const old = { ...clone(server), wings: { cellar: { boss: { c: 3 }, best: 6, megas: 1, steps: 6 } } };
+  const m = merge(old, server);
+  assert.deepEqual([m.wings.cellar.steps, m.wings.cellar.kept, m.wings.cellar.path], [9, 9, 2], "old 6 (Coins) is every step");
+  assert.equal(canon(merge(m, m)), canon(m), "merging it again changes nothing");
 });
 
 test("wings: the Legend's depth and its trial only grow, and go once it's beaten", () => {

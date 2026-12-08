@@ -108,8 +108,8 @@ export function spokenProblem(p) {
   if (p.op === "◇") return spokenShape(p);
   // The dot flash (Pipsqueak): "How many dots?"
   if (p.op === "⁙") return spokenFlash(p);
-  // Which is more (K): "Which is more, seven or four?"
-  if (p.op === "more") return "Which is more, " + spoken(p.x) + " or " + spoken(p.y) + "?";
+  // Which is more (K): "Which is more, seven or four?"; and which is less.
+  if (p.op === "more" || p.op === "less") return "Which is " + p.op + ", " + spoken(p.x) + " or " + spoken(p.y) + "?";
   // Fractions: "one half equals what fourths"; "one equals what fourths".
   if (p.op === "/") return fractionWords(p.a, p.b, spoken) + " equals what " + unitName(p.d);
   // Three numbers (Triceraplus): "four plus three plus six"; in the Mines up to four two-digit
@@ -147,7 +147,10 @@ export function spokenFact(p) {
   if (p.op === "$") return spokenDollarAnswer(p);
   if (p.op === "◇") return spokenShapeAnswer(p);
   if (p.op === "⁙") return spokenFlashAnswer(p);
+  // Two the same: "Five and five are equal."
+  if ((p.op === "more" || p.op === "less") && p.x === p.y) return capital(spoken(p.x)) + " and " + spoken(p.y) + " are equal.";
   if (p.op === "more") return capital(spoken(p.ans)) + " is more than " + spoken(Math.min(p.x, p.y)) + ".";
+  if (p.op === "less") return capital(spoken(p.ans)) + " is less than " + spoken(Math.max(p.x, p.y)) + ".";
   if (p.op === "/") return fractionWords(p.a, p.b, spoken) + " equals " + fractionWords(p.ans, p.d, spoken);
   if (p.op === "▦") return capital(spoken(p.r)) + " rows of " + spoken(p.c) + " make " + spoken(p.ans) + ".";
   if (p.op === "≈") return capital(spoken(p.n)) + " rounds to " + spoken(p.ans) + ".";

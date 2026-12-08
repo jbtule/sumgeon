@@ -16,6 +16,8 @@ export const PATTERN_LEVELS = [
   { id: "ones", name: "By 1s", grade: "K", step: 1, stratum: "cellar" },
   { id: "tens", name: "By 10s", grade: "K", step: 10, stratum: "cellar" },
   { id: "back", name: "Back by 1s", grade: "K–1st", step: -1, stratum: "cellar" },
+  // K.NS.A.1, counting to 100 by ones: rows across a ten (28, 29, 30, □; 59, □, 61, 62; □, 80, 81, 82).
+  { id: "decades", name: "Across the tens to 100", grade: "K", step: 1, stratum: "cellar" },
   { id: "to120", name: "By 1s to 120", grade: "1st", step: 1, stratum: "hall" },
   { id: "back20", name: "Back from 20", grade: "1st", step: -1, stratum: "hall" },
   { id: "fives", name: "By 5s", grade: "1st", step: 5, stratum: "hall" },
@@ -56,6 +58,7 @@ function rowsOf(id) {
 // Every row a level can ask: { level, step, nums (with the answer in place), blank (its index),
 // ans }. "middle" hides the 2nd or 3rd of four numbers, from the 2s, 5s, 10s and 100s.
 export function allPatterns(id) {
+  if (id === "decades") return decadeRows();
   if (id === "middle") {
     const out = [];
     for (const lv of ["twos", "fives", "tens", "hundreds"]) {
@@ -71,6 +74,23 @@ export function allPatterns(id) {
     const nums = range(0, r.shown).map((i) => r.a + i * r.step);
     return { level: id, step: r.step, nums, blank: r.shown, ans: nums[r.shown] };
   });
+}
+// Counting to 100 by ones (K.NS.A.1; the K guide's "verbal counting to 100 by ones"): the hard
+// part is the step over a ten (29, then 30), so every row crosses one, from 30 to 80 (to 20 is the
+// "ones" level's, 100 the Hall's to120; 90 is left to counting by 10s, since bigger answers here
+// would make a count back from 10 on Slimelipsis's floor a Super Charge, and kindergarten never
+// sees one: charge.test). Four slimes each, for each ten T: the ten next (T − 3,
+// T − 2, T − 1, □), just past it (T − 2, T − 1, T, □), the ten missing in the middle (T − 1, □,
+// T + 1, T + 2), and the number before it missing at the start (□, T, T + 1, T + 2).
+function decadeRows() {
+  const out = [];
+  for (let T = 30; T <= 80; T += 10) {
+    for (const [a, blank] of [[T - 3, 3], [T - 2, 3], [T - 1, 1], [T - 1, 0]]) {
+      const nums = range(0, 3).map((i) => a + i);
+      out.push({ level: "decades", step: 1, nums, blank, ans: nums[blank] });
+    }
+  }
+  return out;
 }
 // One problem at random. For to120, half the rows end on a new ten (38, 39, 40), where counting
 // on is hardest.
@@ -159,7 +179,7 @@ export function patternSvg(p, opt = {}) {
 // hop into the □ says "+2 = ?" until it's worked, when the words finish it.
 export function patternHint(p, worked) {
   const step = p.nums[1] - p.nums[0], k = Math.abs(step), sign = step < 0 ? "−" : "+";
-  const into = p.blank - 1, from = p.nums[p.blank - 1];
+  const into = Math.max(0, p.blank - 1), from = p.nums[p.blank - 1];
   // Counting on and back, and skip counting by 2s, 5s, 10s and 100s, is counting (the K and 1st
   // grade guides count forward and back, and by 10s, as counting, not as "5 + 1 = ?"; adding tens
   // is 1st grade). A pattern from a rule (4th grade, 3, 9, 15, …) asks the kid for the rule, so
@@ -168,8 +188,13 @@ export function patternHint(p, worked) {
   const labels = p.nums.slice(1).map((_, i) => (worked || counting || i === 0 ? `${sign}${k}` : "?"));
   const strong = [into];
   const more = step < 0 ? `${k} less` : `${k} more`;
-  if (worked) return { hops: { labels, strong }, say: `Each slime is ${more}. ${from} ${sign} ${k} = ${p.ans}` };
+  // The □ first (□, 80, 81, 82): worked back from the number after it.
+  if (worked) return { hops: { labels, strong }, say: p.blank ? `Each slime is ${more}. ${from} ${sign} ${k} = ${p.ans}` : `Each slime is ${more}. ${p.nums[1]} ${step < 0 ? "+" : "−"} ${k} = ${p.ans}` };
   const said = p.nums.slice(Math.max(0, p.blank - 3), p.blank).join(", ");
+  // Across a ten (counting to 100): the step over it, never the ten itself: "After 29 comes the
+  // next ten"; with the □ first, what comes just before the ten shown.
+  if (step === 1 && p.blank === 0) return { hops: { labels, strong }, say: `Count on to ${p.nums[1]}. What comes just before it? ${asked}` };
+  if (step === 1 && p.ans % 10 === 0 && p.ans > 20 && p.ans < 100) return { hops: { labels, strong }, say: `Count on: ${said}, … After ${from} comes the next ten. ${asked}` };
   if (!counting) return { hops: { labels, strong }, say: `${p.nums[0]} to ${p.nums[1]} is ${sign}${k}. Is that the rule all along? ${asked}` };
   return { hops: { labels, strong }, say: `Count ${step < 0 ? "back" : "on"}${k > 1 ? ` by ${k}s` : ""}: ${said ? said + ", " : ""}… ${asked}` };
 }
@@ -261,6 +286,8 @@ export function patternFactOf(key) {
 // Which level a row is in, from its step and where the □ is.
 function setOf(nums, blank) {
   const step = nums[1] - nums[0];
+  // Counting by ones across a ten, 21 to 94 (the Cellar's counting to 100), the □ anywhere.
+  if (step === 1 && (blank < nums.length - 1 || (Math.max(...nums) > 20 && Math.max(...nums) <= 94))) return "decades";
   if (blank < nums.length - 1) return "middle";
   if (step === -1) return nums.length > 4 ? "back20" : "back";
   if (step === 1) return Math.max(...nums) > 94 ? "to120" : "ones";
@@ -280,6 +307,7 @@ export const PATTERN_GAME_LEVELS = [
   { id: "ones", name: "Count on by 1s", stratum: "cellar" },
   { id: "tens", name: "Count by 10s", stratum: "cellar" },
   { id: "back", name: "Count back by 1s", stratum: "cellar" },
+  { id: "decades", name: "Count on to 100", stratum: "cellar" },
   { id: "to120", name: "Count on to 120", stratum: "hall" },
   { id: "back20", name: "Count back from 20", stratum: "hall" },
   { id: "fives", name: "Count by 5s", stratum: "hall" },
@@ -298,7 +326,7 @@ export function patternFacts() {
   const out = [];
   // Every row of the counting levels (the middle one sampled to 30), then 16 groups of each
   // odd and even level.
-  for (const id of ["ones", "tens", "back", "to120", "fives", "twos", "hundreds", "back20", "rule"]) for (const p of allPatterns(id)) out.push(patternFact(id, p.nums, p.blank));
+  for (const id of ["ones", "tens", "back", "decades", "to120", "fives", "twos", "hundreds", "back20", "rule"]) for (const p of allPatterns(id)) out.push(patternFact(id, p.nums, p.blank));
   const r = seeded(4242), mid = allPatterns("middle");
   for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
   mid.slice(0, 30).forEach((p) => out.push(patternFact("middle", p.nums, p.blank)));

@@ -31,7 +31,8 @@
 // 16 KB blocks, without letting the service hold much else. (Every fact seen at random times on three devices, more
 // than anyone will play, is over it: that player stays on each device and shows "too big to sync".)
 // 52 KB since 3rd grade's two-step problems, shape categories and line plots (2026-12-07: 42.7 KB
-// sealed, over 85% of 50).
+// sealed, over 85% of 50); with the Cellar's counting, which is less and counting to 100 too (82 more K
+// facts) 43.5 KB, 84% of 52, still under the test's 85%.
 export const MAX_BYTES = 52 * 1024;
 const MIN_BYTES = 1 + 12 + 16; // format byte, IV, GCM tag
 const ORIGINS = [/^https:\/\/tools\.tuley\.name$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];

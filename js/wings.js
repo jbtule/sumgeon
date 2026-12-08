@@ -75,20 +75,32 @@ const P = { priority: true };
 const LENGTH = (name, band, levels, chapter, priority) => step(name, levels.map((l) => [band, l]), ["Rulerpillar"], chapter, { ongoing: true, priority });
 const CHARTS = (band, levels, chapter, priority = false) => step("Reading charts", levels.map((l) => [band, l]), ["Graphzilla"], chapter, { ongoing: true, priority });
 export const PATHS = {
+  // In a kindergarten class's order (2026-12-07; PATH_VERSION 2): longer or shorter, counting to
+  // 5, comparing to 5 (more and less), adding within 5, 2D shapes, taking away within 5, counting
+  // 6 to 10 on ten-frames, comparing to 10 (more, less or equal); then within 10, the teens as 10
+  // and some more (counted on two ten-frames), make 10, counting to 100 (by 10s, and by ones across
+  // the tens), and coins near the end of the year. Counting on and back runs all year. "How many,
+  // 6 to 10" ends chapter 1 (the class had it before comparing to 10), so each chapter keeps 3 new
+  // steps. Longer or shorter is open from the start (ongoing) but listed second, so a new player's
+  // first floor is still Pipsqueak's number pad ("Tap your answer, then tap Hit!"), not two big keys.
   cellar: [
-    step("How many, and which is more, to 5", [["flashK", "How many dots? To 3"], ["flashK", "How many dots? To 5"], ["flashK", "Dots any way"], ["more", "Which is more, to 5"]], ["Pipsqueak", "Chompers"], 1, { priority: true, ongoing: true }),
+    step("How many, and which is more or less, to 5", [["flashK", "How many dots? To 3"], ["flashK", "How many dots? To 5"], ["flashK", "Dots any way"], ["more", "Which is more, to 5"], ["more", "Which is less, to 5"]], ["Pipsqueak", "Chompers"], 1, { priority: true, ongoing: true }),
+    LENGTH("Longer or shorter", "lengthK", ["Longer or shorter?"], 1, false),
     step("Add and take away within 5", [["kinder", "Within 5, with zero"]], ["Plusquito", "Minustaur"], 1, P),
     step("Count on, count back", [["patK", "Count on by 1s"], ["patK", "Count back by 1s"]], ["Slimelipsis"], 1, { ongoing: true }), // back from 10 at most (patterns.js)
-    step("Within 10", [["kinder", "Within 10"], ["flashK", "Dice sums"], ["more", "Which is more, to 10"]], ["Plusquito", "Minustaur", "Pipsqueak", "Chompers"], 1, P),
-    // Make 10 moved up to chapter 1 when Coins went last (each chapter keeps 3 to 4 new steps).
-    step("Make 10", [["kinder", "Make 10 and number bonds"]], ["Plusquito"], 1, P),
-    LENGTH("Longer or shorter", "lengthK", ["Longer or shorter?"], 2, false),
-    step("10 and some more", [["kinder", "10 and some more"], ["patK", "Count by 10s"]], ["Minustaur", "Slimelipsis"], 2, P),
-    step("Shapes", [["shapesK", "Circles, squares, triangles, rectangles"], ["shapesK", "Hexagons, sides and corners"]], ["Polly-Gon"], 2, P),
-    // Coins last (moved from chapter 1, 2026-11-27): kindergarten learns the coins near the end of
-    // the year, and they came in right after Within 10. Trollar (and money in chests and the shop,
-    // which wait for a coin answered right in K) comes with them.
-    step("Coins", [["coinsK", "Find the coin"], ["coinsK", "Each coin"]], ["Trollar"], 2, P)
+    step("Shapes", [["shapesK", "Circles, squares, triangles, rectangles"], ["shapesK", "Hexagons, sides and corners"]], ["Polly-Gon"], 1, P),
+    // Counting a set of 6 to 10 (K.NS.B): Pipsqueak's counters on a ten-frame, in a row, scattered.
+    step("How many, 6 to 10", [["flashK", "How many? To 10"]], ["Pipsqueak"], 1, P),
+    step("Which is more, less or equal, to 10", [["more", "Which is more, to 10"], ["more", "Which is less, to 10"]], ["Chompers"], 2, P),
+    step("Within 10", [["kinder", "Within 10"], ["flashK", "Dice sums"]], ["Plusquito", "Minustaur", "Pipsqueak"], 2, P),
+    // The teens as 10 and some more, and counted on two ten-frames (K.NBT.A, K.NS.B: 11 to 20).
+    step("10 and some more", [["kinder", "10 and some more"], ["flashK", "How many? To 20"]], ["Minustaur", "Plusquito", "Pipsqueak"], 2, P),
+    step("Make 10", [["kinder", "Make 10 and number bonds"]], ["Plusquito"], 3, P),
+    // Counting to 100 (K.NS.A.1): by 10s, and by ones across the tens (28, 29, 30, □).
+    step("Count to 100", [["patK", "Count by 10s"], ["patK", "Count on to 100"]], ["Slimelipsis"], 3, P),
+    // Coins last: kindergarten learns the coins near the end of the year. Trollar (and money in
+    // chests and the shop, which wait for a coin answered right in K) comes with them.
+    step("Coins", [["coinsK", "Find the coin"], ["coinsK", "Each coin"]], ["Trollar"], 3, P)
   ],
   hall: [
     // The Cellar's facts within 10, kept up as reviews (1st grade builds on them), and its make 10
@@ -232,8 +244,16 @@ export function stepsOpen(wing, progress, recs, chapter) {
    treats it like any joined step, done at once if its facts are already learned). `kept` (the
    same count) keeps them open even where their chapter is now later than the player's
    (learn.js openSteps). megas (the chapter) is untouched. Run once: it marks `path`. */
-export const PATH_VERSION = { tower: 3 };
+export const PATH_VERSION = { tower: 3, cellar: 2 };
 export const OLD_PATHS = {
+  // The Cellar before the K class's order (2026-12-07): its old Within 10 held which is more to 10
+  // (now its own step), and its 10 and some more held counting by 10s (now in Count to 100).
+  cellar: {
+    1: {
+      steps: ["Add and take away within 5", "Within 10", "Make 10", "10 and some more", "Shapes", "Coins"],
+      as: { "Within 10": ["Within 10", "Which is more, less or equal, to 10"], "10 and some more": ["10 and some more", "Count to 100"] }
+    }
+  },
   tower: {
     1: {
       steps: ["× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division", "× tens and rounding", "Fractions", "Time to the minute", "Area and perimeter", "Shapes"],

@@ -105,27 +105,27 @@ const rec = (b, extra = {}) => Object.assign({ b, n: 3, c: 3, ms: 1500, t: NOW -
   const fresh = stepRows(cellar, {}, {});
   assert.equal(fresh.length, PATHS.cellar.length);
   assert.ok(fresh.every((r) => r.share === 0 && r.seen === 0));
-  // The first chapter's steps are open at the start (two ongoing and three new: the window);
-  // chapter 2's aren't.
-  assert.deepEqual(fresh.map((r) => r.state), ["now", "now", "now", "now", "now", "later", "later", "later", "later"]);
-  assert.ok(fresh[0].ongoing && fresh[0].priority && !fresh[2].priority);
+  // The first chapter's steps are open at the start (three ongoing and three new: the window);
+  // chapter 2's and 3's aren't.
+  assert.deepEqual(fresh.map((r) => r.state), ["now", "now", "now", "now", "now", "now", "later", "later", "later", "later", "later", "later"]);
+  assert.ok(fresh[0].ongoing && fresh[0].priority && fresh[1].ongoing && !fresh[1].priority && fresh[2].priority);
   // Learn all of "Add and take away within 5": learned, with its share and counts.
   const recs = {};
-  for (const f of stepFacts(PATHS.cellar[1])) recs[f.key] = rec(3);
+  for (const f of stepFacts(PATHS.cellar[2])) recs[f.key] = rec(3);
   const rows = stepRows(cellar, {}, recs);
-  assert.equal(rows[1].state, "learned");
-  assert.equal(rows[1].share, 1);
-  assert.equal(rows[1].learned, rows[1].total);
-  assert.equal(rows[1].mastered, 0);
+  assert.equal(rows[2].state, "learned");
+  assert.equal(rows[2].share, 1);
+  assert.equal(rows[2].learned, rows[2].total);
+  assert.equal(rows[2].mastered, 0);
   // Just under DONE_AT is still in progress.
-  const fs = stepFacts(PATHS.cellar[3]), part = {};
+  const fs = stepFacts(PATHS.cellar[5]), part = {};
   fs.slice(0, Math.ceil(fs.length * DONE_AT) - 1).forEach((f) => { part[f.key] = rec(3); });
-  assert.equal(stepRows(cellar, {}, part)[3].state, "now");
+  assert.equal(stepRows(cellar, {}, part)[5].state, "now");
   // Chapter 2 opens with the mega boss beaten: its steps join as the window makes room.
   const ch2 = {};
-  for (const i of [0, 1, 2, 3, 4]) for (const f of stepFacts(PATHS.cellar[i])) ch2[f.key] = rec(3);
-  assert.equal(stepRows(cellar, {}, ch2)[5].state, "later", "chapter 1 still");
-  assert.equal(stepRows(cellar, { cellar: { megas: 1 } }, ch2)[5].state, "now");
+  for (const i of [0, 1, 2, 3, 4, 5]) for (const f of stepFacts(PATHS.cellar[i])) ch2[f.key] = rec(3);
+  assert.equal(stepRows(cellar, {}, ch2)[6].state, "later", "chapter 1 still");
+  assert.equal(stepRows(cellar, { cellar: { megas: 1 } }, ch2)[6].state, "now");
   assert.ok(JOIN_AT < DONE_AT);
   // The Hall's review step is open from the start, and marked.
   const hall = stepRows(WINGS[1], {}, {});
@@ -133,16 +133,16 @@ const rec = (b, extra = {}) => Object.assign({ b, n: 3, c: 3, ms: 1500, t: NOW -
   // The words: an open step is "Up next" until it's been asked, then "Up now".
   assert.ok(fresh.filter((r) => r.state === "now").every((r) => stepLabel(r) === "Up next"), "a new player's open steps are up next");
   const asked = {};
-  asked[stepFacts(PATHS.cellar[3])[0].key] = rec(1);
-  assert.equal(stepLabel(stepRows(cellar, {}, asked)[3]), "Up now", "asked once: up now");
-  assert.deepEqual([stepLabel(rows[1]), stepLabel(fresh[6])], ["Learned ✓", "Not started"]);
+  asked[stepFacts(PATHS.cellar[5])[0].key] = rec(1);
+  assert.equal(stepLabel(stepRows(cellar, {}, asked)[5]), "Up now", "asked once: up now");
+  assert.deepEqual([stepLabel(rows[2]), stepLabel(fresh[6])], ["Learned ✓", "Not started"]);
 }
 
 // Above each path: the chapter and the next mega boss, the next stratum, the Legend.
 {
   const s = stratumSummary(cellar, {}, {}, ["cellar"]);
   assert.equal(s.chapter, 1);
-  assert.equal(s.chapters, 2);
+  assert.equal(s.chapters, 3);
   assert.equal(s.nextMega, MEGA_EVERY);
   assert.deepEqual(s.next, { name: "The Balance Hall", open: false, share: 0, need: OPEN_AT, boss: false });
   assert.equal(s.legend.state, "locked");

@@ -1,7 +1,7 @@
 // The dot flash (K, K.NS.B.8): facts and keys, the strand's levels, Pipsqueak, the drawing
 // (shown, hidden, grouped), hints that never give the count early, and the voice.
 import assert from "node:assert/strict";
-import { flashFacts, flashFactOf, flashSvg, flashHint, FLASH_LEVELS, FLASH_DOTS_MS, spokenFlashAnswer } from "../js/flash.js";
+import { flashFacts, flashFactOf, flashSvg, flashHint, FLASH_LEVELS, FLASH_DOTS_MS, spokenFlashAnswer, COUNT_LEVELS, isCount, countedTo } from "../js/flash.js";
 import { BANDS, pool, factOf } from "../js/learn.js";
 import { asks, flashOf, isDice } from "../js/traits.js";
 import { MON } from "../js/monsters.js";
@@ -10,7 +10,8 @@ import { hintFor } from "../js/hints.js";
 import { spokenProblem, spokenFact } from "../js/problems.js";
 import { PHRASE, spokenLines } from "../js/lines.js";
 
-const fs = flashFacts();
+// (Counting a set, Pipsqueak's "How many?", is checked at the end.)
+const fs = flashFacts().filter((f) => !f.count), counts = flashFacts().filter((f) => f.count);
 assert.equal(fs.length, 22);
 assert.equal(new Set(fs.map((f) => f.key)).size, fs.length);
 for (const f of fs) {
@@ -34,9 +35,9 @@ const cellar = WINGS.find((w) => w.id === "cellar"), mon = (n) => MON.find((m) =
 assert.equal(bandOf(cellar, mon("Pipsqueak")), "flashK");
 const B = BANDS.flashK;
 assert.ok(B.strand);
-assert.deepEqual(B.levels.map((l) => l.name), ["How many dots? To 3", "How many dots? To 5", "Dots any way", "Dice sums"]);
-const p = pool("flashK"), sums = p.filter((f) => f.level === 3);
-assert.equal(p.filter((f) => f.op === "⁙").length, 22);
+assert.deepEqual(B.levels.map((l) => l.name), ["How many dots? To 3", "How many dots? To 5", "Dots any way", "How many? To 10", "Dice sums", "How many? To 20"]);
+const p = pool("flashK"), sums = p.filter((f) => f.level === 4);
+assert.equal(p.filter((f) => f.op === "⁙").length, 22 + 25);
 assert.ok(sums.length === 19 && sums.every((f) => isDice(f.op, f.key) && f.ans <= 10), "dice sums within 10");
 assert.ok(sums.every((f) => pool("kinder").some((k) => k.key === f.key)), "the same keys as the band's");
 assert.ok(p.every((f) => asks(mon("Pipsqueak"))(f.op, f.key)), "Pipsqueak asks all of it");
@@ -83,5 +84,45 @@ assert.equal(spokenFlashAnswer(flashFactOf("⁙d1")), "One dot.");
 assert.equal(spokenFact(flashFactOf("⁙s2,2,1")), "Two and two and one make five.");
 const lines = spokenLines(), said = (t) => lines.some((l) => l.text === t);
 assert.ok(said("How many dots?") && said(PHRASE.flashHow) && fs.every((f) => said(spokenFact(f))));
-assert.ok(lines.filter((l) => l.group === "Dot flash").length === 1 + new Set(fs.map(spokenFact)).size);
+assert.ok(lines.filter((l) => l.group === "Dot flash").length === 2 + new Set(fs.concat(counts).map(spokenFact)).size);
 console.log("✓ dot flash: spoken");
+
+// Counting a set (K.NS.B: Pipsqueak's "How many?"): 6 to 10 on a ten-frame, in a row and
+// scattered, then 11 to 20 on two ten-frames. Not a flash: the counters stay up.
+assert.equal(counts.length, 25);
+assert.deepEqual(COUNT_LEVELS.map((l) => l.keys.length), [15, 10]);
+for (const f of counts) {
+  assert.ok(isCount(f) && f.count && f.op === "⁙", f.key);
+  assert.deepEqual(factOf(f.key), f);
+  assert.ok(f.ans >= 6 && f.ans <= 20 && f.ans === f.n, f.key);
+  assert.ok(f.kind === "t" || f.ans <= 10, `${f.key}: a row or scattered to 10`);
+  // A teen is 10 and some more; the rest one group.
+  assert.deepEqual(f.groups, f.ans > 10 ? [10, f.ans - 10] : [f.ans], f.key);
+  assert.ok(p.some((x) => x.key === f.key) && asks(mon("Pipsqueak"))(f.op, f.key), f.key);
+  // The drawing: one gold counter for each, and nothing says the count before answering; worked,
+  // every counter numbered.
+  const plain = flashSvg(f), hinted = flashSvg(f, { hint: true }), worked = flashSvg(f, { hint: true, worked: true });
+  const counters = (s) => (s.match(/<circle [^>]*fill="#ffc93c"/g) || []).length;
+  assert.equal(counters(plain), f.ans, f.key);
+  assert.equal(counters(hinted), f.ans, f.key);
+  for (const s of [plain, hinted]) {
+    const texts = [...s.matchAll(/>(\d+)</g)].map((m) => Number(m[1]));
+    assert.ok(!texts.includes(f.ans) && !/\d/.test((s.match(/aria-label="([^"]*)"/) || [])[1]), `${f.key}: ${texts}`);
+  }
+  assert.ok(new RegExp(`>${f.ans}<`).test(worked), `${f.key}: worked, counted to the end`);
+  if (f.kind !== "t") assert.equal([...hinted.matchAll(/>(\d+)</g)].length, countedTo(f), `${f.key}: counted partway`);
+  // Hints: before, a question with no count (and no "10" for a full frame of 10); after, the count.
+  const b = hintFor(f, false), w = hintFor(f, true);
+  assert.ok(b.say.endsWith("?") && !new RegExp(`\\b${f.ans}\\b`).test(b.say), `${f.key}: ${b.say}`);
+  assert.ok(new RegExp(`\\b${f.ans}\\b`).test(w.say), `${f.key}: ${w.say}`);
+  // The voice: "How many?", and the count after a miss ("Ten and four make fourteen.").
+  assert.equal(spokenProblem(f), "How many?");
+  assert.ok(said(spokenFact(f)), f.key);
+}
+assert.equal(flashHint(flashFactOf("⁙t14"), false).say, "A full frame is 10. Count on from 10. 10 and how many more?");
+assert.equal(flashHint(flashFactOf("⁙t10"), false).say, "The top row is 5. Count on from 5. How many?");
+assert.equal(flashHint(flashFactOf("⁙r8"), false).say, "Touch each one and count: 1, 2, 3, 4, … How many?");
+assert.equal(spokenFact(flashFactOf("⁙t14")), "Ten and four make fourteen.");
+assert.equal(spokenFact(flashFactOf("⁙x7")), "Seven dots.");
+assert.ok(said("How many?"));
+console.log("✓ counting a set");

@@ -29,7 +29,7 @@ for (const band of Object.keys(BANDS)) {
 // Each stratum asks only its grade's facts (DESIGN.md §4.1), its levels in the school's order.
 const names = (b) => BANDS[b].levels.map((l) => l.name);
 const at = (b, L) => pool(b).filter((p) => p.level === L).map((p) => factOf(p.key, () => 0.9));
-assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Make 10 and number bonds", "10 and some more"]);
+assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "10 and some more", "Make 10 and number bonds"]);
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
@@ -40,10 +40,10 @@ assert.deepEqual(names("third"), ["Rounding", "× 0, 1, 2, 5 and 10", "× 3, 4 a
 assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");
 for (const k of ["+0,4", "-4,0", "-4,4"]) assert.equal(pool("kinder").find((p) => p.key === k).level, 0, `${k}: zero is in the first level`);
-assert.ok(at("kinder", 2).every((f) => f.blank === "y" && f.fact.ans <= 10), "make 10 and bonds hide a number");
-assert.equal(at("kinder", 2).filter((f) => f.fact.ans === 10).length, 9, "every make-10 partner, 1 + □ to 9 + □");
+assert.ok(at("kinder", 3).every((f) => f.blank === "y" && f.fact.ans <= 10), "make 10 and bonds hide a number");
+assert.equal(at("kinder", 3).filter((f) => f.fact.ans === 10).length, 9, "every make-10 partner, 1 + □ to 9 + □");
 assert.deepEqual([factOf("□+7,3").q, factOf("□+7,3").ans], ["7 + □ = 10", 3]);
-assert.ok(at("kinder", 3).every((f) => f.x === 10 || f.y === 10 || f.ans === 10), "teens as 10 and some more");
+assert.ok(at("kinder", 2).every((f) => f.x === 10 || f.y === 10 || f.ans === 10), "teens as 10 and some more");
 // 1st: within 20 past 10, comparing and balancing, □ facts, and ± tens; no × or ÷, nothing past 100.
 assert.ok(pool("first").every((p) => !"×÷¢".includes(p.op) && factOf(p.key).ans <= 100), "the Hall has no × or ÷");
 assert.ok(at("first", 0).filter((f) => "+-".includes(f.op)).every((f) => (f.op === "+" ? f.ans > 10 && (f.x % 10) + (f.y % 10) <= 10 : f.x > 10 && f.y % 10 <= f.x % 10)), "not crossing 10");
@@ -224,11 +224,11 @@ import { patternFacts } from "../js/patterns.js";
   assert.deepEqual(levels("timeH"), ["Hours", "Half hours"]);
   assert.deepEqual(levels("timeM"), ["5 minutes", "What time is it? (5 minutes)"]);
   assert.deepEqual(levels("timeT"), ["To the minute", "How long? In the hour", "Minutes later, in the hour", "How long? Across the hour", "Minutes later, across the hour"]);
-  assert.deepEqual(levels("patK"), ["Count on by 1s", "Count back by 1s", "Count by 10s"]);
+  assert.deepEqual(levels("patK"), ["Count on by 1s", "Count back by 1s", "Count by 10s", "Count on to 100"]);
   assert.deepEqual(levels("patH"), ["Count on to 120", "Count back from 20", "Count by 5s"]);
   assert.deepEqual(levels("patM"), ["Count by 100s", "What's missing? By 2s, 5s, 10s, 100s", "Count by 2s", "Odd and even to 20", "Odd and even to 100"]);
   assert.deepEqual([sizes("timeH"), sizes("timeM"), sizes("timeT")], [[18, 44], [33, 20], [20, 16, 16, 16, 16]]);
-  assert.deepEqual([sizes("patK"), sizes("patH"), sizes("patM")], [[17, 7, 7], [23, 10, 16], [7, 30, 21, 16, 16]]);
+  assert.deepEqual([sizes("patK"), sizes("patH"), sizes("patM")], [[17, 7, 7, 24], [23, 10, 16], [7, 30, 21, 16, 16]]);
   assert.deepEqual([factOf("…20,19,18,17,□").ans, factOf("…20,19,18,17,□").set, factOf("…20,19,18,□").set], [16, "back20", "back"], "counting back from 20 (4 shown) is the Hall's");
   for (const b of ["timeH", "timeM", "timeT", "patK", "patH", "patM"]) {
     assert.ok(BANDS[b].strand, b);

@@ -2,7 +2,7 @@ import { DEV_SHA } from "./build.js";
 // Everything on screen: the game loop, the menu and players, and the attack animations.
 // Problems, monsters, saving, sound and speech live in their own modules.
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
-import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
+import { chompPose, morePose, lessPose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, tenFrameable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import * as TF from "./tenframe.js";
@@ -669,7 +669,7 @@ function probUI() {
   else if (p.sym && p.op === "○") box.innerHTML = `<span class="${p.big ? "cmp4" : ""}">${side("l", p.frac ? stacked(esc(p.l)) : esc(bigText(p.l)))} ${BLANK} ${side("r", p.frac ? stacked(esc(p.r)) : esc(bigText(p.r)))}</span>`;
   else if (p.blank || p.sym || p.op === "=") box.innerHTML = esc(p.q).replace("□", BLANK);
   // "7 or 4": which is more (K). The voice asks it; the answer box is the answer.
-  else if (p.op === "more") box.innerHTML = `${side("l", p.x)} <small class="or">or</small> ${side("r", p.y)}`;
+  else if (p.op === "more" || p.op === "less") box.innerHTML = `${side("l", p.x)} <small class="or">or</small> ${side("r", p.y)}`;
   // Fractions, stacked, with the glowing □ as the hidden numerator: 1/2 = □/4.
   else if (p.op === "/") box.innerHTML = stacked(esc(p.q)).replace("□", BLANK);
   // Rounding: 47 ≈ □, and to what.
@@ -952,7 +952,8 @@ function shownFact(p, ans) {
   if (p.op === "▭" && (p.kind === "s" || p.kind === "q")) return `${p.kind === "s" ? "Area " + p.area : "Perimeter " + p.per}, sides ${p.h} and ${ans}`;
   if (p.op === "▭" && "dPc".includes(p.kind)) return esc(p.q).replace("□", ans);
   if (p.op === "▭") return p.w + " by " + p.h + ": " + filled(p, ans);
-  if (p.op === "more") return `${ans} is more`;
+  if ((p.op === "more" || p.op === "less") && p.x === p.y) return `${ans} and ${ans} are equal`;
+  if (p.op === "more" || p.op === "less") return `${ans} is ${p.op}`;
   if (p.op === "¢" && p.find) return `${ans} ${p.ans === 1 ? coinOf(p.find).name : p.q}`;
   if (p.op === "¢") return (p.q.includes("+") ? p.q + " = " : "") + ans + "¢";
   return `${esc(bigText(p.q))} = ${bigText(ans)}`;
@@ -1343,8 +1344,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Batch 2's too: an equation to judge, a number line, blocks, and money are read out; and
   // shapes ("Draw a triangle!", "How many sides?").
   // The dot flash: "How many dots?", and the first time "Look quick! How many dots?".
-  if (G.cur.op === "⁙" && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
-  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓ".includes(G.cur.op) || G.cur.op === "more") say("q", spokenProblem(G.cur), false, asked(G.cur));
+  if (G.cur.op === "⁙" && !G.cur.count && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
+  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓ".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", PHRASE.diceAll, false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
@@ -1418,6 +1419,7 @@ function judoThrow(p) {
 // not a race: the clock isn't touched, "Show me again" peeks once more (a hint: G.hinted), and the
 // hint or a miss brings them back for good, grouped.
 function flashHide(p) {
+  if (p.count) return; // counting a set (How many?): the counters stay up
   setTimeout(() => {
     if (G.cur !== p || !G.flash || !G.flash.shown || G.flash.grouped) return;
     // Paused (or the app left): the dots wait, and get their whole look again on Keep fighting.
@@ -1741,10 +1743,10 @@ function submit() {
     G.floorStreak = Math.max(G.floorStreak, G.streak);
     // A comparison hits with the bigger number (Chompers eats it), so its digits are what fly; a
     // drawn shape, with what it hits for.
-    const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
+    const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.cur.hit != null ? String(G.cur.hit) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
     // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js). A countdown
     // on (the Megapede curled up, a second wind's armor: G.cd) halves this hit and counts down.
-    const shielded = !!G.cd, trait = hitBy(m, G.cur.ans, typed, shielded, G.cur);
+    const shielded = !!G.cd, trait = hitBy(m, G.cur.hit ?? G.cur.ans, typed, shielded, G.cur);
     const cdWas = G.cd;
     if (shielded) { G.cd = countDown(G.cd); }
     // A spell drawn backwards fizzles at half damage.
@@ -1755,7 +1757,7 @@ function submit() {
     // time against its band's, up to 3×; the Legend's exam and a borrowed review go by their own
     // band (curBand). Then crits, traits, power hits and the totem.
     const effort = effortOf(curBand(), G.cur.key);
-    let dmg = Math.max(1, Math.round(chargedHit(G.cur.ans, G.cur.charge) * effort * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
+    let dmg = Math.max(1, Math.round(chargedHit(G.cur.hit ?? G.cur.ans, G.cur.charge) * effort * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
     // Boss Guard: a boss (a mega boss and the Legend too) loses at most BOSS_GUARD of its full HP
     // to one hit, crits and Hero Moments included, so it always takes at least three hits.
     const guardCap = m.boss ? Math.ceil(G.max * BOSS_GUARD) : Infinity;
@@ -1809,7 +1811,7 @@ function submit() {
     // problem, or the monster beaten.
     saveRun(hpAfter <= 0 ? "beaten" : "next", { hp: hpAfter });
     chompAct(pose).then(() => {
-      if (pose && G.cur.op === "more") { G.input = ""; ansUI(); }
+      if (pose && (G.cur.op === "more" || G.cur.op === "less")) { G.input = ""; ansUI(); }
       sfx.launch(G.streak);
       if (mo) G.spellShot = null; // a Hero Moment plays instead of the throw
       return mo ? heroMoment(mo, typed, crit) : fly(typed, crit);
@@ -2262,9 +2264,9 @@ function chestScratchClose(C, wipe) {
 // The lock's problem: "4 + 3 = ?", or with the glowing ? in place of the □ ("7 + ? = 10").
 function lockHTML(p) {
   const B = '<span class="blank" id="lockAns" data-lockans>?</span>';
-  let t = p.op === "more" ? `${p.x} <small class="or">or</small> ${p.y}` : p.op === "/" || p.frac ? stacked(esc(p.q)) : esc(bigText(p.q));
+  let t = p.op === "more" || p.op === "less" ? `${p.x} <small class="or">or</small> ${p.y}` : p.op === "/" || p.frac ? stacked(esc(p.q)) : esc(bigText(p.q));
   if (t.includes("□")) t = t.replace("□", B);
-  else t += (p.op === "more" ? "<br>" : " = ") + B;
+  else t += (p.op === "more" || p.op === "less" ? "<br>" : " = ") + B;
   if (p.op === "≈") t += `<small class="to">nearest ${bigText(p.to)}</small>`;
   return t;
 }
@@ -5030,6 +5032,7 @@ function chompFor(p, input) {
   if (!onChompers()) return null;
   if (p.op === "○" && p.sym) return chompPose(input, p.sym);
   if (p.op === "more") return morePose(p.x, p.y, input);
+  if (p.op === "less") return lessPose(p.x, p.y, input);
   return null;
 }
 // Draws him with his mouth opening "left" or "right", or "shut" (=, keeping the way he faced),

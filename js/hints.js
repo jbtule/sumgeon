@@ -1,7 +1,7 @@
 import { coinsSvg, coinFact, findFact, coinOf, pileOf, COINS } from "./coins.js";
 import { unitName, fractionFact, roundFact, rectFact, fracCompareFact, areaMoreSvg, areaMoreHint, rectFactOf } from "./third.js";
 import { hiddenFact } from "./missing.js";
-import { moreFact } from "./balance.js";
+import { moreFact, lessFact } from "./balance.js";
 import { threeFact, tenOf, tenPairOf, sumFact } from "./three.js";
 import { arrayFact } from "./arrays.js";
 import { clockSvg, clockFact, clockFactHint, elapsedSvg, inHour } from "./clock.js";
@@ -343,11 +343,16 @@ function balanceHint(f, worked) {
     grownups: "The equal sign means both sides are the same amount, not \"the answer comes next\". Kids work out the side they know, then find what makes the other side match." };
 }
 
-// Which is more (K): line the dots up, and the longer row is more.
+// Which is more (K): line the dots up, and the longer row is more. Which is less: the row with
+// fewer runs out first. Two the same: neither runs out first, they're equal. Nothing ringed before
+// answering (the rows show it).
 function moreHint(f, worked) {
   const model = svg(12 + 10 * 17, 44, dotRow(12, [[f.x, C.a]]) + dotRow(32, [[f.y, C.b]]), `${plural(f.x, "dot")} and ${plural(f.y, "dot")}`);
-  return { model, say: `Line them up: the longer row is more. More = ${worked ? f.ans : "?"}`,
-    grownups: "Which is more: kids line up two groups and see which row is longer, before they compare with the < and > signs in 1st grade." };
+  const less = f.op === "less", word = less ? "Less" : "More", end = `${word} = ${worked ? f.ans : "?"}`;
+  const rule = f.x === f.y ? "Line them up: neither row runs out first. They're equal." : less ? "Line them up: the one with fewer runs out first." : "Line them up: the longer row is more.";
+  return { model, say: `${rule} ${end}`,
+    grownups: less ? "Which is less (or fewer): kids line up two groups, and the row that runs out first has fewer. The same rows, neither runs out: equal."
+      : "Which is more: kids line up two groups and see which row is longer, before they compare with the < and > signs in 1st grade." };
 }
 
 // A number bond: the whole on top, its two parts below, the hidden part a glowing ring with "?".
@@ -842,10 +847,13 @@ const FLASH_WHY = {
   d: "How many at a glance: kids learn the dice patterns as pictures and see small groups inside them (a 5 is the 4 corners and 1 in the middle), so they know how many without counting one by one.",
   f: "Five-frames: 5 boxes in a row. Kids see how many are full, and how many empty, so 4 is \"one less than 5\" at a glance.",
   o: "Dominoes: each half is a small group seen at a glance, and the two halves put together make the whole: 3 and 2 make 5.",
-  s: "Small groups: kids spot each little group without counting it (2, 2 and 1), then put them together."
+  s: "Small groups: kids spot each little group without counting it (2, 2 and 1), then put them together.",
+  r: "Counting a set: touch each one once and say one number for it. The last number said is how many.",
+  x: "Counting a scattered set: touch each one once (moving it, or marking it, so none is counted twice). The last number said is how many.",
+  t: "Ten-frames: the top row is 5, so 7 is 5 and 2 more; a full frame is 10, so the teens are 10 and some more (14 is a full frame and 4)."
 };
 function flashHintFor(f, worked) {
-  return { model: fitted(flashSvg(f, { hint: true }), 90, "the dots, in groups"), say: flashHint(f, worked).say, grownups: FLASH_WHY[f.kind] };
+  return { model: fitted(flashSvg(f, { hint: true, worked }), 90, f.count ? "the counters, with the hint on them" : "the dots, in groups"), say: flashHint(f, worked).say, grownups: FLASH_WHY[f.kind] };
 }
 
 // Reading charts (Graphzilla, js/charts.js): drawn on the chart itself. In a fight on the
@@ -897,7 +905,7 @@ export function hintFor(f, worked) {
   if (f.op === "○" && Math.max(Number(f.l), Number(f.r)) >= 100) return compare1000Hint(f, worked);
   if (f.op === "▦") return arrayHint(f, worked);
   if (f.op === "○" || f.op === "=") return balanceHint(f, worked);
-  if (f.op === "more") return moreHint(f, worked);
+  if (f.op === "more" || f.op === "less") return moreHint(f, worked);
   if (f.op === "/") return fractionHint(f, worked);
   if (f.op === "≈") return roundHint(f, worked);
   if (f.op === "▭") return rectHint(f, worked);
@@ -1078,9 +1086,12 @@ export const STRATEGIES = [
   { title: "How many at a glance", grade: "K", f: flashFactOf("⁙d5") },
   { title: "Five-frames", grade: "K", f: flashFactOf("⁙f4") },
   { title: "Dominoes", grade: "K", f: flashFactOf("⁙o3,2") },
+  { title: "Count a set", grade: "K", f: flashFactOf("⁙x8") },
+  { title: "Teens on ten-frames", grade: "K", f: flashFactOf("⁙t14") },
   { title: "Ten-frame", grade: "K", f: { op: "+", x: 3, y: 4 } },
   { title: "Adding zero", grade: "K", f: { op: "+", x: 4, y: 0 } },
   { title: "Which is more", grade: "K", f: moreFact(7, 4) },
+  { title: "Which is less", grade: "K", f: lessFact(7, 4) },
   { title: "Make 10 partners", grade: "K", f: hiddenFact("+", 7, 3) },
   { title: "Number bonds", grade: "K", f: hiddenFact("+", 4, 2) },
   { title: "The missing number", grade: "1st", f: hiddenFact("+", 7, 8) },
@@ -1108,6 +1119,7 @@ export const STRATEGIES = [
   { title: "Counting coins", grade: "1st", f: coinFact({ q: 0, d: 1, n: 1, p: 2 }) },
   { title: "Arrays as equal rows", grade: "2nd", f: arrayFact(3, 5) },
   { title: "Count on", grade: "K", f: patternFact("ones", [4, 5, 6, 7], 3) },
+  { title: "Counting across a ten", grade: "K", f: patternFact("decades", [27, 28, 29, 30], 3) },
   { title: "Count back", grade: "K", f: patternFact("back", [10, 9, 8, 7], 3) },
   { title: "Skip counting", grade: "1st–2nd", f: patternFact("fives", [15, 20, 25, 30, 35], 4) },
   { title: "What's missing", grade: "2nd", f: patternFact("middle", [20, 30, 40, 50], 1) },

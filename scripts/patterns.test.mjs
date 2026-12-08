@@ -21,7 +21,11 @@ for (const { id } of PATTERN_LEVELS) {
     assert.ok(p.nums.every((n) => Number.isInteger(n) && n >= 1), what);
     assert.ok(p.nums.length === 4 || p.nums.length === 5, what);
     if (id === "middle") assert.ok(p.blank > 0 && p.blank < p.nums.length - 1, `${what}: the □ is in the middle`);
-    else assert.equal(p.blank, p.nums.length - 1, `${what}: the □ comes last`);
+    // Counting to 100 (K): the □ anywhere, and every row crosses a ten (30 to 80).
+    else if (id === "decades") {
+      const T = p.nums.find((n) => n % 10 === 0);
+      assert.ok(step === 1 && T >= 30 && T <= 80 && p.nums.length === 4 && p.nums[0] < T, `${what}: across a ten`);
+    } else assert.equal(p.blank, p.nums.length - 1, `${what}: the □ comes last`);
     // Each level's range (the standards').
     const hi = Math.max(...p.nums);
     if (id === "ones" || id === "back") assert.ok(hi <= 20, what);
@@ -95,6 +99,29 @@ assert.equal(patternHint({ nums: [10, 9, 8, 7], blank: 3, ans: 7, step: -1 }, tr
 assert.deepEqual(patternHint(mid, false).hops.labels, ["+2", "+2", "+2"]);
 assert.equal(patternHint(mid, false).say, "Count on by 2s: 2, … What's missing?");
 assert.equal(patternHint({ nums: [3, 9, 15, 21, 27], blank: 4, ans: 27, step: 6 }, false).say, "3 to 9 is +6. Is that the rule all along? What comes next?", "a rule: the kid finds it");
+// Counting to 100 across a ten (the Cellar, K.NS.A.1): keys as shown, the □ anywhere; the hint is
+// the step over the ten, never the ten itself.
+{
+  const { patternFacts, patternFactOf } = await import("../js/patterns.js");
+  const dec = patternFacts().filter((f) => f.set === "decades");
+  assert.equal(dec.length, 24);
+  for (const f of dec) {
+    assert.deepEqual(patternFactOf(f.key), f, f.key);
+    const b = patternHint(f, false), w = patternHint(f, true);
+    assert.ok(!new RegExp(`\\b${f.ans}\\b`).test(b.say) && w.say.endsWith(`= ${f.ans}`), `${f.key}: ${b.say} / ${w.say}`);
+    assert.ok(b.hops.strong.every((i) => i >= 0 && i < f.nums.length - 1), f.key);
+  }
+  const ten = patternFactOf("…27,28,29,□"), mid = patternFactOf("…59,□,61,62"), first = patternFactOf("…□,80,81,82");
+  assert.equal(patternHint(ten, false).say, "Count on: 27, 28, 29, … After 29 comes the next ten. What comes next?");
+  assert.equal(patternHint(mid, false).say, "Count on: 59, … After 59 comes the next ten. What's missing?");
+  assert.equal(patternHint(first, false).say, "Count on to 80. What comes just before it? What's missing?");
+  assert.equal(patternHint(first, true).say, "Each slime is 1 more. 80 − 1 = 79");
+  assert.equal(spokenPattern(first), "Blank, eighty, eighty-one, eighty-two. What's missing?");
+  assert.equal(spokenPatternAnswer(first), "Seventy-nine is missing.");
+  assert.equal(spokenPattern(patternFactOf("…28,29,30,□")), "Twenty-eight, twenty-nine, thirty. What comes next?");
+  // The old rows keep their levels: 1 to 20 is "ones", the Hall's from 95 "to120".
+  assert.deepEqual(["…17,18,19,□", "…97,98,99,□"].map((k) => patternFactOf(k).set), ["ones", "to120"]);
+}
 
 // Odd and even: the count is right, varies, and is never all of them.
 for (const lv of ODD_LEVELS) {

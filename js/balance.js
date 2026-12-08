@@ -78,23 +78,52 @@ export function balanceFacts() {
 /* ---------- which is more (kindergarten) ----------
    Comparing without symbols (K.NS.C): "7 or 4", and the answer is the bigger number, typed on
    the number pad. Chompers asks it in the Counting Cellar (he eats the bigger number, so it's his
-   hit too). Key "M4,7", smaller first; it's shown either way round. Never two the same. */
+   hit too). Key "M4,7", smaller first; it's shown either way round.
+   Which is less (K.NS.C.10–11, "less" and "fewer"): "Which is less, seven or four?", key "L4,7",
+   the smaller number typed. Chompers still eats the bigger one (his mouth always opens to the
+   bigger, as < and > will in 1st grade), so the answer is the one he leaves: his Big Bite hits for
+   the bigger number all the same (`hit`).
+   Equal (the class's "greater than, less than or equal to", to 10): a few pairs the same,
+   "Which is more, five or five?" (M5,5; L5,5 for less), answered by typing the number: both sides
+   are it, so there's nothing else to type, and no new key. Chompers does his happy bounce, and a
+   miss says "Five and five are equal." */
 export function moreFact(x, y) {
   const a = Math.min(x, y), b = Math.max(x, y);
   return { op: "more", x, y, ans: b, q: x + " or " + y, key: "M" + a + "," + b };
 }
-export function moreFactOf(key, rnd) {
-  const [a, b] = key.slice(1).split(",").map(Number);
-  return (rnd || Math.random)() < 0.5 ? moreFact(b, a) : moreFact(a, b);
+export function lessFact(x, y) {
+  const a = Math.min(x, y), b = Math.max(x, y);
+  return { op: "less", x, y, ans: a, hit: b, q: x + " or " + y, key: "L" + a + "," + b };
 }
+export function moreFactOf(key, rnd) {
+  const [a, b] = key.slice(1).split(",").map(Number), make = key[0] === "L" ? lessFact : moreFact;
+  return (rnd || Math.random)() < 0.5 ? make(b, a) : make(a, b);
+}
+// The equal pairs, in the levels to 10: four for "more", four for "less".
+export const EQUAL_MORE = [4, 6, 8, 10], EQUAL_LESS = [3, 5, 7, 9];
 export function moreFacts() {
   const out = [];
   for (let b = 2; b <= 10; b++) for (let a = 1; a < b; a++) out.push(moreFact(a, b));
+  EQUAL_MORE.forEach((n) => out.push(moreFact(n, n)));
   return out;
 }
+// Which is less: every pair to 5 (10), then a sample to 10 (15: each bigger number 6 to 10 against
+// one next to it, two below and four below, so the close ones, the hardest, are always there), and
+// the four equal pairs. A sample, not all 45, so the Cellar's 60% isn't held up by a second copy
+// of which is more (balance-sim).
+export function lessFacts() {
+  const out = [];
+  for (let b = 2; b <= 5; b++) for (let a = 1; a < b; a++) out.push(lessFact(a, b));
+  for (let b = 6; b <= 10; b++) for (const d of [1, 3, 5]) out.push(lessFact(b - d, b));
+  EQUAL_LESS.forEach((n) => out.push(lessFact(n, n)));
+  return out;
+}
+// More, then less, to 5 (the class: "compare 0–5, more and less"), then to 10 with equal.
 export const MORE_LEVELS = [
-  { name: "Which is more, to 5", has: (f) => f.ans <= 5 },
-  { name: "Which is more, to 10", has: () => true }
+  { name: "Which is more, to 5", has: (f) => f.op === "more" && f.x !== f.y && f.ans <= 5 },
+  { name: "Which is less, to 5", has: (f) => f.op === "less" && f.x !== f.y && f.hit <= 5 },
+  { name: "Which is more, to 10", has: (f) => f.op === "more" },
+  { name: "Which is less, to 10", has: (f) => f.op === "less" }
 ];
 
 /* ---------- comparing three-digit numbers (2nd grade, 2.NBT.A.4) ----------

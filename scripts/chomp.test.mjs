@@ -2,9 +2,9 @@
 // symbol, what he does for each pick against each right answer, "which is more", and his art in
 // each pose (monsters.js chompersArt), for every look.
 import assert from "node:assert/strict";
-import { chompPose, mouthOf, symOf, morePick, morePose, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "../js/chomp.js";
+import { chompPose, mouthOf, symOf, morePick, morePose, lessPick, lessPose, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "../js/chomp.js";
 import { MON, LOOKS, lookOf, svg, CHOMP_SHUT } from "../js/monsters.js";
-import { compareFact, balanceFacts, moreFacts } from "../js/balance.js";
+import { compareFact, balanceFacts, moreFacts, lessFacts } from "../js/balance.js";
 
 // The mouth: < opens to the right side (3 < 8, toward the 8), > to the left, = shut.
 assert.equal(mouthOf("<"), "right");
@@ -55,7 +55,7 @@ for (const f of compares) {
 assert.equal(compareFact("3 + 4", "8").sym, "<");
 
 // Which is more ("7 or 4", typed): typing a side's number turns him to it; the bigger is right.
-for (const f of moreFacts()) for (const [x, y] of [[f.x, f.y], [f.y, f.x]]) {
+for (const f of moreFacts().filter((f) => f.x !== f.y)) for (const [x, y] of [[f.x, f.y], [f.y, f.x]]) {
   const big = Math.max(x, y), small = Math.min(x, y);
   const p = morePose(x, y, String(big));
   assert.ok(p.right && p.act === "chomp", `${x} or ${y}`);
@@ -67,6 +67,26 @@ for (const f of moreFacts()) for (const [x, y] of [[f.x, f.y], [f.y, f.x]]) {
 }
 assert.equal(morePick(7, 4, "7"), ">");
 assert.equal(morePick(7, 4, "4"), "<");
+// Which is less ("7 or 4", the smaller typed): his mouth still opens to the bigger number, so a right
+// answer chomps the bigger one and leaves the answer; typing the bigger faces the smaller and clacks.
+for (const f of lessFacts().filter((f) => f.x !== f.y)) for (const [x, y] of [[f.x, f.y], [f.y, f.x]]) {
+  const big = Math.max(x, y), small = Math.min(x, y);
+  const p = lessPose(x, y, String(small));
+  assert.ok(p.right && p.act === "chomp", `less: ${x} or ${y}`);
+  assert.equal(p.eat, x > y ? "left" : "right", `less: ${x} or ${y}: he eats the ${big}, leaving the ${small}`);
+  const q = lessPose(x, y, String(big));
+  assert.ok(!q.right && q.act === "clack" && q.bite === (x < y ? "left" : "right") && q.settle === p.mouth, `less: ${x} or ${y}: typing ${big}`);
+  assert.equal(f.hit, Math.max(f.x, f.y), "Big Bite: it hits for the bigger number he eats");
+}
+assert.equal(lessPick(7, 4, "4"), ">");
+// Two the same ("5 or 5", more or less): typing the number is "=", his happy bounce; anything else a clack.
+for (const f of moreFacts().concat(lessFacts()).filter((f) => f.x === f.y)) {
+  const pose = f.op === "more" ? morePose : lessPose, p = pose(f.x, f.y, String(f.x)), q = pose(f.x, f.y, String(f.x + 1));
+  assert.ok(p.right && p.act === "bounce" && p.eat === null, f.key);
+  assert.ok(!q.right && q.act === "clack", `${f.key}: another number`);
+  assert.equal(f.ans, f.x);
+}
+assert.equal(moreFacts().concat(lessFacts()).filter((f) => f.x === f.y).length, 8, "four equal pairs each");
 
 // Quick: the snap and the flip together stay well under 0.6 s.
 assert.ok(SNAP.length * SNAP_MS + FLIP_MS <= 450 && EAT_MS <= 300);

@@ -1,6 +1,6 @@
 // The Balance Hall: comparing and balancing problems, their keys, words and hints.
 import assert from "node:assert/strict";
-import { balanceFacts, balanceFactOf, compareFact, balanceFact, BALANCE_SETS, moreFacts, moreFact } from "../js/balance.js";
+import { balanceFacts, balanceFactOf, compareFact, balanceFact, BALANCE_SETS, moreFacts, moreFact, lessFacts, lessFact } from "../js/balance.js";
 import { pool, choose, factOf, BANDS } from "../js/learn.js";
 import { asks } from "../js/traits.js";
 import { MON } from "../js/monsters.js";
@@ -32,10 +32,30 @@ for (let i = 0; i < 50; i++) {
   assert.ok(!"○=".includes(choose("first", {}, { now: 0, asks: asks(mon("Minustaur")) })[0]), "Minustaur never compares");
 }
 
-// Which is more (K): two different numbers to 10, the answer the bigger one.
+// Which is more (K): two numbers to 10, the answer the bigger one; four pairs the same (equal,
+// answered by typing the number).
 const more = moreFacts();
-assert.equal(more.length, 45);
-assert.ok(more.every((f) => f.ans === Math.max(f.x, f.y) && f.x !== f.y && f.ans <= 10));
+assert.equal(more.length, 45 + 4);
+assert.ok(more.every((f) => f.ans === Math.max(f.x, f.y) && f.ans <= 10));
+assert.deepEqual(more.filter((f) => f.x === f.y).map((f) => f.key), ["M4,4", "M6,6", "M8,8", "M10,10"]);
+// Which is less: the smaller typed (key L4,7), hitting for the bigger (Chompers eats it).
+const less = lessFacts(), l74 = lessFact(7, 4);
+assert.equal(less.length, 10 + 15 + 4, "every pair to 5, a sample to 10 (the close ones too), four equal");
+assert.ok([6, 7, 8, 9, 10].every((b) => less.some((f) => f.hit === b && f.ans === b - 1)));
+assert.ok(less.every((f) => f.ans === Math.min(f.x, f.y) && f.hit === Math.max(f.x, f.y) && f.key === `L${f.ans},${f.hit}`));
+assert.deepEqual([l74.q, l74.ans, l74.key], ["7 or 4", 4, "L4,7"]);
+assert.deepEqual([factOf("L4,7", () => 0.9).q, factOf("L4,7", () => 0.1).q], ["4 or 7", "7 or 4"]);
+assert.equal(factOf("L4,7").op, "less");
+assert.equal(spokenProblem(l74), "Which is less, seven or four?");
+assert.equal(spokenFact(l74), "Four is less than seven.");
+assert.equal(spokenFact(lessFact(5, 5)), "Five and five are equal.");
+assert.equal(spokenFact(moreFact(6, 6)), "Six and six are equal.");
+assert.equal(hintFor(l74, false).say, "Line them up: the one with fewer runs out first. Less = ?");
+assert.equal(hintFor(moreFact(6, 6), false).say, "Line them up: neither row runs out first. They're equal. More = ?");
+// The levels: more, then less, to 5 (no equal pairs), then each to 10.
+assert.deepEqual(BANDS.more.levels.map((l) => l.name), ["Which is more, to 5", "Which is less, to 5", "Which is more, to 10", "Which is less, to 10"]);
+assert.ok(pool("more").filter((f) => f.level < 2).every((f) => !/^.(\d+),\1$/.test(f.key) && (f.hit ?? f.ans) <= 5));
+assert.ok(pool("more").filter((f) => f.level === 1 || f.level === 3).every((f) => f.op === "less"));
 const m74 = moreFact(7, 4);
 assert.deepEqual([m74.q, m74.ans, m74.key], ["7 or 4", 7, "M4,7"]);
 assert.deepEqual([factOf("M4,7", () => 0.9).q, factOf("M4,7", () => 0.1).q], ["4 or 7", "7 or 4"]);

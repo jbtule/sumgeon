@@ -67,11 +67,12 @@ assert.ok(none.filter((a) => !AHEAD.includes(a.kind)).every((a) => a.secret));
 assert.ok(none.filter((a) => a.kind === "track").every((a) => !a.started && a.progress));
 assert.deepEqual(award({ facts: {}, wings: {} }, {}, 1), []);
 
-// Champion: the mega boss that opens the last chapter (the Cellar has 2 chapters: 1 mega boss).
-assert.equal(megasNeeded("cellar"), 1);
+// Champion: the mega boss that opens the last chapter (the Cellar has 3 chapters since 2026-12-07: 2 mega
+// bosses; one already earned with 1 stays earned, as everything earned does).
+assert.equal(megasNeeded("cellar"), 2);
 for (const w of WINGS) assert.ok(megasNeeded(w.id) >= 1 && megasNeeded(w.id) === Math.max(...PATHS[w.id].map((s) => s.chapter)) - 1);
 let earned = {};
-const wings = { cellar: { megas: 1 }, hall: { megas: 1 } };
+const wings = { cellar: { megas: 2 }, hall: { megas: 1 } };
 let got = award({ facts: {}, wings }, earned, 100);
 assert.deepEqual(got.map((a) => a.id), ["champion:cellar"]);
 assert.equal(earned["champion:cellar"], 100);
