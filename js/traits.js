@@ -63,7 +63,7 @@ export const isDice = (op, key) => op === "+" && /^\+[1-6],[1-6]$/.test(String(k
 // numbers (Σ, its strand in the Hall), Halfling fractions. No one else adds three numbers.
 export function asks(m) {
   const k = kind(m);
-  if (k === "Chompers") return (op) => op === "○" || op === "more";
+  if (k === "Chompers") return (op) => op === "○" || op === "more" || op === "less";
   // The Equal Twins balance, and say whether an equation is true (and fix a false one).
   if (k === "Equal Twins") return (op) => op === "=" || op === "✓" || op === "✎";
   // Judo Judy, the Hall's boss, asks the Hall's whole mix: adding (and flipping it), taking

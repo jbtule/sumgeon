@@ -8,9 +8,9 @@
 import { facts } from "./problems.js";
 import { coinFacts, coinFactOf, COIN_LEVELS } from "./coins.js";
 import { twoDigitFacts, twoLevel } from "./twodigit.js";
-import { balanceFacts, balanceFactOf, inSet, moreFacts, moreFactOf, MORE_LEVELS, compare1000Facts } from "./balance.js";
+import { balanceFacts, balanceFactOf, inSet, moreFacts, lessFacts, moreFactOf, MORE_LEVELS, compare1000Facts } from "./balance.js";
 import { hiddenFactOf, kinderHidden, firstHidden, canHide } from "./missing.js";
-import { timesTens, fractionFacts, fractionFactOf, roundFacts, roundFactOf, rectFacts, rectFactOf, fracCompareFacts } from "./third.js";
+import { timesTens, fractionFacts, fractionFactOf, roundFacts, roundFactOf, rectFacts, rectFactOf, fracCompareFacts, twoStepFacts } from "./third.js";
 import { threeFacts, threeFactOf, sumFacts, SUM_LEVELS } from "./three.js";
 import { arrayFacts, arrayFactOf, ARRAY_LEVELS } from "./arrays.js";
 import { clockFacts, clockFactOf, TIME_LEVELS } from "./clock.js";
@@ -20,7 +20,7 @@ import { lineFacts, lineFactOf } from "./numberline.js";
 import { pvFacts, pvFactOf, PV_GAME_LEVELS } from "./placevalue.js";
 import { dollarFacts, dollarFactOf, DOLLAR_GAME_LEVELS } from "./dollars.js";
 import { shapeFacts, shapeFactOf, SHAPE_STRANDS, isDrawKey } from "./shapes.js";
-import { flashFacts, flashFactOf, FLASH_LEVELS } from "./flash.js";
+import { flashFacts, flashFactOf, FLASH_LEVELS, COUNT_LEVELS } from "./flash.js";
 import { chartFacts, chartFactOf, CHART_LEVELS } from "./charts.js";
 import { lengthGameFacts, lengthGameFactOf, LENGTH_LEVELS } from "./length.js";
 import { asks as asksOf, regroups } from "./traits.js";
@@ -62,8 +62,10 @@ export const BANDS = {
     levels: [
       { name: "Within 5, with zero", has: within(5) },
       { name: "Within 10", has: within(10) },
-      { name: "Make 10 and number bonds", has: (f) => hidden(f) && f.fact.ans <= 10 },
-      { name: "10 and some more", has: any(teen, (f) => hidden(f) && f.x === 10) }
+      // In a K class's order (2026-12-07, wings.js PATHS.cellar): 10 and some more (with the teens
+      // counted on two ten-frames), then make 10 and number bonds. The same facts in each.
+      { name: "10 and some more", has: any(teen, (f) => hidden(f) && f.x === 10) },
+      { name: "Make 10 and number bonds", has: (f) => hidden(f) && f.fact.ans <= 10 }
     ]
   },
   // The Balance Hall, in the order of its path (wings.js PATHS): within 20, crossing 10, doubles,
@@ -120,7 +122,7 @@ export const BANDS = {
   // fractions, then area and perimeter.)
   third: {
     label: "3rd grade", grade: 3, hearts: 5, fluentMs: 4000,
-    facts: () => facts().concat(timesTens(), fractionFacts(), roundFacts(), rectFacts(), lineFacts(), fracCompareFacts()),
+    facts: () => facts().concat(timesTens(), fractionFacts(), roundFacts(), rectFacts(), lineFacts(), fracCompareFacts(), twoStepFacts()),
     levels: [
       { name: "Rounding", has: is("≈") },
       { name: "× 0, 1, 2, 5 and 10", has: times([0, 1, 2, 5, 10]) },
@@ -129,6 +131,11 @@ export const BANDS = {
       { name: "÷ 1, 2, 5 and 10", has: divide([1, 2, 5, 10]) },
       { name: "÷ 3, 4 and 6", has: divide([3, 4, 6]) },
       { name: "÷ 7, 8 and 9", has: divide([7, 8, 9]) },
+      // Two steps with a letter for the unknown (3.RA.D.9, a priority standard; third.js
+      // twoStepFacts): equations ("4 × 6 + 5 = n", "n = 30 − 3 × 7"), then short story problems,
+      // read aloud. Two steps take longer than a fact, and a story has to be heard first.
+      { name: "Two steps with n", has: (f) => f.op === "E" && f.set === "steps3", fluentMs: 12000 },
+      { name: "Two-step stories", has: (f) => f.op === "E" && f.set === "story3", fluentMs: 20000 },
       { name: "× tens", has: tens },
       // Perimeter adds four sides: longer than a table fact.
       { name: "Area and perimeter", has: (f) => f.op === "▭" && (f.kind === "a" || f.kind === "p"), fluentMs: 8000 },
@@ -188,9 +195,12 @@ export const BANDS = {
   // the Cellar's 60% and nobody's open levels change; fluent at 5 s.
   flashK: { label: "Dot flash", strand: true, hearts: 7, fluentMs: 5000,
     facts: () => flashFacts().concat(facts().filter((f) => f.op === "+" && f.x >= 1 && f.x <= 6 && f.y >= 1 && f.y <= 6 && f.ans <= 10)),
-    levels: FLASH_LEVELS.map((l) => ({ name: l.name, has: (f) => l.keys.includes(f.key) })).concat([{ name: "Dice sums", has: is("+") }]) },
-  // Which is more (K): Chompers in the Cellar.
-  more: { label: "Which is more", strand: true, hearts: 7, fluentMs: 4000, facts: moreFacts, levels: MORE_LEVELS },
+    // Then counting a set (K.NS.B, flash.js COUNT_LEVELS): 6 to 10 before the dice sums, 11 to 20
+    // after them, with the teens (the path's order).
+    levels: FLASH_LEVELS.concat(COUNT_LEVELS[0]).map((l) => ({ name: l.name, has: (f) => l.keys.includes(f.key) }))
+      .concat([{ name: "Dice sums", has: is("+") }, { name: COUNT_LEVELS[1].name, has: (f) => COUNT_LEVELS[1].keys.includes(f.key) }]) },
+  // Which is more, and which is less (K): Chompers in the Cellar.
+  more: { label: "Which is more", strand: true, hearts: 7, fluentMs: 4000, facts: () => moreFacts().concat(lessFacts()), levels: MORE_LEVELS },
   // Three numbers (1st grade): Triceraplus in the Hall, 4 + 3 + 6 with a ten to find. A second more
   // than the Hall's time, for reading three numbers.
   three: { label: "Three numbers", strand: true, hearts: 7, fluentMs: 5000, facts: threeFacts, levels: [{ name: "Three numbers", has: is("Σ") }] },
@@ -215,7 +225,7 @@ export const BANDS = {
   timeT: { label: "Time: minutes", strand: true, hearts: 5, fluentMs: 8000, facts: clockFacts, levels: levelsOf(TIME_LEVELS, "tower") },
   // What comes next (Slimelipsis, js/patterns.js): counting on and back in the Cellar (K), to 120
   // and by 5s in the Hall (1st), by 2s and 100s, what's missing, and odd and even in the Mines (2nd).
-  patK: { label: "Patterns: count on", strand: true, hearts: 7, fluentMs: 5000, facts: patternFacts, levels: levelsOf(PATTERN_GAME_LEVELS, "cellar", ["ones", "back", "tens"]) },
+  patK: { label: "Patterns: count on", strand: true, hearts: 7, fluentMs: 5000, facts: patternFacts, levels: levelsOf(PATTERN_GAME_LEVELS, "cellar", ["ones", "back", "tens", "decades"]) },
   patH: { label: "Patterns: to 120", strand: true, hearts: 7, fluentMs: 5000, facts: patternFacts, levels: levelsOf(PATTERN_GAME_LEVELS, "hall") },
   // Patterns from a rule (4th grade, 4.RA.C): Slimelipsis visiting the Fraction Forge.
   patF: { label: "Patterns: rules", strand: true, hearts: 5, fluentMs: 6000, facts: patternFacts, levels: levelsOf(PATTERN_GAME_LEVELS, "forge") },
@@ -230,14 +240,15 @@ export const BANDS = {
   shapesK: { label: "Shapes", strand: true, hearts: 7, fluentMs: 6000, facts: shapeFacts, levels: shapeLevels("shapesK") },
   shapesH: { label: "Shapes: halves and fourths", strand: true, hearts: 7, fluentMs: 6000, facts: shapeFacts, levels: shapeLevels("shapesH") },
   shapesM: { label: "Shapes: equal shares", strand: true, hearts: 5, fluentMs: 7000, facts: shapeFacts, levels: shapeLevels("shapesM") },
-  shapesT: { label: "Shapes: quadrilaterals", strand: true, hearts: 5, fluentMs: 6000, strict: true, facts: shapeFacts, levels: shapeLevels("shapesT") },
+  // (Its shape categories count right angles with 4th grade's keys, angles.js "∠R:…".)
+  shapesT: { label: "Shapes: quadrilaterals", strand: true, hearts: 5, fluentMs: 6000, strict: true, facts: () => shapeFacts().concat(shapeAngleFacts()), levels: shapeLevels("shapesT") },
   // Reading charts (Graphzilla, js/charts.js, batch 3), a strand in each stratum of its grade: tally
   // charts and picture charts in the Hall (1st grade), picture graphs and bar graphs in the Mines
   // (2nd), scaled ones in the Tower (3rd), frequency tables, line plots and graphs by 10s in the
   // Forge (4th). Reading a chart and counting along it takes longer than a fact from memory.
   chartsH: { label: "Charts: tally and picture", strand: true, hearts: 7, fluentMs: 7000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "hall") },
   chartsM: { label: "Charts: bar graphs", strand: true, hearts: 5, fluentMs: 7000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "mines") },
-  chartsT: { label: "Charts: scaled graphs", strand: true, hearts: 5, fluentMs: 8000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "tower") },
+  chartsT: { label: "Charts: scaled graphs, line plots", strand: true, hearts: 5, fluentMs: 8000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "tower") },
   chartsF: { label: "Charts: line plots", strand: true, hearts: 5, fluentMs: 9000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "forge") },
   // Measuring length (Rulerpillar, js/length.js, batch 3), a strand in each stratum of its grade:
   // longer or shorter in the Cellar (K); the longest and shortest, a string, cubes and paper clips,
@@ -322,6 +333,8 @@ export function scratchable(p, band) {
   if (!scratchCache) scratchCache = new Set(BANDS.fourth.facts().filter((f) => SCRATCH_SETS.includes(f.set)
     || (f.op === "F" && f.ans > 10) || (f.op === "u" && ![10, 100, 1000, 60].includes(f.per)) || (f.op === "∠" && f.kind === "add")).map(keyOf));
   if (p.key && scratchCache.has(p.key)) return true;
+  // 3rd grade's two steps with n (third.js): written down, a step at a time.
+  if (p.op === "E") return true;
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
   if (p.op === "ℓ") return p.kind === "addsub" && Math.max(p.a, p.b) >= 20;
   if (p.op === "▭") return "dPc".includes(p.kind);
@@ -381,7 +394,7 @@ export function scratchFrame(p) {
 }
 // A problem for a key, turned around half the time for + and ×.
 export function factOf(key, rnd) {
-  const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
+  const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "L": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
     "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact }[key[0]];
   if (own) return own(key, rnd);
   const op = key[0], [a, b] = key.slice(1).split(",").map(Number);
@@ -402,7 +415,7 @@ export function pool(bandKey) {
     const level = band.levels.findIndex((l) => l.has(f));
     if (level < 0) continue;
     seen[key] = true;
-    out.push({ key, op: f.op, ans: f.ans, level });
+    out.push(f.hit != null ? { key, op: f.op, ans: f.ans, hit: f.hit, level } : { key, op: f.op, ans: f.ans, level }); // hit: what it hits for, when not its answer (which is less: the bigger, Chompers eats it)
   }
   return (poolCache[bandKey] = out);
 }
@@ -1117,7 +1130,7 @@ export function typicalHit(m, open, bandKey) {
 // the hidden number: on average, the mean of the fact's two numbers. A drawn shape hits for its
 // strand's typical answer (drawHit).
 function hitValue(m, bandKey) {
-  return (f) => { if (isDrawKey(f.key)) return drawHit(bandKey); if (!m.blank || !"+-×÷".includes(f.key[0])) return f.ans; const [a, b] = f.key.slice(1).split(",").map(Number); return (a + b) / 2; };
+  return (f) => { if (isDrawKey(f.key)) return drawHit(bandKey); if (!m.blank || !"+-×÷".includes(f.key[0])) return f.hit ?? f.ans; const [a, b] = f.key.slice(1).split(",").map(Number); return (a + b) / 2; };
 }
 // Whether a key is one of a band's own facts (not an earlier grade's review, choose's opts.reviews).
 export function inBand(bandKey, key) {

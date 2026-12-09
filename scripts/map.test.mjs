@@ -178,7 +178,7 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.equal(P.open, S.open);
     assert.match(P.hits[0].text, new RegExp(S.grade));
   }
-  assert.match(cellar.pieces[0].hits[0].text, /Kindergarten · Chapter 2 of 2/);
+  assert.match(cellar.pieces[0].hits[0].text, /Kindergarten · Chapter 3 of 3/);
   assert.match(pieceSvg(forge, forge.pieces[0]), /Fraction Forge/);
   // The Forge is locked: a sealed portal and rock.
   assert.deepEqual(forge.pieces.map((p) => p.kind), ["portal", "rock"]);

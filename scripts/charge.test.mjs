@@ -223,7 +223,7 @@ console.log("charge: reviews in HP, the Hall's review charge, depth");
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.ok(/const effort = effortOf\(curBand\(\), G\.cur\.key\);/.test(app), "the hit's effort goes by its own band (the exam's, a borrowed review's)");
-  assert.ok(/chargedHit\(G\.cur\.ans, G\.cur\.charge\) \* effort \* \(crit \? 2 : 1\)/.test(app), "after the charge, before crits, traits and the rest");
+  assert.ok(/chargedHit\(G\.cur\.hit \?\? G\.cur\.ans, G\.cur\.charge\) \* effort \* \(crit \? 2 : 1\)/.test(app), "after the charge, before crits, traits and the rest");
   console.log("charge: effort");
 }
 // The effort shown on a hit (effortTag): only over 1×, rounded to ×1.5, ×2 or ×3.

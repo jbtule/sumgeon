@@ -45,7 +45,8 @@ export function factText(key) {
   if ("+-×÷Σ".includes(f.op) && !f.blank) text = `${f.q} = ${a}`;
   else if (f.op === "○") text = fill(f.q, f.sym);
   else if (f.op === "M") text = `${f.q}: ${a} is more`;
-  else if (f.op === "more") text = `${f.q}: ${a} is more`;
+  else if ((f.op === "more" || f.op === "less") && f.x === f.y) text = `${f.q}: equal`;
+  else if (f.op === "more" || f.op === "less") text = `${f.q}: ${a} is ${f.op}`;
   else if (f.op === "¢" && f.find) text = `How many ${f.q}? ${a}`;
   else if (f.op === "¢" && /^¢t?\d/.test(key) && Object.values(f.coins).reduce((s, n) => s + n, 0) === 1) text = `A ${coinOf(Object.keys(f.coins).find((k) => f.coins[k])).name} is ${a}¢`;
   else if (f.op === "¢") text = `${f.q} = ${a}¢`;
@@ -63,6 +64,7 @@ export function factText(key) {
   else if (f.op === "▭") text = `${f.kind === "a" ? "Area" : "Perimeter"} of ${f.w} by ${f.h} = ${a}`;
   else if (f.op === "✓") text = `${f.q}: ${f.sym === "T" ? "true" : "false"}`;
   else if (f.op === "◇" && f.draw) text = f.q;
+  else if (f.op === "◇" && /^(pic|fill|many|solid|pos)$/.test(f.kind)) text = said.replace(/\.$/, "").replace(/\b(two|three|four|five|six|seven|eight)\b/i, String(a)).replace(/a-gon/, "agon");
   else if (f.op === "◇" && f.shape) text = `${fill(f.q, a)} (${f.shape})`;
   else if (f.op === "⁙") text = { d: `A die's ${a}`, f: `${a} on a five-frame`, o: `A domino, ${f.groups.join(" and ")}: ${a}`, s: `Dots in groups, ${f.groups.join(" + ")}: ${a}` }[f.kind] || fill(f.q, a);
   else if (f.op === "↔" && f.kind === "where") text = `${a}/${f.d} on a number line`;
@@ -220,10 +222,10 @@ export function kindOf(key) {
   if (op === "¢" || op === "$") return "coins";
   if (op === "/" || op === "↔") return "fractions";
   if (op === "○" && key.includes("/")) return "fractions";
-  return { "ℓ": "length", "▥": "charts", "□": "missing", "M": "more", "○": "compare", "=": "balance", "✓": "truefalse", "✎": "truefalse", "Σ": "sums", "▦": "arrays", "⌚": "time", "…": "patterns", "◐": "oddeven", "#": "placevalue", "◇": "shapes", "⁙": "dots", "≈": "rounding", "▭": "area", "R": "remainders", "E": "steps", "F": "steps", "ƒ": "fracops", "d": "decimals", "∠": "angles", "u": "units", "P": "primes", "D": "coins" }[op] || "other";
+  return { "ℓ": "length", "▥": "charts", "□": "missing", "M": "more", "L": "more", "○": "compare", "=": "balance", "✓": "truefalse", "✎": "truefalse", "Σ": "sums", "▦": "arrays", "⌚": "time", "…": "patterns", "◐": "oddeven", "#": "placevalue", "◇": "shapes", "⁙": "dots", "≈": "rounding", "▭": "area", "R": "remainders", "E": "steps", "F": "steps", "ƒ": "fracops", "d": "decimals", "∠": "angles", "u": "units", "P": "primes", "D": "coins" }[op] || "other";
 }
 export const KIND_NAMES = {
-  dots: "Dot flash", more: "Which is more", missing: "Missing numbers", teens: "Teen facts (13 + 4)", compare: "Comparing", balance: "Balancing (equal sign)",
+  dots: "Dot flash and counting", more: "Which is more or less", missing: "Missing numbers", teens: "Teen facts (13 + 4)", compare: "Comparing", balance: "Balancing (equal sign)",
   truefalse: "True or false", sums: "Three or more numbers", two: "Two-digit + and −", three: "Three-digit + and −", placevalue: "Place value",
   coins: "Coins and money", time: "Telling time", patterns: "Counting patterns", oddeven: "Odd and even", arrays: "Arrays", shapes: "Shapes",
   tens: "× tens", big: "÷ past 12", rounding: "Rounding", fractions: "Fractions", area: "Area and perimeter",

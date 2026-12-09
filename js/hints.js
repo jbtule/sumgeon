@@ -1,7 +1,7 @@
 import { coinsSvg, coinFact, findFact, coinOf, pileOf, COINS } from "./coins.js";
 import { unitName, fractionFact, roundFact, rectFact, fracCompareFact, areaMoreSvg, areaMoreHint, rectFactOf } from "./third.js";
 import { hiddenFact } from "./missing.js";
-import { moreFact } from "./balance.js";
+import { moreFact, lessFact } from "./balance.js";
 import { threeFact, tenOf, tenPairOf, sumFact } from "./three.js";
 import { arrayFact } from "./arrays.js";
 import { clockSvg, clockFact, clockFactHint, elapsedSvg, inHour } from "./clock.js";
@@ -11,6 +11,8 @@ import { lineSvg, lineHint, lineFactOf, shadeSvgOf } from "./numberline.js";
 import { pvSvg, pvHint, pvFactOf } from "./placevalue.js";
 import { dollarSvg, dollarHint, dollarFactOf, countedOf } from "./dollars.js";
 import { countSvg, countHint, drawHintSvg, drawHint, shapeFactOf, cutHintSvg, cutHint, CUT_WORD } from "./shapes.js";
+import { picSvg, fillSvg, composeHint } from "./compose.js";
+import { findSvg, findHint, FIND_KINDS } from "./findshapes.js";
 import { solidSvg as solid3Svg, allSolidsSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
@@ -343,11 +345,16 @@ function balanceHint(f, worked) {
     grownups: "The equal sign means both sides are the same amount, not \"the answer comes next\". Kids work out the side they know, then find what makes the other side match." };
 }
 
-// Which is more (K): line the dots up, and the longer row is more.
+// Which is more (K): line the dots up, and the longer row is more. Which is less: the row with
+// fewer runs out first. Two the same: neither runs out first, they're equal. Nothing ringed before
+// answering (the rows show it).
 function moreHint(f, worked) {
   const model = svg(12 + 10 * 17, 44, dotRow(12, [[f.x, C.a]]) + dotRow(32, [[f.y, C.b]]), `${plural(f.x, "dot")} and ${plural(f.y, "dot")}`);
-  return { model, say: `Line them up: the longer row is more. More = ${worked ? f.ans : "?"}`,
-    grownups: "Which is more: kids line up two groups and see which row is longer, before they compare with the < and > signs in 1st grade." };
+  const less = f.op === "less", word = less ? "Less" : "More", end = `${word} = ${worked ? f.ans : "?"}`;
+  const rule = f.x === f.y ? "Line them up: neither row runs out first. They're equal." : less ? "Line them up: the one with fewer runs out first." : "Line them up: the longer row is more.";
+  return { model, say: `${rule} ${end}`,
+    grownups: less ? "Which is less (or fewer): kids line up two groups, and the row that runs out first has fewer. The same rows, neither runs out: equal."
+      : "Which is more: kids line up two groups and see which row is longer, before they compare with the < and > signs in 1st grade." };
 }
 
 // A number bond: the whole on top, its two parts below, the hidden part a glowing ring with "?".
@@ -817,9 +824,21 @@ const SHAPE_WHY = {
   cut: "Cutting into equal shares (1st grade): one straight line through the middle makes halves; a second across it makes fourths. Any cut counts if the parts are the same size: a rectangle in four strips is fourths too.",
   parts: "Equal shares: a whole cut into same-size parts. 2 equal parts are halves, 3 thirds, 4 fourths (or quarters); more parts make each one smaller.",
   squares: "Rows and columns: a rectangle cut into same-size squares. Kids count a row, then count on by rows (4, 8, 12), the start of area and multiplication.",
-  unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole."
+  unit: "Unit fractions: a whole cut into equal parts. Each part is 1 over the number of parts: 4 equal parts, each is 1/4 of the whole.",
+  is: "Shape categories (3rd grade): a shape belongs to a group when it has what the group needs. A rectangle needs 4 square corners, a rhombus 4 sides the same length, a quadrilateral 4 sides. A square has all of these, so it's a rectangle, a rhombus and a quadrilateral, but not every rectangle is a square.",
+  quads: "Quadrilaterals: any shape with 4 straight sides, whatever its corners or how long its sides are. Squares, rectangles and rhombuses are all quadrilaterals. Kids count each shape's sides to sort them.",
+  many: "Shapes any way (kindergarten, K.GM.C.6): a shape is still that shape whatever its size or which way it's turned. A triangle on its tip is a triangle; a square turned on its corner is a square, not a new shape. Kids look for the sides and corners, not the way it sits.",
+  solid: "Solid shapes (kindergarten, K.GM.C): cubes, spheres, cones and cylinders, matched to things kids hold: a block, a ball, an ice cream cone, a can. A flat shape is like paper; a solid one you can pick up.",
+  pos: "Where things are (kindergarten, K.GM.C.7): above, below and next to, said about one thing (the table). Kids point the way the word goes, then count what's there.",
+  pic: "Shapes make pictures (kindergarten, K.GM.C.10): a house is a square and a triangle. Kids describe a picture by the shapes in it, touching each one as they count, so none is counted twice.",
+  fill: "Building with shapes (kindergarten, K.GM.C.10): kids fill an outline with pattern blocks, as in class. A hexagon is 6 triangles, 3 rhombuses or 2 trapezoids; the pieces fit with no gaps and no overlaps, and counting them tells how many it took."
 };
 function shapeHintFor(f, worked) {
+  // Building with shapes (compose.js): the picture with the asked kind counted partway, or the
+  // outline with its first piece in. In a fight, drawn on the problem's own picture (app.js).
+  if (f.kind === "pic") return { model: fitted(picSvg(f, { hint: true, worked }), 130, "the picture, with the hint on it"), say: composeHint(f, worked).say, grownups: SHAPE_WHY.pic };
+  if (FIND_KINDS.includes(f.kind)) return { model: fitted(findSvg(f, { hint: true, worked }), 110, "the shapes, with the hint on them"), say: findHint(f, worked).say, grownups: SHAPE_WHY[f.kind] };
+  if (f.kind === "fill") return { model: fitted(fillSvg(f, worked ? { worked } : { n: 1 }), 110, "the outline, with a piece in it"), say: composeHint(f, worked).say, grownups: SHAPE_WHY.fill };
   if (f.kind === "cut") return { model: fitted(cutHintSvg(f.whole, f.n, worked), 130, worked ? `a ${f.whole} in ${CUT_WORD[f.n]}` : `a ${f.whole}`), say: cutHint(f.whole, f.n, worked).say, grownups: SHAPE_WHY.cut };
   // A 3D shape: which one is it? Before answering, what to look for (in a fight, only the words
   // open, by the tiles); worked, the shape. Its flat faces: lit gold (on the turning shape in a
@@ -840,10 +859,13 @@ const FLASH_WHY = {
   d: "How many at a glance: kids learn the dice patterns as pictures and see small groups inside them (a 5 is the 4 corners and 1 in the middle), so they know how many without counting one by one.",
   f: "Five-frames: 5 boxes in a row. Kids see how many are full, and how many empty, so 4 is \"one less than 5\" at a glance.",
   o: "Dominoes: each half is a small group seen at a glance, and the two halves put together make the whole: 3 and 2 make 5.",
-  s: "Small groups: kids spot each little group without counting it (2, 2 and 1), then put them together."
+  s: "Small groups: kids spot each little group without counting it (2, 2 and 1), then put them together.",
+  r: "Counting a set: touch each one once and say one number for it. The last number said is how many.",
+  x: "Counting a scattered set: touch each one once (moving it, or marking it, so none is counted twice). The last number said is how many.",
+  t: "Ten-frames: the top row is 5, so 7 is 5 and 2 more; a full frame is 10, so the teens are 10 and some more (14 is a full frame and 4)."
 };
 function flashHintFor(f, worked) {
-  return { model: fitted(flashSvg(f, { hint: true }), 90, "the dots, in groups"), say: flashHint(f, worked).say, grownups: FLASH_WHY[f.kind] };
+  return { model: fitted(flashSvg(f, { hint: true, worked }), 90, f.count ? "the counters, with the hint on them" : "the dots, in groups"), say: flashHint(f, worked).say, grownups: FLASH_WHY[f.kind] };
 }
 
 // Reading charts (Graphzilla, js/charts.js): drawn on the chart itself. In a fight on the
@@ -895,7 +917,7 @@ export function hintFor(f, worked) {
   if (f.op === "○" && Math.max(Number(f.l), Number(f.r)) >= 100) return compare1000Hint(f, worked);
   if (f.op === "▦") return arrayHint(f, worked);
   if (f.op === "○" || f.op === "=") return balanceHint(f, worked);
-  if (f.op === "more") return moreHint(f, worked);
+  if (f.op === "more" || f.op === "less") return moreHint(f, worked);
   if (f.op === "/") return fractionHint(f, worked);
   if (f.op === "≈") return roundHint(f, worked);
   if (f.op === "▭") return rectHint(f, worked);
@@ -1076,9 +1098,12 @@ export const STRATEGIES = [
   { title: "How many at a glance", grade: "K", f: flashFactOf("⁙d5") },
   { title: "Five-frames", grade: "K", f: flashFactOf("⁙f4") },
   { title: "Dominoes", grade: "K", f: flashFactOf("⁙o3,2") },
+  { title: "Count a set", grade: "K", f: flashFactOf("⁙x8") },
+  { title: "Teens on ten-frames", grade: "K", f: flashFactOf("⁙t14") },
   { title: "Ten-frame", grade: "K", f: { op: "+", x: 3, y: 4 } },
   { title: "Adding zero", grade: "K", f: { op: "+", x: 4, y: 0 } },
   { title: "Which is more", grade: "K", f: moreFact(7, 4) },
+  { title: "Which is less", grade: "K", f: lessFact(7, 4) },
   { title: "Make 10 partners", grade: "K", f: hiddenFact("+", 7, 3) },
   { title: "Number bonds", grade: "K", f: hiddenFact("+", 4, 2) },
   { title: "The missing number", grade: "1st", f: hiddenFact("+", 7, 8) },
@@ -1106,6 +1131,7 @@ export const STRATEGIES = [
   { title: "Counting coins", grade: "1st", f: coinFact({ q: 0, d: 1, n: 1, p: 2 }) },
   { title: "Arrays as equal rows", grade: "2nd", f: arrayFact(3, 5) },
   { title: "Count on", grade: "K", f: patternFact("ones", [4, 5, 6, 7], 3) },
+  { title: "Counting across a ten", grade: "K", f: patternFact("decades", [27, 28, 29, 30], 3) },
   { title: "Count back", grade: "K", f: patternFact("back", [10, 9, 8, 7], 3) },
   { title: "Skip counting", grade: "1st–2nd", f: patternFact("fives", [15, 20, 25, 30, 35], 4) },
   { title: "What's missing", grade: "2nd", f: patternFact("middle", [20, 30, 40, 50], 1) },
@@ -1150,6 +1176,11 @@ export const STRATEGIES = [
   { title: "Equal shares", grade: "1st–2nd", f: shapeFactOf("◇parts:rect4g") },
   { title: "Rows and columns of squares", grade: "2nd", f: shapeFactOf("◇squares:3,4") },
   { title: "Unit fractions", grade: "3rd", f: shapeFactOf("◇unit:circle4") },
+  { title: "Shapes in a picture", grade: "K", f: shapeFactOf("◇pic:rocket:tri") },
+  { title: "Shapes any way", grade: "K", f: shapeFactOf("◇many:tri:a") },
+  { title: "Solid shapes", grade: "K", f: shapeFactOf("◇solid:sphere:d") },
+  { title: "Above, below, next to", grade: "K", f: shapeFactOf("◇pos:a:star:above") },
+  { title: "Building with shapes", grade: "K", f: shapeFactOf("◇fill:hex:tri") },
   { title: "Equal fractions", grade: "3rd", f: fractionFact(1, 2, 4) },
   { title: "Compare fractions: same size pieces", grade: "3rd", f: fracCompareFact("3/8", "5/8") },
   { title: "Compare fractions: same number of pieces", grade: "3rd", f: fracCompareFact("2/3", "2/6") },

@@ -2,17 +2,19 @@ import { DEV_SHA } from "./build.js";
 // Everything on screen: the game loop, the menu and players, and the attack animations.
 // Problems, monsters, saving, sound and speech live in their own modules.
 import { MON, svg, LOOKS, lookOf, allLooks, CHOMP_SHUT, bossForm, jerseyFrac } from "./monsters.js";
-import { chompPose, morePose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
+import { chompPose, morePose, lessPose, mouthOf, SNAP, FLIP_MS, SNAP_MS, EAT_MS } from "./chomp.js";
 import { spokenProblem, spokenFact } from "./problems.js";
 import { BANDS, choose, factOf, record as recordAnswer, untimed, helpFor, monsterHP, probeKey, tierOf, skipTo, SKIP_PROBES, SKIP_WINDOW, MAX_LEAP, fluentTime, fluentFor, spellKey, RECENT, pool, scratchable, scratchFrame, tenFrameable, drawHit, openLevels, waitFrom, waitRun, reachOf, chaptersOf, pathBands, reviewFacts, placeReviews, examKey, examFacts, examRound, examSize, hpOf, endlessKey, floorTypical, typicalHit, levelTypical, inBand, effortOf, reviewTimeOf, borrowFacts, borrowKey, BORROW_SHARE } from "./learn.js";
 import * as TF from "./tenframe.js";
+import { picSvg, fillSvg } from "./compose.js";
+import { findSvg, FIND_KINDS } from "./findshapes.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
 import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
-import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
+import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, fillAsk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
 import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, convertWings, markPath, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
@@ -553,10 +555,14 @@ function givenAnswer(p) {
     if (p.op === "✓") return G.input === "T" ? "True" : "False";
     if (p.op === "P") return G.input === "P" ? "prime" : "composite";
     if (p.op === "ℓ") return keyWord(p, G.input);
+    if (isYesNo(p)) return G.input === "Y" ? "Yes" : "No";
     return G.input;
   }
   return bigText(G.input);
 }
+// A shape category's question (3rd grade, "Is every square a rectangle?"), answered on the Yes and
+// No keys: length's two big keys.
+const isYesNo = (p) => !!p && p.op === "◇" && p.kind === "is";
 // The problem as shown: "3 + 4 =", or with a glowing □ for a missing number ("3 + □ = 7").
 const BLANK = '<span class="blank" id="blank">?</span>';
 const side = (lr, t) => `<span class="side" data-side="${lr}">${t}</span>`;
@@ -657,14 +663,15 @@ function probUI() {
   // 4th grade's (fourth.js, angles.js): a line of parts with the answer's □ (or two slots: a
   // remainder, a mixed number) in place, fractions stacked; an angle or a shape drawn over it.
   else if (p.op === "P") box.innerHTML = `<span class="pnum">${p.n}</span><span class="tfask">Prime or composite?</span>`;
-  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : "") + `<span class="${p.op === "∠" ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
+  // A two-step story (3rd grade, third.js): the story over its line, "n = □" (the voice reads it).
+  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : p.story ? `<span class="story">${esc(p.text)}</span>` : "") + `<span class="${p.op === "∠" || p.story ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
   // A comparison: each side in its own box, so Chompers can eat the bigger one (chompAct).
   // Fractions (the Tower) stacked, as the Tower shows them: 3/8 ○ 5/8. Big numbers (the Forge)
   // with commas, a little smaller.
   else if (p.sym && p.op === "○") box.innerHTML = `<span class="${p.big ? "cmp4" : ""}">${side("l", p.frac ? stacked(esc(p.l)) : esc(bigText(p.l)))} ${BLANK} ${side("r", p.frac ? stacked(esc(p.r)) : esc(bigText(p.r)))}</span>`;
   else if (p.blank || p.sym || p.op === "=") box.innerHTML = esc(p.q).replace("□", BLANK);
   // "7 or 4": which is more (K). The voice asks it; the answer box is the answer.
-  else if (p.op === "more") box.innerHTML = `${side("l", p.x)} <small class="or">or</small> ${side("r", p.y)}`;
+  else if (p.op === "more" || p.op === "less") box.innerHTML = `${side("l", p.x)} <small class="or">or</small> ${side("r", p.y)}`;
   // Fractions, stacked, with the glowing □ as the hidden numerator: 1/2 = □/4.
   else if (p.op === "/") box.innerHTML = stacked(esc(p.q)).replace("□", BLANK);
   // Rounding: 47 ≈ □, and to what.
@@ -694,12 +701,12 @@ function probUI() {
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
   document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓ".includes(p.op));
-  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : p.sym ? "cmp" : "num");
+  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.sym ? "cmp" : "num");
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
-  document.querySelector(".game").classList.toggle("find", !!p.find || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
@@ -813,12 +820,41 @@ function markTap(e) {
   if (!told.marked) { told.marked = 1; store.player(PID).set("told", told); }
 }
 $("prob").addEventListener("click", markTap);
+/* ---------- building with shapes: filling an outline (compose.js) ----------
+   A tap inside the outline puts a piece in the next open spot of its tiling (the pieces always
+   sit together, wherever the kid tapped); a tap on a placed piece takes the last one away; Clear
+   empties it. Full, the outline glows and the voice asks how many it took (once a problem). The
+   game never counts for the kid: the question is on screen from the start, and the answer is
+   typed and recorded like any. Mouse and touch alike (a click). */
+function fillTap(e) {
+  const t = e.target.closest("[data-fill]"), p = G.cur;
+  if (!t || !G.fill || !p || p.kind !== "fill" || G.busy || G.paused || !G.running) return;
+  const N = p.ans, was = G.fill.n, act = t.dataset.fill;
+  G.fill.n = act === "clear" ? 0 : act === "take" ? Math.max(0, was - 1) : Math.min(N, was + 1);
+  if (G.fill.n === was) return;
+  G.fill.pop = G.fill.n > was;
+  sfx.tick();
+  $("prob").innerHTML = shapeHTML(p);
+  ansUI();
+  if (G.fill.n === N) {
+    sfx.powerUp();
+    if (!G.fill.told) { G.fill.told = true; say("m", fillAsk(G.cur), false, asked(G.cur)); }
+  }
+}
+$("prob").addEventListener("click", fillTap);
 // A shape problem (Polly-Gon): what to draw (the voice says it too; the body flashes it), or the
 // shape to count over its line, with the hint drawn on it once it's open.
 function shapeHTML(p) {
   if (p.kind === "which") return `<span class="drawask">Tap the <b>${esc(p.solid)}</b></span>`;
+  // A shape category (3rd grade): the two shapes, and the question over the Yes and No keys.
+  if (p.kind === "is") return countSvg(p, { hint: G.hinted }) + `<span class="find tfask isask">Is every <b>${esc(p.subj)}</b> ${article(p.cat)}<b>${esc(p.cat)}</b>?</span>`;
   if (p.kind === "flat") return `<div class="solidpic" id="solidPic"></div><span class="find">Flat faces = ${BLANK}</span>`;
   if (p.kind === "cut") return `<span class="drawask">Cut it into <b>${CUT_WORD[p.n]}</b></span>`;
+  // Building with shapes: a picture made of shapes (its hint counts the asked kind on it), or an
+  // outline to fill, tapped (fillTap), with its question under it from the start.
+  if (FIND_KINDS.includes(p.kind)) return findSvg(p, { hint: G.hinted }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
+  if (p.kind === "pic") return picSvg(p, { hint: G.hinted }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
+  if (p.kind === "fill") return fillSvg(p, { n: G.fill ? G.fill.n : 0, tap: true, pop: G.fill && G.fill.pop && !reduced() }) + `<span class="find">${esc(p.q).replace("□", BLANK)}</span>`;
   if (p.draw) return `<span class="drawask">Draw ${article(p.shape)}<b>${esc(p.shape)}</b></span>`;
   const pic = countSvg(p, { hint: G.hinted });
   if (p.kind === "unit") return pic + `<span class="find">Each part = <span class="frac"><span>1</span><span>${BLANK}</span></span></span>`;
@@ -930,6 +966,8 @@ function shownFact(p, ans) {
   if (p.op === "◇") {
     if (p.kind === "cut") return `${p.n} equal parts: ${b(CUT_WORD[p.n])}`;
     if (p.kind === "which") return `This is the ${b(p.solid)}.`;
+    if (p.kind === "is") return `Is every ${esc(p.subj)} ${article(p.cat)}${esc(p.cat)}? ${b(p.sym === "Y" ? "Yes" : "No")}`;
+    if (p.kind === "pic" || p.kind === "fill" || FIND_KINDS.includes(p.kind)) return esc(p.q).replace("□", b(p.ans));
     if (p.kind === "flat") return `A ${esc(p.solid)} has ${b(p.ans)} flat face${p.ans === 1 ? "" : "s"}`;
     if (p.draw) return `Here's ${article(p.shape)}${b(p.shape)}.`;
     if (p.kind === "unit") return `Each part = 1/${b(p.ans)}`;
@@ -944,7 +982,8 @@ function shownFact(p, ans) {
   if (p.op === "▭" && (p.kind === "s" || p.kind === "q")) return `${p.kind === "s" ? "Area " + p.area : "Perimeter " + p.per}, sides ${p.h} and ${ans}`;
   if (p.op === "▭" && "dPc".includes(p.kind)) return esc(p.q).replace("□", ans);
   if (p.op === "▭") return p.w + " by " + p.h + ": " + filled(p, ans);
-  if (p.op === "more") return `${ans} is more`;
+  if ((p.op === "more" || p.op === "less") && p.x === p.y) return `${ans} and ${ans} are equal`;
+  if (p.op === "more" || p.op === "less") return `${ans} is ${p.op}`;
   if (p.op === "¢" && p.find) return `${ans} ${p.ans === 1 ? coinOf(p.find).name : p.q}`;
   if (p.op === "¢") return (p.q.includes("+") ? p.q + " = " : "") + ans + "¢";
   return `${esc(bigText(p.q))} = ${bigText(ans)}`;
@@ -1312,6 +1351,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Fix it: the false equation shows whole for a second, then its wrong number lifts out of the
   // way (at once with reduced motion, or as soon as anything's typed).
   G.fix = G.cur.op === "✎" ? { swapped: reduced(), done: false } : null;
+  // Building with shapes (compose.js): the outline starts empty (fillTap).
+  G.fill = G.cur.op === "◇" && G.cur.kind === "fill" ? { n: 0, told: false, pop: false } : null;
   if (G.fix && !G.fix.swapped) { const cur = G.cur; setTimeout(() => { if (G.cur === cur && G.fix && !G.fix.swapped) fixSwap(); }, FIX_SWAP_MS); }
   probUI();
   scratchClose(true); scratchUI(); // a fresh scratch pad, with its ✏️ for paper-work problems
@@ -1335,17 +1376,19 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Batch 2's too: an equation to judge, a number line, blocks, and money are read out; and
   // shapes ("Draw a triangle!", "How many sides?").
   // The dot flash: "How many dots?", and the first time "Look quick! How many dots?".
-  if (G.cur.op === "⁙" && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
-  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓ".includes(G.cur.op) || G.cur.op === "more") say("q", spokenProblem(G.cur), false, asked(G.cur));
+  if (G.cur.op === "⁙" && !G.cur.count && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
+  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓ".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", PHRASE.diceAll, false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
   if (G.cur.op === "⌚" && G.cur.draw) { setMsg(`Draw the hands for ${digital(G.cur.h, G.cur.m)}!`, "good"); if (once("hands", 3)) say("p", PHRASE.handsHow, false, asked(G.cur)); }
   else if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
   else if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
+  else if (G.fill && once("fill", 3)) say("p", PHRASE.fillHow, false, asked(G.cur));
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
   if (G.cur.op === "P" && once("prime", 2)) say("p", PHRASE.primeHow, false, asked(G.cur));
+  if (isYesNo(G.cur) && once("yesno", 2)) say("p", PHRASE.yesNoHow, false, asked(G.cur));
   // Length's two big keys, the first couple of times each.
   if (G.cur.op === "ℓ" && G.cur.sym) {
     const keys = lengthKeys(G.cur)[0][0];
@@ -1409,6 +1452,7 @@ function judoThrow(p) {
 // not a race: the clock isn't touched, "Show me again" peeks once more (a hint: G.hinted), and the
 // hint or a miss brings them back for good, grouped.
 function flashHide(p) {
+  if (p.count) return; // counting a set (How many?): the counters stay up
   setTimeout(() => {
     if (G.cur !== p || !G.flash || !G.flash.shown || G.flash.grouped) return;
     // Paused (or the app left): the dots wait, and get their whole look again on Keep fighting.
@@ -1598,7 +1642,7 @@ function hintNudge(cur) {
     if (G.cur !== cur || G.hinted || $("hintBtn").hidden || !G.running) return;
     // Waits out an attack, a card or the pause (G.t0 moves on by the pause), and doesn't nudge
     // while they're typing or drawing: they aren't stuck.
-    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
+    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || (G.fill && G.fill.n) || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
     $("hintBtn").classList.add("nudge");
     if (once("hintNudge", 3)) say("p", PHRASE.hintNudge, false, () => G.cur === cur && !G.busy && !G.hinted);
   }, Math.max(500, left));
@@ -1614,6 +1658,7 @@ function openHint() {
   // A shape to draw: words only too (its dots to join gave the drawing away).
   const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
+  if (G.fill && !G.fill.n) { G.fill.n = 1; G.fill.pop = true; } // building with shapes: the first piece goes in
   // Redrawing the problem resets a drawing pad: what's drawn so far is kept.
   if (inline) { const kept = strokes; probUI(); ansUI(); clockArt(h.layer); if (G.cur.draw || G.cur.spell) { strokes = kept; paintSigil(); } }
   else if (G.cur.dice) probUI(); // Pipsqueak's dice get their numbers beside them
@@ -1732,10 +1777,10 @@ function submit() {
     G.floorStreak = Math.max(G.floorStreak, G.streak);
     // A comparison hits with the bigger number (Chompers eats it), so its digits are what fly; a
     // drawn shape, with what it hits for.
-    const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
+    const typed = G.cur.sym || G.cur.draw ? String(G.cur.ans) : G.cur.hit != null ? String(G.cur.hit) : G.input, crit = G.streak >= 3, bonus = heroBonus(typed), m = G.floors[G.floor];
     // The monster's trait: Lucky Number, Ten Smash, Armor, Carry the One (traits.js). A countdown
     // on (the Megapede curled up, a second wind's armor: G.cd) halves this hit and counts down.
-    const shielded = !!G.cd, trait = hitBy(m, G.cur.ans, typed, shielded, G.cur);
+    const shielded = !!G.cd, trait = hitBy(m, G.cur.hit ?? G.cur.ans, typed, shielded, G.cur);
     const cdWas = G.cd;
     if (shielded) { G.cd = countDown(G.cd); }
     // A spell drawn backwards fizzles at half damage.
@@ -1746,7 +1791,7 @@ function submit() {
     // time against its band's, up to 3×; the Legend's exam and a borrowed review go by their own
     // band (curBand). Then crits, traits, power hits and the totem.
     const effort = effortOf(curBand(), G.cur.key);
-    let dmg = Math.max(1, Math.round(chargedHit(G.cur.ans, G.cur.charge) * effort * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
+    let dmg = Math.max(1, Math.round(chargedHit(G.cur.hit ?? G.cur.ans, G.cur.charge) * effort * (crit ? 2 : 1) * trait.mult * bonus.mult * totem * (G.cur.reversed ? 0.5 : 1)));
     // Boss Guard: a boss (a mega boss and the Legend too) loses at most BOSS_GUARD of its full HP
     // to one hit, crits and Hero Moments included, so it always takes at least three hits.
     const guardCap = m.boss ? Math.ceil(G.max * BOSS_GUARD) : Infinity;
@@ -1800,7 +1845,7 @@ function submit() {
     // problem, or the monster beaten.
     saveRun(hpAfter <= 0 ? "beaten" : "next", { hp: hpAfter });
     chompAct(pose).then(() => {
-      if (pose && G.cur.op === "more") { G.input = ""; ansUI(); }
+      if (pose && (G.cur.op === "more" || G.cur.op === "less")) { G.input = ""; ansUI(); }
       sfx.launch(G.streak);
       if (mo) G.spellShot = null; // a Hero Moment plays instead of the throw
       return mo ? heroMoment(mo, typed, crit) : fly(typed, crit);
@@ -2253,9 +2298,9 @@ function chestScratchClose(C, wipe) {
 // The lock's problem: "4 + 3 = ?", or with the glowing ? in place of the □ ("7 + ? = 10").
 function lockHTML(p) {
   const B = '<span class="blank" id="lockAns" data-lockans>?</span>';
-  let t = p.op === "more" ? `${p.x} <small class="or">or</small> ${p.y}` : p.op === "/" || p.frac ? stacked(esc(p.q)) : esc(bigText(p.q));
+  let t = p.op === "more" || p.op === "less" ? `${p.x} <small class="or">or</small> ${p.y}` : p.op === "/" || p.frac ? stacked(esc(p.q)) : esc(bigText(p.q));
   if (t.includes("□")) t = t.replace("□", B);
-  else t += (p.op === "more" ? "<br>" : " = ") + B;
+  else t += (p.op === "more" || p.op === "less" ? "<br>" : " = ") + B;
   if (p.op === "≈") t += `<small class="to">nearest ${bigText(p.to)}</small>`;
   return t;
 }
@@ -5021,6 +5066,7 @@ function chompFor(p, input) {
   if (!onChompers()) return null;
   if (p.op === "○" && p.sym) return chompPose(input, p.sym);
   if (p.op === "more") return morePose(p.x, p.y, input);
+  if (p.op === "less") return lessPose(p.x, p.y, input);
   return null;
 }
 // Draws him with his mouth opening "left" or "right", or "shut" (=, keeping the way he faced),
@@ -5100,7 +5146,7 @@ function press(k) {
   }
   if (G.cur && G.cur.slots && G.slot) return slotPress(k);
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
-  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && G.cur.kind === "which"))) return tfPress(k);
+  if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && (G.cur.kind === "which" || G.cur.kind === "is")))) return tfPress(k);
   if (G.fix && !G.fix.swapped && k !== "go") fixSwap();
   if (k === "go") return submit();
   const cmp = !!(G.cur && G.cur.sym), sym = "<=>".includes(k);
@@ -5121,8 +5167,8 @@ function press(k) {
 const TF_PRESS_MS = 160;
 function tfPress(k) {
   // A 3D shape: a tile, or 1 to 4 on a keyboard (the tiles in order).
-  if (G.cur.op === "◇" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
-  const keys = G.cur.op === "◇" ? SOLID_IDS : [...(G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
+  if (G.cur.op === "◇" && G.cur.kind === "which" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
+  const keys = G.cur.op === "◇" && G.cur.kind === "which" ? SOLID_IDS : [...(isYesNo(G.cur) ? "YN" : G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
   if (!keys.includes(k)) return;
   sfx.tick();
   G.input = k; G.busy = true;
@@ -5797,6 +5843,8 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Enter") { e.preventDefault(); press("go"); }
   // Length's two keys on a keyboard: L and S, Y and N, M and F.
   else if (G.cur && G.cur.op === "ℓ" && G.cur.sym && /^[lsynmf]$/i.test(e.key)) press(e.key.toUpperCase());
+  // A shape category's Yes and No: Y and N.
+  else if (isYesNo(G.cur) && /^[yn]$/i.test(e.key)) press(e.key.toUpperCase());
   // True or false on a keyboard: T and F.
   else if (/^[tf]$/i.test(e.key)) { if (G.cur && G.cur.op === "✓") press(e.key.toUpperCase()); }
   // Prime or composite: P or C.

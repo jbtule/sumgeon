@@ -72,6 +72,9 @@ for (const band of Object.keys(BANDS)) {
     if (f.op === "◇") {
       // A 3D shape: which one? The thing it's like, never the shape, before; "This is a cone." after.
       if (f.kind === "which") assert.ok(before.say.endsWith("?") && after.say.endsWith(`This is a ${f.solid}.`) && !/class="solid"[^>]*aria-label="a (cube|cone|cylinder|sphere)"/.test(before.model), `${p.key}: ${before.say} / ${after.say}`);
+      // A shape category (3rd grade): the attribute to check before ("Does every square?"), never
+      // yes or no; after, "Yes." or "No." and why.
+      else if (f.kind === "is") assert.ok(before.say.endsWith("?") && !/\b(Yes|No)\b/.test(before.say) && after.say.startsWith(f.sym === "Y" ? "Yes. " : "No. "), `${p.key}: ${before.say} / ${after.say}`);
       else if (f.kind === "cut") assert.ok(before.say.endsWith("!") && /equal parts/.test(after.say) && !/halves|fourths/.test(before.model.replace(/aria-label="[^"]*"/, "")), `${p.key}: ${before.say} / ${after.say}`);
       else if (f.draw) assert.ok((f.shape === "circle" ? /back to where you started\.$/ : new RegExp(`Make ${f.ans} dots, then join them`)).test(before.say) && !/<path|<polygon/.test(before.model) && (f.shape === "circle" ? /no corners/.test(after.say) : after.say.includes(`has ${f.ans} sides`) || after.say.includes("4 sides")), `${p.key}: ${before.say} / ${after.say}`);
       else assert.ok(before.say.endsWith("?") && (f.kind === "unit" ? after.say.endsWith(`1/${f.ans}.`) : new RegExp(`\\b${f.ans}\\b`).test(after.say)), `${p.key}: ${before.say} / ${after.say}`);
@@ -283,15 +286,15 @@ const opening = { "Ten-frame": /^Put together/, "Draw and cross out": /^Take awa
   "Doubles to subtract": /^Doubles: 8 \+ 8 = 16, so 16 − 8 = 8$/, "Count back through 10": /^Back to 10, then back 1 more: 13 − 3 = 10\. 10 − 1 = 9$/, "Times 2 as doubles": /^Doubles: 2 × 8 is 8 \+ 8 = 16$/,
   "Times 10 as tens": /^Count by tens: 7 tens is 70\. 7 × 10 = 70$/, "Elevens and twelves": /^Break apart: 6 × 10 \+ 6 × 2 = 60 \+ 12 = 72$/,
   "Take away tens and ones": /^Cross out 2 tens and 6 ones\. 69 − 26 = 43$/, "Back to a ten": /^Back to 50, then back 5 more: 52 − 2 = 50\. 50 − 5 = 45$/, "Think multiplication": /^Think multiplication/,
-  "Adding zero": /^Adding zero: 4 and none more\. 4 \+ 0 = 4$/, "Which is more": /^Line them up: the longer row is more\. More = 7$/,
+  "Adding zero": /^Adding zero: 4 and none more\. 4 \+ 0 = 4$/, "Which is more": /^Line them up: the longer row is more\. More = 7$/, "Which is less": /^Line them up: the one with fewer runs out first\. Less = 4$/,
   "Make 10 partners": /^How many more make 10\? Count the empty spaces\. 7 \+ □ = 10, □ = 3$/, "Number bonds": /^6 is 4 and how many more\? 4 \+ □ = 6, □ = 2$/,
   "10 and 100 more": /^100 more: the hundreds go up by 1\. 345 \+ 100 = 445$/, "Times zero": /^Zero groups/, "Times tens": /^4 × 3 tens is 12 tens, 120\. 4 × 30 = 120$/,
   "Equal fractions": /^The same amount is shaded\. Count the shaded fourths: □ = 2$/,
-  "How many at a glance": /^4 and 1 make 5\.$/, "Five-frames": /^2 and 2 make 4\.$/, "Dominoes": /^3 and 2 make 5\.$/,
+  "How many at a glance": /^4 and 1 make 5\.$/, "Five-frames": /^2 and 2 make 4\.$/, "Dominoes": /^3 and 2 make 5\.$/, "Count a set": /^Touch each one and count: 1, 2, 3, 4, … 8\. 8 dots\.$/, "Teens on ten-frames": /^A full frame is 10\. 10 and 4 make 14\.$/,
   "Compare fractions: same size pieces": /^Same size pieces: more pieces is more\. 3\/8 < 5\/8$/, "Compare fractions: same number of pieces": /^Same number of pieces: bigger pieces is more\. 2\/3 > 2\/6$/, "Rounding": /^47 is between 40 and 50\. Halfway is 45, and 47 is past halfway, so it rounds up\. □ = 50$/,
   "Area": /^Count the squares, or rows × columns: 3 × 4 = 12$/, "Perimeter": /^Add all four sides: 4 \+ 3 \+ 4 \+ 3 = 14$/,
   "Three numbers: find the ten": /^Find the ten: 4 \+ 6 = 10\. 10 \+ 3 = 13$/, "Arrays as equal rows": /^Add the rows: 5 \+ 5 \+ 5 = 15$/,
-  "Count on": /^Each slime is 1 more\. 6 \+ 1 = 7$/, "Count back": /^Each slime is 1 less\. 8 − 1 = 7$/, "Skip counting": /^Each slime is 5 more\. 30 \+ 5 = 35$/,
+  "Count on": /^Each slime is 1 more\. 6 \+ 1 = 7$/, "Count back": /^Each slime is 1 less\. 8 − 1 = 7$/, "Skip counting": /^Each slime is 5 more\. 30 \+ 5 = 35$/, "Counting across a ten": /^Each slime is 1 more\. 29 \+ 1 = 30$/,
   "What's missing": /^Each slime is 10 more\. 20 \+ 10 = 30$/, "Odd and even": /^The even ones: 1, 2, 3\. 3 even numbers\.$/,
   "Telling the hour": /^The short hand points to the 3\. It's 3 o'clock\.$/, "Half past": /^The short hand is between 3 and 4\. It just passed the 3: half past 3\.$/,
   "Writing the time": /^The short hand just passed the 4\. Count by 5s: 5, 10, 15, 20, 25\. It's 4:25\.$/, "Minutes by 5s": /^Count by 5s from the 12: 5, 10, 15, 20, 25, 30, 35\. 35 minutes past 3\.$/,
@@ -314,6 +317,8 @@ const opening = { "Ten-frame": /^Put together/, "Draw and cross out": /^Take awa
   "Drawing shapes": /^A triangle has 3 sides and 3 corners\.$/, "Counting sides": /^Count each side, going round: 1, 2, 3, 4, 5, 6\. A hexagon has 6 sides\.$/,
   "Faces of a cube": /^You can see 3 faces\. 3 more hide on the back\. 3 \+ 3 = 6$/, "Equal shares": /^Count the parts: 1, 2, 3, 4\. 4 equal parts\.$/,
   "Rows and columns of squares": /^4 \+ 4 \+ 4 = 12$/, "Unit fractions": /^Count the equal parts: 1, 2, 3, 4\. Each part is 1\/4\.$/,
+  "Shapes in a picture": /^Count the triangles: 1, 2, 3, 4\. The rocket has 4 triangles\.$/, "Building with shapes": /^Count the pieces: 1, 2, 3, 4, 5, 6\. It took 6 triangles\.$/,
+  "Shapes any way": /^Count the triangles: 1, 2, 3\. There are 3 triangles\.$/, "Solid shapes": /^Count the spheres: 1, 2, 3\. There are 3 spheres\.$/, "Above, below, next to": /^Count the stars above the table: 1, 2, 3\. 3 stars\.$/,
   // Reading charts (Graphzilla).
   "Tally charts": /5, 6, 7\. 7 potions\.$/, "How many more on a chart": /^7 − 3 = 4\. 4 more potions\.$/, "Bar graphs": /^25 − 10 = 15\. 15 fewer torches\.$/,
   "Line plots: the mode": /The mode is 3\.$/,

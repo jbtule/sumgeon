@@ -30,13 +30,25 @@ export const symOf = (l, r) => (l < r ? "<" : l > r ? ">" : "=");
 
 // "Which is more" (the Cellar, "7 or 4", typed on the number pad): the typed number as the
 // symbol it picks. Typing the left number turns the mouth to the left (">"), the right one to
-// the right ("<"); anything else picks nothing (null).
+// the right ("<"); anything else picks nothing (null). Two the same ("5 or 5"): typing it is "="
+// (his happy bounce).
 export function morePick(x, y, typed) {
   const n = Number(typed);
+  if (x === y) return n === x ? "=" : null;
   return n === x ? ">" : n === y ? "<" : null;
 }
 // The pose for a "which is more" answer.
 export const morePose = (x, y, typed) => chompPose(morePick(x, y, typed), symOf(x, y));
+// "Which is less" ("7 or 4", the smaller typed): his mouth still opens to the bigger number (as <
+// and > will in 1st grade), so typing a number turns him away from it, toward the other one.
+// Right (the smaller typed), he chomps the bigger and leaves the answer standing; wrong (the
+// bigger typed), he faces the smaller, clacks, and turns round. Two the same: "=", as for more.
+export function lessPick(x, y, typed) {
+  const n = Number(typed);
+  if (x === y) return n === x ? "=" : null;
+  return n === x ? "<" : n === y ? ">" : null;
+}
+export const lessPose = (x, y, typed) => chompPose(lessPick(x, y, typed), symOf(x, y));
 
 // The jaw for each frame of a snap, from open (1) to closed (0): open, half, shut, half, shut.
 export const SNAP = [0.45, 0, 0.5, 0];

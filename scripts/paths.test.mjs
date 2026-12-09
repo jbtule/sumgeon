@@ -42,20 +42,23 @@ for (const [id, path] of Object.entries(PATHS)) {
 const cellar = PATHS.cellar;
 {
   const o = openSteps(cellar, {}, 1);
-  assert.deepEqual(o.window.map((i) => cellar[i].name), ["Add and take away within 5", "Within 10", "Make 10"]); // Coins come last in K (chapter 2)
-  assert.deepEqual(o.open.map((i) => cellar[i].name), ["How many, and which is more, to 5", "Add and take away within 5", "Count on, count back", "Within 10", "Make 10"], "the ongoing steps open from the start");
+  // A K class's order (2026-12-07): adding within 5, shapes, counting 6 to 10; comparing to 10 is
+  // chapter 2's first, and coins come last (chapter 3).
+  assert.deepEqual(o.window.map((i) => cellar[i].name), ["Add and take away within 5", "Shapes", "How many, 6 to 10"]);
+  assert.deepEqual(o.open.map((i) => cellar[i].name), ["How many, and which is more or less, to 5", "Longer or shorter", "Add and take away within 5", "Count on, count back", "Shapes", "How many, 6 to 10"], "the ongoing steps open from the start");
   // The next step joins once the oldest new one is JOIN_AT learned, and not before.
-  const r = {}, s1 = stepFacts(cellar[1]);
+  const r = {}, s1 = stepFacts(cellar[2]);
   s1.slice(0, Math.ceil(s1.length * JOIN_AT) - 1).forEach((f) => (r[f.key] = learnedRec));
-  // (Chapter 2's ongoing step, Rulerpillar's longer or shorter, opens with it.)
-  const ten = cellar.findIndex((s) => s.name === "10 and some more"), len = cellar.findIndex((s) => s.name === "Longer or shorter");
+  const cmp = cellar.findIndex((s) => s.name === "Which is more, less or equal, to 10");
   assert.equal(openSteps(cellar, r, 2).open.length, 6, "not yet");
-  assert.ok(openSteps(cellar, r, 2).open.includes(len) && !openSteps(cellar, r, 1).open.includes(len), "an ongoing step opens with its chapter");
   r[s1[s1.length - 1].key] = learnedRec;
-  assert.ok(openSteps(cellar, r, 2).open.includes(ten), "10 and some more joins");
+  assert.ok(openSteps(cellar, r, 2).open.includes(cmp), "comparing to 10 joins");
   // ...but only in its chapter: chapter 1 stops before it.
-  assert.ok(!openSteps(cellar, r, 1).open.includes(ten), "a step past the chapter never opens");
-  assert.equal(stepShare(cellar[1], r) >= JOIN_AT, true);
+  assert.ok(!openSteps(cellar, r, 1).open.includes(cmp), "a step past the chapter never opens");
+  assert.equal(stepShare(cellar[2], r) >= JOIN_AT, true);
+  // Every chapter keeps 3 new steps, and counting on and back is open all year.
+  assert.deepEqual([1, 2, 3].map((c) => cellar.filter((s) => s.chapter === c && !s.ongoing).length), [3, 3, 3]);
+  assert.ok(cellar.find((s) => s.name === "Count on, count back").ongoing);
 }
 // Never more than WINDOW new steps, whatever's learned, in any stratum; steps open in order.
 {
@@ -74,7 +77,7 @@ const cellar = PATHS.cellar;
 }
 // Saved: the most steps that ever joined stay open, even after a miss takes a fact back out.
 {
-  const all = Object.fromEntries(stepFacts(cellar[1]).map((f) => [f.key, learnedRec]));
+  const all = Object.fromEntries(stepFacts(cellar[2]).map((f) => [f.key, learnedRec]));
   const before = openSteps(cellar, all, 2);
   assert.ok(before.joined === 4);
   assert.equal(openSteps(cellar, {}, 2, before.joined).joined, 4, "kept open");
@@ -141,14 +144,16 @@ const cellar = PATHS.cellar;
       }
     }
   }
-  // A new K player meets them in the path's order on a first run, newest first after that (Make 10's
-  // Plusquito, the window's newest step); Polly-Gon and Trollar (chapter 2: shapes, and coins, which
-  // K learns near the end of the year) not at all yet.
+  // A new K player meets them in the path's order on a first run (Pipsqueak's number pad first, then
+  // Chompers, Rulerpillar's longer or shorter), newest first after that (How many, 6 to 10's
+  // Pipsqueak, then Shapes' Polly-Gon); Trollar (coins, chapter 3: K learns them near the end of the
+  // year) not at all yet.
   const open = openSteps(cellar, {}, 1).open, avail = stepMonsters(cellar, open);
-  assert.deepEqual(stepMonsters(cellar, open, true), ["Pipsqueak", "Chompers", "Plusquito", "Minustaur", "Slimelipsis"]);
-  assert.deepEqual(avail, ["Plusquito", "Minustaur", "Pipsqueak", "Chompers", "Slimelipsis"]);
-  assert.deepEqual(runFloors(WINGS[0], { captain: 5, rescued: [] }, () => 0, 1, avail).map((m) => m.n), ["Plusquito", "Minustaur", "Cursed Zeroic", "Pipsqueak", "Chompers", "Make-Ten Golem"]);
-  assert.ok(!avail.includes("Polly-Gon") && !avail.includes("Trollar"));
+  assert.deepEqual(stepMonsters(cellar, open, true), ["Pipsqueak", "Chompers", "Rulerpillar", "Plusquito", "Minustaur", "Slimelipsis", "Polly-Gon"]);
+  assert.deepEqual(avail, ["Pipsqueak", "Polly-Gon", "Slimelipsis", "Plusquito", "Minustaur", "Rulerpillar", "Chompers"]);
+  assert.deepEqual(runFloors(WINGS[0], { captain: 5, rescued: [] }, () => 0, 1, stepMonsters(cellar, open, true)).map((m) => m.n), ["Pipsqueak", "Chompers", "Cursed Zeroic", "Rulerpillar", "Plusquito", "Make-Ten Golem"]);
+  assert.deepEqual(runFloors(WINGS[0], { captain: 5, rescued: [] }, () => 0, 1, avail).map((m) => m.n), ["Pipsqueak", "Polly-Gon", "Cursed Zeroic", "Slimelipsis", "Plusquito", "Make-Ten Golem"]);
+  assert.ok(!avail.includes("Trollar"));
 }
 // The kids' saves after the reset (dungeon version 6): runs start over at chapter 1, but what's
 // been learned is kept, so the open steps follow from it, and the steps they already know join and
@@ -156,11 +161,12 @@ const cellar = PATHS.cellar;
 {
   const [c] = WINGS;
   const recs = {};
-  for (const f of pool("kinder").filter((f) => f.level <= 2)) recs[f.key] = learnedRec; // within 5, within 10, make 10
-  // Chapter 1: within 5, within 10 and make 10 learned, so nothing is new (coins wait for chapter 2,
-  // as K learns them near the end of the year); after the first mega boss, chapter 2's three.
-  assert.deepEqual(stepsOpen(c, {}, recs).window.map((i) => PATHS.cellar[i].name), []);
-  assert.deepEqual(stepsOpen(c, { cellar: { megas: 1 } }, recs).window.map((i) => PATHS.cellar[i].name), ["10 and some more", "Shapes", "Coins"]);
+  const MAKE10 = 3; // the kinder band's levels, in the class's order: within 5, within 10, 10 and some more, make 10
+  for (const f of pool("kinder").filter((f) => [0, 1, MAKE10].includes(f.level))) recs[f.key] = learnedRec;
+  // Chapter 1: within 5 learned (done at once), shapes and counting 6 to 10 new; after the first
+  // mega boss, comparing to 10 joins (within 10, known, is done at once).
+  assert.deepEqual(stepsOpen(c, {}, recs).window.map((i) => PATHS.cellar[i].name), ["Shapes", "How many, 6 to 10"]);
+  assert.deepEqual(stepsOpen(c, { cellar: { megas: 1 } }, recs).window.map((i) => PATHS.cellar[i].name), ["Shapes", "How many, 6 to 10", "Which is more, less or equal, to 10"]);
   // A stratum opened stays open once saved as unlocked, even after a miss.
   assert.ok(openWings({ cellar: { boss: 1 }, hall: { unlocked: true } }, {}, "kinder").includes("hall"));
 }
@@ -171,7 +177,7 @@ const cellar = PATHS.cellar;
 // never come as new, and are placed when a fluent player skips ahead.
 {
   const hall = PATHS.hall, rv = reviewFacts(hall, "first");
-  assert.ok(rv.length === pool("kinder").filter((f) => f.level <= 2).length && rv.every((f) => f.band === "kinder"));
+  assert.ok(rv.length === pool("kinder").filter((f) => [0, 1, 3].includes(f.level)).length && rv.every((f) => f.band === "kinder"), "within 5, within 10, make 10");
   assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 3 && f.level !== 2));
   assert.ok(!PATHS.tower.some((s) => s.review) && reviewFacts(PATHS.tower, "third").length === 0, "the Tower reviews nothing");
   const open = openLevels(hall, openSteps(hall, {}, 1).open, "first");
@@ -304,7 +310,7 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
 // was open stays open (by name), whatever its chapter now, and a converted one is left alone.
 {
   const tower = WINGS.find((w) => w.id === "tower"), path = PATHS.tower, old = OLD_PATHS.tower[1];
-  assert.equal(PATH_VERSION.tower, 2);
+  assert.equal(PATH_VERSION.tower, 3);
   // The old path's new steps' chapters (its review step, adding within 1000, was open from the start).
   const oldChapter = [1, 1, 1, 1, 2, 2, 2, 3, 3];
   const names = (o) => o.open.map((i) => path[i].name);
@@ -314,7 +320,7 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
     const saved = { boss: 1, best: 6, megas, steps, depth: 5 * megas + 1 };
     const p = convertWing("tower", saved);
     assert.notEqual(p, saved, "a copy"); assert.equal(saved.path, undefined, "the saved one isn't changed");
-    assert.equal(p.path, 2); assert.equal(p.megas, megas, "the chapter is untouched");
+    assert.equal(p.path, 3); assert.equal(p.megas, megas, "the chapter is untouched");
     const o = stepsOpen(tower, { tower: p }, {});
     const was = old.steps.slice(0, steps).flatMap((n) => old.as[n] || [n]);
     for (const n of was) assert.ok(names(o).includes(n), `old ${steps} at chapter ${megas + 1}: "${n}" stays open (${names(o)})`);
@@ -327,24 +333,73 @@ console.log(`✓ paths (${Object.entries(PATHS).map(([id, p]) => `${id} ${p.leng
   assert.deepEqual([d.steps, d.kept], [5, 5]);
   assert.deepEqual(names(stepsOpen(tower, { tower: d }, {})), ["Round, add and subtract within 1000", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "Division"]);
   // Fractions was open in chapter 2 (old 6): it stays open in chapter 2, with Area and perimeter
-  // (now before it); Time to the minute (old 7) wasn't, and waits for chapter 3.
+  // and Two-step problems (now before it); Time to the minute (old 7) wasn't, and waits for
+  // chapter 3.
   const f = convertWing("tower", { boss: 0, best: 3, megas: 1, steps: 6 });
-  assert.deepEqual([f.steps, f.kept], [8, 8]);
+  assert.deepEqual([f.steps, f.kept], [9, 9]);
   const fo = names(stepsOpen(tower, { tower: f }, {}));
-  assert.ok(fo.includes("Fractions") && fo.includes("Area and perimeter") && !fo.includes("Time to the minute") && !fo.includes("Shapes"), fo.join(", "));
+  assert.ok(fo.includes("Fractions") && fo.includes("Area and perimeter") && fo.includes("Two-step problems") && !fo.includes("Time to the minute") && !fo.includes("Shapes"), fo.join(", "));
   // Nothing joined yet: nothing to keep, just marked.
-  assert.deepEqual(convertWing("tower", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 2 });
+  assert.deepEqual(convertWing("tower", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 3 });
   // convertWings: in place, once; other strata and progress made now (marked) are left alone.
-  const prog = { cellar: { boss: 1, best: 6, steps: 3 }, tower: { boss: 0, best: 3, steps: 2 } };
+  const prog = { mines: { boss: 1, best: 6, steps: 3 }, tower: { boss: 0, best: 3, steps: 2 } };
   assert.equal(convertWings(prog), true);
-  assert.deepEqual(prog.cellar, { boss: 1, best: 6, steps: 3 });
-  assert.deepEqual([prog.tower.steps, prog.tower.kept, prog.tower.path], [3, 3, 2]);
+  assert.deepEqual(prog.mines, { boss: 1, best: 6, steps: 3 });
+  assert.deepEqual([prog.tower.steps, prog.tower.kept, prog.tower.path], [3, 3, 3]);
   const again = JSON.parse(JSON.stringify(prog));
   assert.equal(convertWings(prog), false); assert.deepEqual(prog, again, "only once");
   assert.equal(convertWings({ tower: markPath("tower", { boss: 0, best: 0, steps: 4 }) }), false, "a count saved in the new order is never converted");
-  assert.equal(markPath("cellar", { steps: 2 }).path, undefined, "only a reordered path is marked");
+  assert.equal(markPath("mines", { steps: 2 }).path, undefined, "only a reordered path is marked");
   // kept opens steps past the chapter; without it (had alone) they still wait for their chapter.
   assert.equal(openSteps(path, {}, 1, 5).joined, 4, "had alone stops at the chapter");
   assert.equal(openSteps(path, {}, 1, 5, {}, 5).joined, 5, "kept doesn't");
+  // Version 2 to 3 (2026-12-07): Two-step problems came in after Division. A count up to Division
+  // is the same; past it, one more, so every step that was open stays open and Two-step problems
+  // opens with them.
+  const v2 = OLD_PATHS.tower[2];
+  for (let steps = 0; steps <= v2.steps.length; steps++) {
+    const p = convertWing("tower", { boss: 1, best: 6, megas: 2, steps, path: 2 }), was = v2.steps.slice(0, steps), o = names(stepsOpen(tower, { tower: p }, {}));
+    assert.equal(p.path, 3);
+    assert.equal(p.steps || 0, steps + (steps > v2.steps.indexOf("Division") + 1 ? 1 : 0), `v2 ${steps}`);
+    for (const n of was) assert.ok(o.includes(n), `v2 ${steps}: "${n}" stays open`);
+    assert.equal(o.includes("Two-step problems"), steps > v2.steps.indexOf("Division") + 1, `v2 ${steps}: two steps open with what came after Division`);
+  }
   console.log("✓ the Tower's reordered path: saved steps converted once, nothing open closes");
+}
+
+// The Cellar's path reordered to a K class's order (2026-12-07, PATH_VERSION 2), converted the same
+// way: every step that was open stays open (its old Within 10's comparing to 10 is a step of its
+// own now, and its 10 and some more's counting by 10s is in Count to 100), whatever its chapter.
+{
+  const w = WINGS.find((x) => x.id === "cellar"), path = PATHS.cellar, old = OLD_PATHS.cellar[1];
+  assert.equal(PATH_VERSION.cellar, 2);
+  // Every old name is a step now, or split into steps that are.
+  for (const n of old.steps) for (const to of old.as[n] || [n]) assert.ok(path.some((s) => s.name === to && !s.ongoing), to);
+  const oldChapter = [1, 1, 1, 2, 2, 2];
+  const names = (o) => o.open.map((i) => path[i].name);
+  for (let steps = 0; steps <= old.steps.length; steps++) for (let megas = 0; megas <= 2; megas++) {
+    if (steps && oldChapter[steps - 1] > megas + 1) continue;
+    const saved = { boss: 1, best: 6, megas, steps, depth: 5 * megas + 1 };
+    const p = convertWing("cellar", saved);
+    assert.notEqual(p, saved); assert.equal(saved.path, undefined);
+    assert.equal(p.path, 2); assert.equal(p.megas, megas, "the chapter is untouched");
+    const o = stepsOpen(w, { cellar: p }, {});
+    for (const n of old.steps.slice(0, steps).flatMap((x) => old.as[x] || [x])) assert.ok(names(o).includes(n), `old ${steps} at chapter ${megas + 1}: "${n}" stays open (${names(o)})`);
+    // What a new player has in chapter 1 is open too.
+    for (const n of ["How many, and which is more or less, to 5", "Add and take away within 5", "Count on, count back", "Longer or shorter"]) assert.ok(names(o).includes(n), n);
+    assert.equal(convertWing("cellar", p), p, "only once");
+  }
+  // Make 10 was open in chapter 1 (old 3): it stays open, though it's chapter 3's now, with every
+  // step before it (chapter 1's shapes and counting 6 to 10, chapter 2's three).
+  const m = convertWing("cellar", { boss: 0, best: 3, megas: 0, steps: 3 });
+  assert.deepEqual([m.steps, m.kept], [7, 7]);
+  const mo = names(stepsOpen(w, { cellar: m }, {}));
+  assert.ok(mo.includes("Make 10") && mo.includes("Which is more, less or equal, to 10") && mo.includes("Within 10") && !mo.includes("Count to 100") && !mo.includes("Coins"), mo.join(", "));
+  // Old 4 (10 and some more) brings Count to 100 (its counting by 10s); old 6 is every step.
+  assert.deepEqual(convertWing("cellar", { megas: 1, steps: 4 }).steps, 8);
+  assert.deepEqual(convertWing("cellar", { megas: 1, steps: 6 }).steps, 9);
+  // Only Within 5 (old 1): it stays the first, nothing more.
+  assert.deepEqual([convertWing("cellar", { steps: 1 }).steps, convertWing("cellar", { steps: 1 }).kept], [1, 1]);
+  assert.deepEqual(convertWing("cellar", { boss: 0, best: 0 }), { boss: 0, best: 0, path: 2 });
+  console.log("✓ the Cellar's reordered path: saved steps converted once, nothing open closes");
 }
