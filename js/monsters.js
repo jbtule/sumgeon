@@ -435,46 +435,9 @@ MON.push(
   d:(c,m)=>graphzilla(c,m&&m.plates)});
 
 /* ---------- the Parenthesis Pyramid's monsters (5th grade, DESIGN.md §4.7) ----------
-   Drawn, not in the game yet: NEW_MON, for the gallery. Exponent-tron (volume, powers of 10),
-   Parenthesaurus (order of operations), Quiltimus (multiplying fractions: its patches are the area
+   Drawn, not in the game yet: NEW_MON, for the gallery. Parenthesaurus (order of operations), Quiltimus (multiplying fractions: its patches are the area
    model of 1/2 × 3/4) and the boss, Shoutandcomma, a mummy whose body is the ! and its dot. */
-// Exponent-tron: a robot whose body is a big cube of 3 × 3 × 3 unit cubes and whose head is one
-// more cube, its antenna the caret ^ with a glowing tip; it holds up a single unit cube.
 const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * .5 : 0))))).map((v) => v.toString(16).padStart(2, '0')).join('');
-// An isometric box: front face (x, y, w, h), depth (dx, dy) up and right, split into n unit cubes
-// a side (n 1: a plain cube).
-function isoBox(x, y, w, h, dx, dy, c, n) {
-  const top = `M${x} ${y} L${x + w} ${y} L${x + w + dx} ${y - dy} L${x + dx} ${y - dy} Z`, side = `M${x + w} ${y} L${x + w + dx} ${y - dy} L${x + w + dx} ${y + h - dy} L${x + w} ${y + h} Z`;
-  let grid = '';
-  for (let i = 1; i < n; i++) {
-    const fx = f1(x + w * i / n), fy = f1(y + h * i / n), t = i / n;
-    grid += `M${fx} ${y} V${y + h} M${x} ${fy} H${x + w}`;
-    grid += `M${fx} ${y} L${f1(+fx + dx)} ${y - dy} M${f1(x + dx * t)} ${f1(y - dy * t)} L${f1(x + w + dx * t)} ${f1(y - dy * t)}`;
-    grid += `M${f1(x + w + dx * t)} ${f1(y - dy * t)} V${f1(y + h - dy * t)} M${x + w} ${fy} L${x + w + dx} ${f1(+fy - dy)}`;
-  }
-  return solid(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/><path d="${top}"/><path d="${side}"/>`, c)
-    + `<path d="${top}" fill="${shade(c, 1.35)}"/><path d="${side}" fill="${shade(c, .72)}"/>`
-    + (grid ? `<path d="${grid}" stroke="${DK}" stroke-width="2" opacity=".42" fill="none"/>` : '')
-    + `<path d="${top} M${x + w} ${y} V${y + h}" stroke="${DK}" stroke-width="3" fill="none" stroke-linejoin="round"/>`;
-}
-function exponentron(c) {
-  return `${foot(76,194,16)}${foot(120,194,16)}`
-   + solid(`<rect x="68" y="164" width="16" height="28" rx="4"/><rect x="112" y="164" width="16" height="28" rx="4"/>`, '#7d8c99')
-   + `<path d="M68 176 H84 M112 176 H128" stroke="${DK}" stroke-width="3"/>`
-   // Arms: one hanging, one held up with its unit cube.
-   + line(`<path d="M52 112 Q28 120 22 146"/><path d="M152 98 Q176 92 178 66"/>`, '#7d8c99', 8)
-   + solid(`<circle cx="22" cy="150" r="8"/>`, '#7d8c99')
-   + isoBox(52, 86, 90, 82, 22, 18, c, 3)
-   // The neck, the head cube and its visor face.
-   + solid(`<rect x="90" y="54" width="20" height="18" rx="3"/>`, '#7d8c99')
-   + isoBox(74, 24, 46, 38, 14, 11, c, 1)
-   + `<rect x="78" y="32" width="38" height="20" rx="6" fill="${DK}"/>${eye(88, 42, 6.5)}${eye(106, 42, 6.5)}`
-   + `<path d="M88 58 H106" stroke="${DK}" stroke-width="3" stroke-linecap="round"/>`
-   // The caret antenna and its glowing tip.
-   + line(`<path d="M86 14 L101 -4 L116 14"/>`, '#7d8c99', 6) + solid(`<circle cx="101" cy="-5" r="6"/>`, GOLD)
-   // The unit cube it holds up, glowing.
-   + `<circle cx="180" cy="50" r="20" fill="${GOLD}" opacity=".22"/>` + isoBox(170, 50, 18, 18, 7, 6, GOLD, 1);
-}
 // Parenthesaurus: a friendly long-necked dinosaur, side on, facing right; its ribs are three pairs
 // of brackets ( ) down its body, and small [ ] plates run along its back.
 function parenthesaurus(c) {
@@ -567,9 +530,6 @@ function shoutandcomma(c, eyes, open) {
        + `<path d="M90 66 Q95 71 100 66 Q105 71 110 66" ${ds} stroke-width="3"/>`);
 }
 NEW_MON.push(
- {n:'Exponent-tron',op:'^',sym:'^',stratum:'pyramid',c:'#58b4ff',hits:4,
-  trait:{icon:'🧊',name:'Cubed',text:'A problem showing a power of 10 hits double'},
-  quip:'stacks itself into one tidy cube and powers down.',d:(c)=>exponentron(c)},
  {n:'Parenthesaurus',op:'( )',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
   trait:{icon:'🦴',name:'Grouped',text:'A problem with parentheses hits double'},
   quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)},
@@ -663,10 +623,8 @@ export const ANCHOR = {
   Graphzilla: { eyes: [[86, 114, 10], [114, 114, 10]], mouth: [100, 132], top: [100, 88], neck: [100, 149], ground: 205 },
   // Rulerpillar: its head is the front end of the arch.
   Rulerpillar: { eyes: [[151, 136, 9], [173, 136, 9]], mouth: [162, 156], top: [164, 113], neck: [162, 178], ground: 196 },
-  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Exponent-tron's face is its head-cube's visor,
-  // Parenthesaurus's is its head at the end of its neck (facing right), Quiltimus's the middle of
+  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Parenthesaurus's face is its head at the end of its neck (facing right), Quiltimus's the middle of
   // the quilt, and Shoutandcomma's the eye gap at the top of its !.
-  "Exponent-tron": { eyes: [[88, 42, 6.5], [106, 42, 6.5]], mouth: [97, 58], top: [97, 22], neck: [100, 66], ground: 194 },
   Parenthesaurus: { eyes: [[178, 27, 7.5]], mouth: [190, 44], top: [174, 16], neck: [160, 60], ground: 184 },
   Quiltimus: { eyes: [[86, 90, 9], [114, 90, 9]], mouth: [100, 106], top: [100, 44], neck: [100, 120], ground: 192 },
   Shoutandcomma: { eyes: [[88, 42, 8], [112, 42, 8]], mouth: [100, 66], top: [100, 4], neck: [100, 80], ground: 196 }
@@ -745,7 +703,6 @@ export const LOOKS = {
   // plates) and one stomping a tiny bar-chart city (Skyline Stomper).
   Graphzilla: [["Tiny Tally", ["mini"]], ["Graph-o-Tron", ["metal", "visor", "antenna"]], ["Bar-oness Graphzilla", ["lashes", "blush", "medal"], "she"], ["Snoozilla", ["lids", "scarf"]], ["Skyline Stomper", ["skyline"]]],
   // The Parenthesis Pyramid's (NEW_MON, 5th grade).
-  "Exponent-tron": [["Exponent-tot", ["mini"]], ["Professor Power", ["glasses", "bowtie"], "he"], ["Queen Cubina", ["crown", "lashes"], "she"], ["Low Power Mode", ["lids"]]],
   Parenthesaurus: [["Parenthe-tot", ["mini"]], ["Sir Bracketsby", ["tophat", "monocle"], "he"], ["Lady Parenthesis", ["bow", "lashes"], "she"], ["Napasaurus", ["nightcap", "lids"]]],
   Quiltimus: [["Little Patch", ["mini"]], ["Granny Quilt", ["glasses", "bow"], "she"], ["Snuggle Quilt", ["nightcap", "lids"]], ["Disco Quilt", ["sunglasses", "sparkles"]]]
 };
