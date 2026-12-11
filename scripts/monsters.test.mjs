@@ -173,9 +173,10 @@ for (const m of RETIRED) {
   assert.ok(left.every((c) => GOLDS.includes(c.toLowerCase())), `Golden Shoutandcomma: only golds (${left})`);
   assert.notEqual(svg(forms[0]), svg(forms[1]), "it powers up in stages");
   // Its comma, and its look once unwrapped at half HP: no wraps on its body, its eyes out of the gap.
-  assert.ok(boss.d(boss.c).includes("M100 144 A21 21"), "Shoutandcomma has its comma");
+  assert.ok(boss.d(boss.c).includes("M104 170 Q126 170"), "Shoutandcomma has its comma");
   const open = bossForm(boss, "unwrapped");
   assert.ok(open && open.n === boss.n && open.c !== boss.c, "it has an unwrapped look under its own name");
+  assert.ok(!svg(open).includes("M104 170 Q126 170"), "unwrapped, its comma is just a dot");
   const os = svg(open);
   assert.ok(!/NaN|undefined|<text\b/.test(os) && os !== svg(boss) && !os.includes('width="60" height="24"'), "unwrapped: no eye gap in the wrappings");
 }
