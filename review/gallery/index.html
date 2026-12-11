@@ -70,7 +70,8 @@
   .formbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   .g-forms{display:grid;gap:14px}
   .g-looks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.g-looks span{display:flex;flex-direction:column;align-items:center;width:76px;font-size:11px;text-align:center}.g-looks svg{width:64px;height:64px}.g-looks i{font-style:normal;opacity:.8}
-  .g-formrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+  .g-formrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+  .g-form .g-title b{overflow-wrap:anywhere}
   .g-form{display:grid;grid-template-rows:auto 1fr;min-width:0;border-left:2px solid var(--line)}
   .g-form:first-child{border-left:0}
   .g-form.g-bad{outline:2px solid var(--coral);outline-offset:-2px}
