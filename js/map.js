@@ -230,6 +230,7 @@ export const SPOTS = {
   cellar: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
   hall: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
   forge: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
+  pyramid: [{ id: "under", x: 232, y: FLOOR_Y, s: 42 }, { id: "mid", x: 160, y: FLOOR_Y, s: 46, busy: true }, { id: "door", x: 124, y: FLOOR_Y, s: 34, here: true }],
   mines: [{ id: "ledge", x: 296, y: 58, s: 42 }, { id: "ledgeMid", x: 168, y: 58, s: 30, busy: true }, { id: "door", x: 124, y: 108, s: 32, here: true }],
   tower: [{ id: "ledgeR", y: 104, s: 34, mega: true }, { id: "ledgeRHigh", y: 62, s: 30, mega: true }, { id: "ledgeL", y: 104, s: 34, here: true }, { id: "ledgeLHigh", y: 60, s: 28, here: true }]
 };
@@ -324,6 +325,32 @@ const anvil = (x, y) => ink(`<path d="M${x - 24} ${y - 24} H${x + 16} Q${x + 27}
 // A chain hanging straight down from y0 to y1 (only where nobody stands: the portal and the sealed
 // rock), and a chain draped along a ceiling from a pulley at x0 to a hook at x1, sagging to sag
 // below y.
+// The Parenthesis Pyramid's (5th grade, DESIGN.md §4.7; not in WINGS yet, so drawn only by the
+// gallery's preview until it joins): math glyphs carved as hieroglyphs, a torch in its bracket, a
+// canopic jar, an obelisk. SAND, the sandstone; TEAL, the paint on its lintels.
+const SAND = "#c9a46a", SAND2 = "#a9824a", SAND_DK = "#6e5030", TEAL = "#1f9e95";
+const GLYPHS = [
+  (x, y) => `M${x + 3} ${y - 7} Q${x - 2} ${y} ${x + 3} ${y + 7} M${x + 9} ${y - 7} Q${x + 14} ${y} ${x + 9} ${y + 7}`, // ( )
+  (x, y) => `M${x} ${y + 3} L${x + 6} ${y - 6} L${x + 12} ${y + 3}`, // ^
+  (x, y) => `M${x + 1} ${y - 3} Q${x + 1} ${y - 8} ${x + 5} ${y - 8} Q${x + 9} ${y - 8} ${x + 8} ${y - 4} L${x + 1} ${y + 2} H${x + 9} M${x} ${y + 7} H${x + 12}`, // ²
+  (x, y) => `M${x + 6} ${y - 8} V${y + 2} M${x + 6} ${y + 6} V${y + 7}`, // !
+  (x, y) => `M${x + 1} ${y - 6} L${x + 11} ${y + 6} M${x + 11} ${y - 6} L${x + 1} ${y + 6}`, // ×
+  (x, y) => `M${x} ${y} H${x + 12} M${x + 6} ${y - 6} V${y - 5} M${x + 6} ${y + 5} V${y + 6}`, // ÷
+  (x, y) => `M${x + 6} ${y - 8} V${y + 8} M${x - 1} ${y - 4} H${x + 13} M${x + 2} ${y + 8} H${x + 10}` // an ankh-ish +, a ten's mark
+];
+// A frieze of glyphs from x0 to x1, carved (a dark groove under a light edge), seeded by n.
+const frieze = (x0, x1, y, n, op = 0.55) => {
+  let d = "";
+  for (let x = x0, k = 0; x < x1 - 12; x += 20, k++) d += GLYPHS[(n * 3 + k * 5) % GLYPHS.length](x, y);
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"><path d="${d}" stroke="#2a1d10" stroke-width="3.2" transform="translate(.8 1)"/><path d="${d}" stroke="#e8cf9a" stroke-width="1.6"/></g>`;
+};
+const torch = (x, y) => ink(`<path d="M${x - 4} ${y} H${x + 4} L${x + 2} ${y + 14} H${x - 2}Z"/>`, "#7a5a36", 1.2)
+  + `<circle cx="${x}" cy="${y - 6}" r="20" fill="#ffb347" opacity=".14"/>` + ink(`<path d="M${x} ${y - 16} Q${x + 7} ${y - 6} ${x + 4} ${y} H${x - 4} Q${x - 7} ${y - 7} ${x} ${y - 16}Z"/>`, "#ffb347", 1, false)
+  + `<path d="M${x} ${y - 10} Q${x + 3} ${y - 4} ${x + 1} ${y} H${x - 1} Q${x - 3} ${y - 4} ${x} ${y - 10}Z" fill="#fff2b8"/>`;
+const jar = (x, y, s = 1, lid = TEAL) => ink(`<path d="M${x - 8 * s} ${y - 22 * s} Q${x - 13 * s} ${y - 10 * s} ${x - 7 * s} ${y} H${x + 7 * s} Q${x + 13 * s} ${y - 10 * s} ${x + 8 * s} ${y - 22 * s}Z"/>`, SAND, 1.2)
+  + ink(`<path d="M${x - 8 * s} ${y - 22 * s} Q${x} ${y - 32 * s} ${x + 8 * s} ${y - 22 * s}Z"/>`, lid, 1.2) + `<path d="M${x - 9 * s} ${y - 13 * s} H${x + 9 * s}" stroke="${TEAL}" stroke-width="${2 * s}"/>`;
+const obelisk = (x, y, h) => ink(`<path d="M${x - 9} ${y} L${x - 6} ${y - h + 10} L${x} ${y - h} L${x + 6} ${y - h + 10} L${x + 9} ${y}Z"/>`, SAND, 1.4)
+  + `<path d="M${x - 6} ${y - h + 10} L${x} ${y - h} L${x + 6} ${y - h + 10}Z" fill="#ffd23f" opacity=".85"/>` + `<g transform="translate(${x - 6} 0)">${frieze(0, 14, y - h * 0.55, 1, 0.6)}${frieze(0, 14, y - h * 0.3, 4, 0.6)}</g>`;
 const chain = (x, y0, y1) => { let s = ""; for (let y = y0, k = 0; y < y1; y += 10, k++) s += `<ellipse class="map-chain" cx="${x}" cy="${y + 5}" rx="${k % 2 ? 1.8 : 3.6}" ry="5.5" fill="none" stroke="#8a8f94" stroke-width="2.2"/>`; return s; };
 const drapedChain = (x0, x1, y, sag) => {
   const d = `M${x0} ${y} Q${(x0 + x1) / 2} ${y + 2 * sag} ${x1} ${y}`;
@@ -346,7 +373,8 @@ const LOOK = {
   hall: { frame: "#cfd6e6", lit: "#ffe7a3", inside: "#1f2840", slab: "#c4cbdc", slab2: "#eef1f8" },
   mines: { frame: "#8a5a2b", lit: "#ffd98a", inside: "#0d0f24", slab: "#2a2d55", slab2: "#3a3f74" },
   tower: { frame: "#7f8d90", lit: "#ffdf8f", inside: "#0b1012", slab: "#6f7c7f", slab2: "#8c999b" },
-  forge: { frame: "#4f4542", lit: "#ffc070", inside: "#1e0f0b", slab: "#3b3634", slab2: "#55504c" }
+  forge: { frame: "#4f4542", lit: "#ffc070", inside: "#1e0f0b", slab: "#3b3634", slab2: "#55504c" },
+  pyramid: { frame: SAND, lit: "#ffe2a0", inside: "#1c140c", slab: SAND2, slab2: SAND }
 };
 const ROOM = { done: null, here: "#ff5a4e", dark: "#1a2226" };
 // How lit an unexplored depth's number is, from its level's darkness (0.22 just below the deepest,
@@ -381,7 +409,7 @@ function levelSvg(S, lv, art) {
   if (id === "tower") place += towerSlice(lv);
   else {
     const inside = INSIDE[id](lv);
-    place += `<g fill="${L.inside}" opacity="${{ cellar: 0.72, hall: 0.6, mines: 0.68, forge: 0.72 }[id]}">${inside}</g>` + (id === "cellar" ? `<g fill="url(#mbricks)" opacity=".5">${inside}</g>` : id === "hall" ? `<g fill="url(#mmarble)" opacity=".3">${inside}</g>` : "");
+    place += `<g fill="${L.inside}" opacity="${{ cellar: 0.72, hall: 0.6, mines: 0.68, forge: 0.72, pyramid: 0.78 }[id]}">${inside}</g>` + (id === "cellar" ? `<g fill="url(#mbricks)" opacity=".5">${inside}</g>` : id === "hall" ? `<g fill="url(#mmarble)" opacity=".3">${inside}</g>` : id === "pyramid" ? `<g fill="url(#mblocks)" opacity=".7">${inside}</g>` : "");
     place += DECOR[id](lv);
     over = inside;
   }
@@ -421,7 +449,9 @@ const INSIDE = {
     const n = lv.n, j = (k, a) => r1((wob(n, k) - 0.5) * a);
     return `<path d="M${10 + j(1, 10)} ${FLOOR_Y} C${-2 + j(2, 8)} 80 ${6 + j(3, 10)} ${20 + j(4, 10)} ${60 + j(5, 16)} ${8 + j(6, 6)} C${130 + j(7, 20)} ${-4 + j(8, 6)} ${230 + j(9, 20)} ${2 + j(10, 8)} ${300 + j(11, 14)} ${8 + j(12, 6)} C${352 + j(13, 6)} ${18 + j(14, 10)} ${360 + j(15, 4)} 80 ${352 + j(16, 6)} ${FLOOR_Y}Z"/>`;
   },
-  forge: () => `<path d="M0 ${FLOOR_Y} V10 H${W} V${FLOOR_Y}Z"/>`
+  forge: () => `<path d="M0 ${FLOOR_Y} V10 H${W} V${FLOOR_Y}Z"/>`,
+  // The Pyramid: a tomb passage under a corbelled ceiling, stepping in at each side.
+  pyramid: () => `<path d="M0 ${FLOOR_Y} V34 H12 V22 H26 V10 H334 V22 H348 V34 H${W} V${FLOOR_Y}Z"/>`
 };
 // Each place's furnishings, stairs on the right; the middle (x 112–196) is left for the bosses and
 // the captain when they're there.
@@ -451,6 +481,15 @@ const DECOR = {
     s += `<path d="M0 10 H${W}" stroke="${DK}" stroke-width="5"/><path d="M0 10 H${W}" stroke="#55504c" stroke-width="2.5"/>`;
     if (!busy(lv)) s += anvil(152, FLOOR_Y);
     return s;
+  },
+  // A frieze of math glyphs under the ceiling, a teal band, a torch by the door, and canopic jars
+  // (or a sarcophagus lid propped up) in the middle.
+  pyramid: (lv) => {
+    let s = `<path d="M26 10 H334" stroke="${TEAL}" stroke-width="4" opacity=".75"/>` + frieze(30, 196, 22, lv.n);
+    s += torch(110, 46);
+    if (!busy(lv)) s += lv.n % 3 === 0 ? ink(`<path d="M140 ${FLOOR_Y} V56 Q154 44 168 56 V${FLOOR_Y}Z"/>`, SAND, 1.4) + `<path d="M146 62 Q154 54 162 62 M146 78 H162 M146 92 H162" stroke="${TEAL}" stroke-width="2.5" fill="none"/>`
+      : jar(140, FLOOR_Y) + jar(166, FLOOR_Y, 0.85, "#c8901c") + (lv.n % 2 ? jar(153, FLOOR_Y - 30, 0.7) : "");
+    return s;
   }
 };
 // The slab: the level's floor and the next one's ceiling, with the stairs' way down at the right.
@@ -459,7 +498,9 @@ const SLAB = {
   hall: () => ink(`<path d="M0 ${FLOOR_Y} H300 V${LEVEL_H} H0Z M346 ${FLOOR_Y} H${W} V${LEVEL_H} H346Z"/>`, "#c4cbdc", 1.5) + `<rect x="0" y="${FLOOR_Y + 3}" width="300" height="8" fill="url(#mtiles)"/>`,
   mines: () => ink(`<path d="M0 ${FLOOR_Y + 2} Q60 ${FLOOR_Y - 4} 150 ${FLOOR_Y + 1} T296 ${FLOOR_Y} V${LEVEL_H} H0Z M348 ${FLOOR_Y} H${W} V${LEVEL_H} H348Z"/>`, "#2a2d55", 1.5, false),
   forge: () => ink(`<path d="M0 ${FLOOR_Y} H300 V${LEVEL_H} H0Z M346 ${FLOOR_Y} H${W} V${LEVEL_H} H346Z"/>`, "#3b3634", 1.5, false)
-    + `<rect class="map-lava" x="0" y="${FLOOR_Y + 4}" width="300" height="7" fill="#ff7a1a"/><rect x="0" y="${FLOOR_Y + 4}" width="300" height="7" fill="url(#mlavaline)"/>`
+    + `<rect class="map-lava" x="0" y="${FLOOR_Y + 4}" width="300" height="7" fill="#ff7a1a"/><rect x="0" y="${FLOOR_Y + 4}" width="300" height="7" fill="url(#mlavaline)"/>`,
+  pyramid: () => ink(`<path d="M0 ${FLOOR_Y} H300 V${LEVEL_H} H0Z M346 ${FLOOR_Y} H${W} V${LEVEL_H} H346Z"/>`, SAND2, 1.5, false) + `<rect x="0" y="${FLOOR_Y}" width="300" height="${LEVEL_H - FLOOR_Y}" fill="url(#mblocks)" opacity=".8"/>`
+    + `<path d="M0 ${FLOOR_Y + 2} H300" stroke="${TEAL}" stroke-width="2" opacity=".6"/>`
 };
 // The way down: six steps, stairs-right coordinates (stepAt for k).
 function stairs(lv, L) {
@@ -589,7 +630,7 @@ function portalSvg(S, P) {
   const id = S.id, open = P.open, x = W / 2, top = PORTAL_TOP, h = 120, w = 92;
   let s = "";
   // The threshold: the place's own wall, where the portal is set.
-  const wallFill = { cellar: "#4a2a1d", hall: "#2a3346", mines: "#1b1e3c", tower: "#2c3a40", forge: "#241c19" }[id];
+  const wallFill = { cellar: "#4a2a1d", hall: "#2a3346", mines: "#1b1e3c", tower: "#2c3a40", forge: "#241c19", pyramid: "#3a2a18" }[id];
   if (id === "tower") {
     // The tower's base holds up the ceiling: a wide plinth, the gate in it.
     s += ink(`<path d="M30 ${HEAD_H} H330 L298 ${PORTAL_H} H62Z"/>`, "#6f7c7f", 2.5, false) + `<path d="M30 ${HEAD_H} H330 L298 ${PORTAL_H} H62Z" fill="url(#mblocks)"/>`;
@@ -598,6 +639,7 @@ function portalSvg(S, P) {
     s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="${wallFill}" opacity=".9"/>`;
     if (id === "cellar") s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="url(#mbricks)" opacity=".8"/>`;
     if (id === "hall") s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="url(#mmarble)" opacity=".6"/>`;
+    if (id === "pyramid") s += `<rect x="0" y="${HEAD_H}" width="${W}" height="${PORTAL_H - HEAD_H}" fill="url(#mblocks)" opacity=".8"/>`;
     s += `<path d="M0 ${HEAD_H + 1} H${W}" stroke="${DK}" stroke-width="4"/>`;
   }
   const glow = open ? `<ellipse cx="${x}" cy="${top + h * 0.6}" rx="${w}" ry="${h * 0.6}" fill="url(#mgold)" opacity=".7"/>` : "";
@@ -623,6 +665,15 @@ function portalSvg(S, P) {
     // Iron bands across the gate (raised when open: only the top band shows).
     s += open ? `<path d="M${x - w / 2} ${top + 22} H${x + w / 2}" stroke="#3a3f44" stroke-width="7"/>`
       : `<path d="M${x - w / 2 + 3} ${top + 40} H${x + w / 2 - 3} M${x - w / 2 + 3} ${top + 70} H${x + w / 2 - 3} M${x - w / 2 + 3} ${top + 100} H${x + w / 2 - 3}" stroke="#3a3f44" stroke-width="7"/><path d="M${x - 20} ${top + 12} V${top + h} M${x + 20} ${top + 12} V${top + h}" stroke="#3a3f44" stroke-width="5"/>`;
+  } else if (id === "pyramid") {
+    // The Pyramid: a sloping pylon of sandstone carved with glyphs, a tall tapering doorway under a
+    // teal-and-gold lintel, an obelisk each side.
+    s += ink(`<path d="M${x - w / 2 - 36} ${top - 24} H${x + w / 2 + 36} L${x + w / 2 + 50} ${PORTAL_H} H${x - w / 2 - 50}Z"/>`, SAND, 2);
+    s += `<path d="M${x - w / 2 - 36} ${top - 24} H${x + w / 2 + 36} L${x + w / 2 + 50} ${PORTAL_H} H${x - w / 2 - 50}Z" fill="url(#mblocks)"/>`;
+    s += frieze(x - w / 2 - 36, x - w / 2 - 4, top + 30, 2) + frieze(x + w / 2 + 6, x + w / 2 + 40, top + 30, 5) + frieze(x - w / 2 - 40, x - w / 2 - 4, top + 70, 3) + frieze(x + w / 2 + 6, x + w / 2 + 44, top + 70, 6);
+    s += ink(`<path d="M${x - w / 2 + 8} ${top} H${x + w / 2 - 8} L${x + w / 2} ${top + h} H${x - w / 2}Z"/>`, inner, 1.5, false);
+    s += ink(`<rect x="${x - w / 2 - 14}" y="${top - 26}" width="${w + 28}" height="14" rx="2"/>`, TEAL, 1.8) + `<path d="M${x - w / 2 - 12} ${top - 19} H${x + w / 2 + 12}" stroke="#ffd23f" stroke-width="2"/>`;
+    s += obelisk(30, PORTAL_H - 2, 96) + obelisk(330, PORTAL_H - 2, 84) + torch(x - w / 2 - 22, top + 104) + torch(x + w / 2 + 22, top + 104);
   } else {
     // The Forge: a round-topped furnace door, its grille glowing.
     s += ink(arch(x, top - 8, w + 24, h + 8), "#4f4542") + ink(opening, open ? "#ff9a3c" : "#2a2220", 1.5, false);
@@ -655,7 +706,7 @@ function keystone(id, x, top, open) {
   if (id === "mines") return glow + ink(`<rect x="${x - 13}" y="${top + k.key[0]}" width="26" height="${k.key[1] - k.key[0]}" rx="2"/>`, "#8a5a2b", 1.8) + sigma(x, sy, k.sig[1], lit);
   if (id === "tower") return glow + ink(`<circle cx="${x}" cy="${top - 2}" r="15"/>`, "#3a3f44", 2) + `<circle cx="${x}" cy="${top - 2}" r="11" fill="none" stroke="#5a6166" stroke-width="1.5"/>` + sigma(x, sy, k.sig[1], lit);
   const block = `<path d="M${x - 14} ${top + k.key[0]} H${x + 14} L${x + 10} ${top + k.key[1]} H${x - 10}Z"/>`;
-  const fill = { cellar: "#7a4a2a", hall: "#eef1f8", forge: "#3b3634" }[id];
+  const fill = { cellar: "#7a4a2a", hall: "#eef1f8", forge: "#3b3634", pyramid: SAND }[id];
   return glow + ink(block, fill, 1.8) + sigma(x, sy, k.sig[1], lit);
 }
 // Each stratum's header: its name on a sign in its own style (the Cellar's wooden sign, the Hall's
@@ -669,7 +720,8 @@ export const HEADER_INK = {
   hall: { sign: "#e6e9f2", name: "#1d2433", grade: "#3a4560", outline: false },
   mines: { sign: "#7a5226", name: "#ffd23f", grade: "#f3e3c3", outline: true },
   tower: { sign: "#3a4246", name: "#ffd23f", grade: "#c9d2d4", outline: true },
-  forge: { sign: "#4a4040", name: "#ffb347", grade: "#e8cbb4", outline: true }
+  forge: { sign: "#4a4040", name: "#ffb347", grade: "#e8cbb4", outline: true },
+  pyramid: { sign: "#1d4a4a", name: "#ffd23f", grade: "#eadcbc", outline: true }
 };
 function header(S, open) {
   const id = S.id, x = W / 2, name = S.name.replace(/^The /, ""), size = name.length > 14 ? 14 : 16, k = HEADER_INK[id];
@@ -685,6 +737,10 @@ function header(S, open) {
     sign = ink(`<rect x="26" y="12" width="308" height="34" rx="3"/>`, k.sign, 2, false) + `<path d="M30 22 Q120 18 200 24 T330 21 M30 36 Q140 40 230 34 T330 37" stroke="#5a3a1a" stroke-width="1.5" fill="none"/>` + rivet(38, 29) + rivet(322, 29);
   } else if (id === "tower") {
     sign = ink(`<path d="M74 8 H286 V44 L276 52 L266 44 H94 L84 52 L74 44Z"/>`, k.sign, 2, false) + `<path d="M86 8 V44 M274 8 V44" stroke="#5a6166" stroke-width="5"/>` + [16, 36].map((ry) => rivet(86, ry) + rivet(274, ry)).join("");
+  } else if (id === "pyramid") {
+    // A cartouche: a rounded frame with its tie at the end, in teal with a gold rim.
+    sign = ink(`<rect x="44" y="8" width="268" height="42" rx="21"/><rect x="314" y="12" width="6" height="34" rx="2"/>`, k.sign, 2, false)
+      + `<rect x="49" y="13" width="258" height="32" rx="16" fill="none" stroke="#c8901c" stroke-width="1.6"/>`;
   } else {
     sign = ink(`<rect x="72" y="8" width="216" height="42" rx="3"/>`, k.sign, 2, false) + `<rect x="74" y="44" width="212" height="4" fill="#ff7a1a" opacity=".5"/>` + [[80, 15], [280, 15], [80, 43], [280, 43]].map(([a, b]) => rivet(a, b)).join("");
   }
@@ -723,13 +779,16 @@ export function earthSvg() {
    Tower's cut stone, stone to the Forge's lava cracks): solid ground with no path through it (the
    portals are the way between strata), its light rising from the dark at the stratum's bottom to
    the next portal's light. Seeded, so it's the same each visit. Still. */
-const PASS_ROCK = { cellar: "#3a2620", hall: "#252d3e", mines: "#171a38", tower: "#1f2729", forge: "#1c1412" };
+const PASS_ROCK = { cellar: "#3a2620", hall: "#252d3e", mines: "#171a38", tower: "#1f2729", forge: "#1c1412", pyramid: "#2a1f14" };
 const passChunk = {
   cellar: (x, y, r) => ink(`<rect x="${r1(x - 8)}" y="${r1(y - 4)}" width="16" height="8" rx="1" transform="rotate(${r1(r * 50 - 25)} ${r1(x)} ${r1(y)})"/>`, "#7a3f2a", 1.2, false),
   hall: (x, y, r) => ink(`<path d="M${r1(x - 9)} ${r1(y + 4)} L${r1(x - 5)} ${r1(y - 6)} L${r1(x + 6 + r * 4)} ${r1(y - 4)} L${r1(x + 9)} ${r1(y + 5)}Z"/>`, "#cfd6e6", 1.2),
   mines: (x, y, r) => crystal(x, y, 0.5 + r * 0.4, ["#e0457b", "#b14bd6", "#8f5cff"][Math.floor(r * 3)]),
   tower: (x, y, r) => ink(`<rect x="${r1(x - 10)}" y="${r1(y - 6)}" width="20" height="12" rx="1"/>`, "#6f7c7f", 1.2) + `<path d="M${r1(x - 10)} ${r1(y)} H${r1(x + 10)}" stroke="${DK}" stroke-width="1" opacity=".5"/>`,
-  forge: (x, y, r) => `<path d="M${r1(x - 12)} ${r1(y)} l6 -5 l5 7 l6 -6 l7 4" fill="none" stroke="#ff7a1a" stroke-width="2.2" opacity="${r1(0.5 + r * 0.4)}"/><circle cx="${r1(x)}" cy="${r1(y)}" r="9" fill="#ff7a1a" opacity=".12"/>`
+  forge: (x, y, r) => `<path d="M${r1(x - 12)} ${r1(y)} l6 -5 l5 7 l6 -6 l7 4" fill="none" stroke="#ff7a1a" stroke-width="2.2" opacity="${r1(0.5 + r * 0.4)}"/><circle cx="${r1(x)}" cy="${r1(y)}" r="9" fill="#ff7a1a" opacity=".12"/>`,
+  // Buried sandstone blocks, a few with a glyph on them.
+  pyramid: (x, y, r) => ink(`<rect x="${r1(x - 11)}" y="${r1(y - 6)}" width="22" height="12" rx="1" transform="rotate(${r1(r * 30 - 15)} ${r1(x)} ${r1(y)})"/>`, SAND2, 1.2, false)
+    + (r > 0.6 ? `<g transform="rotate(${r1(r * 30 - 15)} ${r1(x)} ${r1(y)})">${frieze(x - 6, x + 10, y, Math.floor(r * 10), 0.5)}</g>` : "")
 };
 export function passSvg(P) {
   const H = P.h, a = P.from, b = P.to, rnd = seeded(`pass:${a}:${b}`), mid = H * 0.5;
@@ -824,7 +883,7 @@ export function pieceSvg(S, P, art = {}) {
    the scroll), and FAR_EXTRA more. */
 export function farSvg(S) {
   const H = r1(S.h * PARALLAX + FAR_EXTRA), id = S.id;
-  const band = { cellar: ["#2a1913", "#3a2620", "#21140f"], hall: ["#1d2537", "#2a3346", "#141a28"], mines: ["#14163a", "#1f2250", "#0d0f24"], tower: ["#1c2528", "#2c3a40", "#121a1c"], forge: ["#231512", "#3a1f18", "#170d0a"] }[id];
+  const band = { cellar: ["#2a1913", "#3a2620", "#21140f"], hall: ["#1d2537", "#2a3346", "#141a28"], mines: ["#14163a", "#1f2250", "#0d0f24"], tower: ["#1c2528", "#2c3a40", "#121a1c"], forge: ["#231512", "#3a1f18", "#170d0a"], pyramid: ["#241a10", "#33261a", "#170f08"] }[id];
   let s = `<rect width="${W}" height="${H}" fill="${band[2]}"/>`;
   // Rock strata: wavy bands down the whole height.
   for (let y = 0, k = 0; y < H; y += 46, k++) s += `<path d="M0 ${y} Q90 ${y + 14} 180 ${y + 4} T${W} ${y + 8} V${y + 30} Q270 ${y + 40} 180 ${y + 30} T0 ${y + 34}Z" fill="${band[k % 2]}" opacity=".9"/>`;
@@ -835,6 +894,7 @@ export function farSvg(S) {
     else if (id === "hall") far += [0, 1, 2].map((i) => `<rect x="${(a + i * 40) % W}" y="${y}" width="16" height="90" fill="#33405c"/>`).join("") + `<rect x="${a - 10}" y="${y - 6}" width="140" height="8" fill="#33405c"/>`;
     else if (id === "mines") far += `<path d="M${a} ${y} l14 50 l14 -50Z M${b} ${y + 90} l10 -40 l10 40Z" fill="#090a1d"/><circle cx="${b}" cy="${y + 40}" r="16" fill="#e0457b" opacity=".35"/><circle cx="${a}" cy="${y + 70}" r="12" fill="#8f5cff" opacity=".35"/>`;
     else if (id === "tower") far += `<path d="M${a - 14} ${y - 30} H${a + 14} L${a + 9} ${y + 80} H${a - 9}Z M${a - 16} ${y + 80} h32 l-4 8 h-24z" fill="#0b1012"/><rect x="${a - 2}" y="${y + 10}" width="4" height="8" fill="#ffd98a" opacity=".5"/>`;
+    else if (id === "pyramid") far += `<path d="M${a - 60} ${y + 90} L${a} ${y + 20} L${a + 60} ${y + 90}Z M${b - 34} ${y + 100} L${b} ${y + 60} L${b + 34} ${y + 100}Z" fill="#120c06"/><circle cx="${b}" cy="${y + 40}" r="14" fill="#ffb347" opacity=".25"/><path d="M${a - 40} ${y + 104} H${a + 40}" stroke="${TEAL}" stroke-width="5" opacity=".2"/>`;
     else far += `<circle cx="${a}" cy="${y + 40}" r="40" fill="#ff6a1a" opacity=".22"/><path d="M${b} ${y} V${y + 80}" stroke="#2a1d18" stroke-width="6" stroke-dasharray="6 4"/>`;
   }
   return `<svg class="map-far-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g filter="url(#mblur)">${s}${far}</g></svg>`;
