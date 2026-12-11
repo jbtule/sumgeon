@@ -654,6 +654,7 @@ h1 b{color:var(--coral);font-weight:400}
 .pad.tfpad .len.two{background:#3f2f55}.pad.tfpad .len.two b{color:#c9a8ff}
 .prob .pvline{font-size:.5em}
 .prob .pvline .blank{font-size:1.5em}
+.prob .pvline .tslot{font-size:1.3em;margin:0 .14em}
 /* Shapes (Polly-Gon): the shape to count over its line ("Sides = □"), short enough to leave the
    monster room; and the shape to draw, in words over the drawing pad. */
 .game.find .prob svg.shape{display:block;width:auto;height:min(20dvh,180px);max-width:min(70vw,300px);overflow:visible}

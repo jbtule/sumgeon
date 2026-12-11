@@ -533,7 +533,7 @@ function ansUI() {
     // 4th grade's problems name their own slots (fourth.js): "Quotient ✓", then "Remainder!"; "Whole ✓", then "Numerator!".
     const own = G.cur.slotNames, [first, last] = own ? [own[0] + " ✓", own[1] + "!"] : G.cur.op === "$" ? ["Dollars ✓", "Cents!"] : ["Hour ✓", "Minutes!"];
     const what = own ? own.map((w) => w.toLowerCase()) : G.cur.op === "$" ? ["dollars", "cents"] : ["hour", "minutes"];
-    if (go) { go.textContent = G.slot.at ? last : first; go.classList.add("longkey"); go.setAttribute("aria-label", G.slot.at ? `Attack with the ${what[1]}` : `The ${what[0]} ${G.cur.op === "$" ? "are" : "is"} done`); }
+    if (go) { go.textContent = G.slot.at ? last : first; go.classList.add("longkey"); go.setAttribute("aria-label", G.slot.at ? `Attack with the ${what[1]}` : `The ${what[0]} ${"$#".includes(G.cur.op) ? "are" : "is"} done`); }
   } else if (go && go.textContent !== "Hit!") { go.textContent = "Hit!"; go.classList.remove("longkey"); go.setAttribute("aria-label", "Attack"); }
   // The slimes (Slimelipsis): the □ slime fills as you type.
   if (G.cur && G.cur.op === "…") $("prob").innerHTML = slimeRow(G.cur);
@@ -558,6 +558,7 @@ function givenAnswer(p) {
     if (p.op === "$") return `$${a || 0} and ${b || 0}¢`;
     if (p.op === "D") return `$${a || 0}.${(b || "").padStart(2, "0")}`;
     if (p.op === "R") return `${a} R ${b}`;
+    if (p.op === "#") return `${a || "?"} tens and ${b || "?"} ones`;
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
     if (p.op === "↔") return `${a || "?"}/${b || "?"}`;
     return [a, b].filter(Boolean).join(" ");
@@ -643,7 +644,7 @@ function probUI() {
   else if (p.op === "↔" && p.kind === "shade") box.innerHTML = shadeSvgOf(p) + `<span class="find"><span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
   else if (p.op === "↔") box.innerHTML = lineSvg(p, { hint: G.hinted }) + `<span class="find">${p.kind === "parts" ? `Equal parts = ${BLANK}` : `<span class="frac"><span>${BLANK}</span><span>${p.d}</span></span>`}</span>`;
   // Place value (Haberhasher): the blocks on their mat, and the question under them.
-  else if (p.op === "#") box.innerHTML = pvSvg(p, { hint: G.hinted }) + `<span class="find pvline">${pvLine(p).map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
+  else if (p.op === "#") box.innerHTML = pvSvg(p, { hint: G.hinted }) + `<span class="find pvline">${pvLine(p).map((x, i) => (x === null ? slotHTML(i >> 1, p) : esc(x))).join("")}</span>`;
   // Dollars (Trollar): the bills (and coins), and "$□" or "$□ and □¢" in two slots.
   else if (p.op === "$") box.innerHTML = dollarSvg(p, { hint: G.hinted }) + `<span class="find tline">${dollarLine(p).map((x, i, a) => (x !== null ? esc(x) : slotHTML(a.slice(0, i).filter((y) => y === null).length, p))).join("")}</span>`;
   // Reading charts (Graphzilla, batch 3): the chart, the hint drawn on it once it's open, and the
@@ -974,7 +975,7 @@ function shownFact(p, ans) {
   if (p.op === "P") return `${p.n} is ${b(p.sym === "P" ? "prime" : "composite")}`;
   if (p.op === "✎") return fixParts(p).map((x) => (x !== null ? esc(x) : b(p.ans))).join("");
   if (p.op === "↔") return p.kind === "parts" ? `${b(p.d)} equal parts` : p.kind === "shade" ? `${b(p.k + "/" + p.d)} is shaded` : `${b(p.n)}/${p.d}`;
-  if (p.op === "#") return pvLine(p).map((x) => (x !== null ? esc(x) : b(p.ans))).join("");
+  if (p.op === "#") return pvLine(p).map((x, i) => (x !== null ? esc(x) : b(p.slots ? p.slots[i >> 1] : p.ans))).join("");
   if (p.op === "$") return b(moneyText(p));
   // The dot flash: "2 + 2 = 4", or "1 dot".
   if (p.op === "⁙") return p.groups.length > 1 ? `${p.groups.join(" + ")} = ${b(p.ans)}` : `${b(p.ans)} dot`;
@@ -5255,6 +5256,7 @@ function slotPress(k) {
     sfx.tick(); s.at = 1; ansUI();
     if (G.cur.slotSay === "nowRemainder") { if (once("remainder", 2)) say("p", PHRASE.nowRemainder, false, asked(G.cur)); }
     else if (G.cur.slotSay === "nowDenominator") { if (once("denominator", 2)) say("p", PHRASE.nowDenominator, false, asked(G.cur)); }
+    else if (G.cur.slotSay === "nowOnes") { if (once("nowOnes", 2)) say("p", PHRASE.nowOnes, false, asked(G.cur)); }
     else if (G.cur.slotSay) { if (once("numerator", 2)) say("p", PHRASE.nowNumerator, false, asked(G.cur)); }
     else if (G.cur.op === "$") { if (once("cents", 2)) say("p", PHRASE.nowCents, false, asked(G.cur)); }
     else if (once("minutes", 2)) say("p", PHRASE.nowMinutes, false, asked(G.cur));

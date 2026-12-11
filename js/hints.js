@@ -831,7 +831,7 @@ function lineHintFor(f, worked) {
 // Place value (Haberhasher): base-ten blocks on a place-value mat, each place's value under it.
 function pvHintFor(f, worked) {
   return { model: fitted(pvSvg(f, { hint: true, worked }), 150, "base-ten blocks on a place-value mat"), say: pvHint(f, worked).say,
-    grownups: f.kind === "tens" || f.kind === "odd"
+    grownups: /2$/.test(f.set) ? "Tens and ones: a two-digit number is some tens and some ones (34 is 3 rods and 4 cubes, 30 + 4). A rod is 10 ones bundled as 1 ten." : f.kind === "tens" || f.kind === "odd"
       ? "Tens in a number: 10 tens make a hundred, so 120 is 12 tens, and 34 tens and 3 ones is 343. Kids trade a flat for ten rods (or ten rods for a flat) to see it."
       : "Place value: a three-digit number is hundreds, tens and ones (345 is 3 flats, 4 rods and 5 cubes, or 300 + 40 + 5)." };
 }

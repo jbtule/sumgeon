@@ -17,7 +17,7 @@ import { clockFacts, clockFactOf, TIME_LEVELS } from "./clock.js";
 import { patternFacts, patternFactOf, oddEvenFactOf, PATTERN_GAME_LEVELS } from "./patterns.js";
 import { tfFacts, tfFactOf } from "./truefalse.js";
 import { lineFacts, lineFactOf } from "./numberline.js";
-import { pvFacts, pvFactOf, PV_GAME_LEVELS } from "./placevalue.js";
+import { pvFacts, pvFacts1, pvFactOf, PV_GAME_LEVELS } from "./placevalue.js";
 import { dollarFacts, dollarFactOf, DOLLAR_GAME_LEVELS } from "./dollars.js";
 import { shapeFacts, shapeFactOf, SHAPE_STRANDS, isDrawKey } from "./shapes.js";
 import { flashFacts, flashFactOf, FLASH_LEVELS, COUNT_LEVELS } from "./flash.js";
@@ -76,7 +76,7 @@ export const BANDS = {
   // the equal sign, comparing, then tens.
   first: {
     label: "1st grade", grade: 1, hearts: 7, fluentMs: 4000,
-    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts(), storyFacts(1)),
+    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts(), storyFacts(1), pvFacts1()),
     levels: [
       // Within 10 and 10 and some more (10 + 6, 16 − 6) are the Cellar's: here, the rest of the
       // teens (13 + 4, 17 − 5; a teen take away a teen, 17 − 12, is left out to keep the level short).
@@ -95,7 +95,10 @@ export const BANDS = {
       { name: "The equal sign", has: any(inSet("The other side"), inSet("Balance both sides"), inTF("tf10", "tf20", "fix10", "fix20")) },
       // Comparing with < = > (Chompers, 1.NBT.B.3): to 10, sums, then two-digit numbers.
       { name: "Compare with < = >", has: any(inSet("Compare to 10"), inSet("Compare sums"), inSet("Compare to 100")) },
-      { name: "Add and subtract tens", has: twoLevel("Add tens", "Subtract tens", "10 more", "10 less", "Add tens to a number") },
+      // Tens and ones (1.NBT.A, ★): a two-digit number from its blocks, and "34 is □ tens and □
+      // ones" (placevalue.js pvFacts1), before adding and subtracting with them.
+      { name: "Tens and ones", has: (f) => f.op === "#", fluentMs: 6000 },
+      { name: "Add and subtract tens", has: twoLevel("Add tens", "Subtract tens", "10 more", "10 less", "Add tens to a number", "Subtract tens from a number") },
       // Two-digit plus one-digit, then two-digit plus two-digit (1.NBT.C.4), without regrouping and
       // then with it: moved here from the Mines' first levels (DESIGN.md §4.3, the Hall's step 9).
       // The same facts and keys, so what's learned here counts in the Mines, which keeps them for

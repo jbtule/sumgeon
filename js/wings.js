@@ -118,7 +118,9 @@ export const PATHS = {
     step("The equal sign", [["first", "The equal sign"]], ["Equal Twins", "Quizard"], 2, P),
     CHARTS("chartsH", ["Tally charts", "Picture charts"], 2, true),
     step("Compare with < = >", [["first", "Compare with < = >"]], ["Chompers"], 2, P),
-    step("Add and subtract tens", [["first", "Add and subtract tens"]], ["Haberhasher"], 2, P),
+    // Tens and ones first (1.NBT.A, "Understand place value of two-digit numbers"), then adding
+    // and subtracting tens with them (1.NBT.B).
+    step("Add and subtract tens", [["first", "Tens and ones"], ["first", "Add and subtract tens"]], ["Haberhasher"], 2, P),
     // Two-digit plus one-digit, then plus two-digit, with and without regrouping (moved from the
     // Mines' first levels; the same keys).
     step("Add two-digit numbers", [["first", "Add two-digit numbers"], ["first", "Add two-digit numbers, regrouping"]], ["Haberhasher", "Plusquito"], 2, P),

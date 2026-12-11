@@ -103,8 +103,8 @@ export function asks(m) {
   // point Trollar's.
   if (k === "Trollar") return (op) => op === "¢" || op === "$" || op === "D";
   if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P";
-  // Quizard hides a number in every problem, so never a story problem (nothing to hide).
-  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW".includes(op);
+  // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
+  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#".includes(op);
   return (op) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓ".includes(op);
 }
 

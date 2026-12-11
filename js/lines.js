@@ -18,7 +18,7 @@ import { clockFacts, TIME_LEVELS } from "./clock.js";
 import { patternFacts, PATTERN_GAME_LEVELS } from "./patterns.js";
 import { tfFacts } from "./truefalse.js";
 import { lineFacts } from "./numberline.js";
-import { pvFacts } from "./placevalue.js";
+import { pvFacts, pvFacts1 } from "./placevalue.js";
 import { dollarFacts } from "./dollars.js";
 import { shapeFacts, squawkLine } from "./shapes.js";
 import { fillAskLine } from "./compose.js";
@@ -58,6 +58,7 @@ export var PHRASE = {
   nowMinutes: "Now the minutes!",
   // Bills and coins (Trollar) are typed the same way: the dollars, then the cents.
   nowCents: "Now the cents!",
+  nowOnes: "Now the ones!",
   // 4th grade (the Fraction Forge) the same way: a remainder after the quotient, a mixed
   // number's numerator after its whole (fourth.js).
   nowRemainder: "Now the remainder!",
@@ -523,6 +524,7 @@ export var HINT_TALK = {
   byFives: "Count on by fives. What comes next?",
   byTens: "Count on by tens. What comes next?",
   countBack: "Count back. What comes next?",
+  rods: "Each rod is a ten. Count the rods, then the cubes.",
   nextTen: "After a nine comes the next ten.",
   beforeTen: "What comes just before the ten?",
   oClock: "The short hand shows the hour. The long hand points straight up.",
@@ -620,6 +622,7 @@ var TALK_RULES = [
   ["¢", /^A (quarter|dime|nickel|penny) is .*Look for both sides/, function (m) { return "find" + COIN[m[1]]; }],
   ["¢", /^This is an? (quarter|dime|nickel|penny)\./, function (m) { return "is" + COIN[m[1]]; }],
   ["Σ", /^Find two that make 10/, "three"],
+  ["#", /^Each rod is 1 ten/, "rods"],
   ["…", /^Count on by (\d+)s/, function (m) { return BY[m[1]]; }],
   ["…", /comes just before it/, "beforeTen"],
   ["…", /comes the next ten/, "nextTen"],
@@ -771,7 +774,7 @@ export function spokenLines() {
   // Batch 2: true or false and fix it (the Equal Twins), place value (Haberhasher), dollars
   // (Trollar) and the fraction number line (Halfling), asked and answered. Their sprites go by
   // band and level (spriteFor), like every problem's.
-  [[tfFacts, "True or false"], [pvFacts, "Place value"], [dollarFacts, "Dollars"], [lineFacts, "Number line"]].forEach(function (set) {
+  [[tfFacts, "True or false"], [pvFacts, "Place value"], [pvFacts1, "Place value"], [dollarFacts, "Dollars"], [lineFacts, "Number line"]].forEach(function (set) {
     set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
   });
   // Batch 3: reading charts (Graphzilla), asked and answered: the ones a stratum's strand asks (5th

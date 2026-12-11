@@ -1,5 +1,8 @@
 // Place value with base-ten blocks (2nd grade, 2.NBT.A.1–4, Missouri Learning Standards), for the
-// Crystal Mines: in the game (the Mines' band) and on the review page (review/proto/).
+// Crystal Mines: in the game (the Mines' band) and on the review page (review/proto/). And 1st
+// grade's tens and ones (1.NBT.A, 1.NBT.B.2), for the Balance Hall, on the same mat: two-digit
+// numbers from blocks ("#b34", the Mines' key with no hundreds), and "34 is □ tens and □ ones"
+// ("#s34", typed in two slots). pvFacts1, below.
 // No DOM: runs in Node.
 //
 // The school's guide teaches "How many tens are in 120? (12)", "34 tens and 3 ones is 343",
@@ -38,9 +41,13 @@ export function pvProblem(id, rnd = Math.random) {
   return { kind: id === "expanded" ? "expanded" : "blocks", h, t, o, ans: h * 100 + t * 10 + o };
 }
 
+// 1st grade's, under 100: no hundreds on the mat.
+const twoDigit = (p) => (p.kind === "blocks" || p.kind === "split") && !p.h;
+
 // The question, as written on screen (the slot is null).
 export function pvLine(p) {
   if (p.kind === "expanded") return [[p.h * 100, p.t * 10, p.o].filter((v) => v).join(" + ") + " = ", null];
+  if (p.kind === "split") return [`${p.ans} is `, null, " tens and ", null, " ones"];
   if (p.kind === "tens") return [`Tens in ${p.h * 100 + p.t * 10}: `, null];
   if (p.kind === "odd" && p.form === "tens") return [`${p.t} tens and ${p.o} one${p.o === 1 ? "" : "s"} = `, null];
   if (p.kind === "odd") return [`${p.h} hundred${p.h > 1 ? "s" : ""} + ${p.t} tens + ${p.o} one${p.o === 1 ? "" : "s"} = `, null];
@@ -58,9 +65,13 @@ export function spokenPV(p) {
   if (p.kind === "tens") return `How many tens in ${spoken(p.h * 100 + p.t * 10)}?`;
   if (p.kind === "expanded") return `${cap([p.h * 100, p.t * 10, p.o].filter((v) => v).map(spoken).join(" plus "))} equals what?`;
   if (p.kind === "odd") return `${cap(partsWords(p.h, p.t, p.o))} is what number?`;
+  if (p.kind === "split") return `${cap(spoken(p.ans))} is how many tens and how many ones?`;
+  // 1st grade's: counting the blocks is the skill, so the voice doesn't count them.
+  if (twoDigit(p)) return "What number do the blocks show?";
   return `${cap(partsWords(p.h, p.t, p.o))}. What number?`;
 }
-export const spokenPVAnswer = (p) => (p.kind === "tens" ? `${cap(spoken(p.ans))} tens.` : `It's ${spoken(p.ans)}.`);
+// "Thirty-four is three tens and four ones."
+export const spokenPVAnswer = (p) => (twoDigit(p) ? `${cap(spoken(p.ans))} is ${unit(p.t, "ten", "tens")} and ${unit(p.o, "one", "ones")}.` : p.kind === "tens" ? `${cap(spoken(p.ans))} tens.` : `It's ${spoken(p.ans)}.`);
 
 
 /* ---------- the blocks, on a place-value mat ---------- */
@@ -86,7 +97,9 @@ function flat(x, y) {
   return s;
 }
 // A group: n flats in rows of 3; n rods in groups of ten (two groups to a row, a gap between), so
-// tens of tens show before any hint; n cubes in pairs, stacked up, 4 apart. Each { s, w, h }.
+// tens of tens show before any hint (opt.tight: a group only as wide as its rods, 1st grade's); n
+// cubes in pairs, stacked up, 4 apart, and in threes past 6 (four rows ran into the column's
+// label). Each { s, w, h }.
 function flats(n) {
   const per = 3;
   let s = "";
@@ -103,12 +116,13 @@ function rods(n, opt = {}) {
     for (let i = 0; i < k; i++) s += rod(gx + i * step, gy);
   }
   const rowsUsed = Math.ceil(groups / perRow);
-  return { s, w: n ? Math.min(groups, perRow) * (gw + 12) - 12 : 0, h: n ? rowsUsed * (gh + 16) - 16 : 0 };
+  return { s, w: !n ? 0 : opt.tight && n <= 10 ? n * step - 3 : Math.min(groups, perRow) * (gw + 12) - 12, h: n ? rowsUsed * (gh + 16) - 16 : 0 };
 }
 function cubes(n) {
+  const per = n > 6 ? 3 : Math.min(n, 2);
   let s = "";
-  for (let i = 0; i < n; i++) s += cube((i % 2) * (CUBE + 4), ROD_H - CUBE - Math.floor(i / 2) * (CUBE + 4));
-  return { s, w: n ? (n > 1 ? 2 * CUBE + 4 : CUBE) : 0, h: n ? ROD_H : 0 };
+  for (let i = 0; i < n; i++) s += cube((i % per) * (CUBE + 4), ROD_H - CUBE - Math.floor(i / per) * (CUBE + 4));
+  return { s, w: n ? per * (CUBE + 4) - 4 : 0, h: n ? ROD_H : 0 };
 }
 
 // The picture: a mat with three columns (hundreds | tens | ones), each column's blocks standing
@@ -121,18 +135,21 @@ export function pvSvg(p, opt = {}) {
   const tensHint = p.kind === "tens" && hint;
   const cols = [
     { name: "hundreds", g: tensHint ? flats(0) : flats(p.h), label: p.h && !tensHint ? `${p.h * 100}` : "" },
-    { name: "tens", g: tensHint ? rods(p.h * 10 + p.t, { ringTens: true }) : rods(p.t, { ringTens: p.kind === "odd" && hint }),
+    { name: "tens", g: tensHint ? rods(p.h * 10 + p.t, { ringTens: true }) : rods(p.t, { ringTens: p.kind === "odd" && hint, tight: twoDigit(p) }),
       label: tensHint ? (opt.worked ? `${p.h * 10 + p.t} tens` : "? tens") : p.kind === "odd" && hint ? `${p.t} tens` : p.t ? `${p.t * 10}` : "" },
     { name: "ones", g: cubes(p.o), label: p.o ? `${p.o}` : "" }
   ];
   // Blocks to a number: counting the blocks is the skill, so before answering only the hundreds
   // are labeled (the tens and ones "?"): 600, 80 and 3 under the mat were the answer read off.
-  if (p.kind === "blocks" && hint && !opt.worked) for (const c of cols.slice(1)) if (c.label) c.label = "?";
+  // "34 is □ tens and □ ones": "? tens" and "? ones" under them, the counts once worked.
+  if (p.kind === "split") { cols[1].label = `${opt.worked ? p.t : "?"} ten${opt.worked && p.t === 1 ? "" : "s"}`; cols[2].label = `${opt.worked ? p.o : "?"} one${opt.worked && p.o === 1 ? "" : "s"}`; }
+  if (twoDigit(p)) cols.shift();
+  if (p.kind === "blocks" && hint && !opt.worked) for (const c of cols) if (c.label && c.name !== "hundreds") c.label = "?";
   const showLabels = hint || p.kind === "expanded";
   const pad = 12, top = 24, inner = Math.max(ROD_H, ...cols.map((c) => c.g.h)), bottom = showLabels ? 26 : 10;
   let x = 0, s = "";
   cols.forEach((c, i) => {
-    const w = Math.max(i === 2 ? 44 : 64, c.g.w) + pad * 2;
+    const w = Math.max(c.name === "ones" ? 44 : 64, c.g.w) + pad * 2;
     if (i) s += `<line x1="${f1(x)}" y1="6" x2="${f1(x)}" y2="${f1(top + inner + bottom - 6)}" stroke="${LINE}" stroke-width="2"/>`;
     s += `<text x="${f1(x + w / 2)}" y="16" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="11" fill="${MUTED}">${c.name}</text>`;
     s += `<g transform="translate(${f1(x + (w - c.g.w) / 2)} ${f1(top + inner - c.g.h)})">${c.g.s}</g>`;
@@ -141,12 +158,19 @@ export function pvSvg(p, opt = {}) {
   });
   const W = x, H = top + inner + bottom;
   const mat = `<rect x="0" y="0" width="${f1(W)}" height="${f1(H)}" rx="14" fill="${PANEL}" stroke="${LINE}" stroke-width="3"/>`;
-  return `<svg viewBox="-6 -6 ${f1(W + 12)} ${f1(H + 12)}" class="pv" role="img" aria-label="${p.h} hundreds, ${p.t} tens, ${p.o} ones"><defs>${SHEEN}</defs>${mat}${s}</svg>`;
+  return `<svg viewBox="-6 -6 ${f1(W + 12)} ${f1(H + 12)}" class="pv" role="img" aria-label="${p.kind === "split" ? `base-ten blocks for ${p.ans}` : `${twoDigit(p) ? "" : `${p.h} hundreds, `}${p.t} tens, ${p.o} ones`}"><defs>${SHEEN}</defs>${mat}${s}</svg>`;
 }
 // The hint's words. Before answering they stop at "?".
 export function pvHint(p, worked) {
   const end = worked ? p.ans : "?";
   const place = (h, t, o) => `${h} hundred${h === 1 ? "" : "s"}, ${t} ten${t === 1 ? "" : "s"}, ${o} one${o === 1 ? "" : "s"}`;
+  // 1st grade's tens and ones: a rod is a ten. Before answering, how to count them, the tens only
+  // started.
+  if (twoDigit(p)) {
+    const both = `${p.t} ten${p.t === 1 ? "" : "s"} and ${p.o} one${p.o === 1 ? "" : "s"}`;
+    if (p.kind === "split") return { say: worked ? `${p.ans} is ${both}.` : "Each rod is 1 ten. Each cube is 1 one. How many rods? How many cubes?" };
+    return { say: worked ? `${both}: ${p.o ? `${p.t * 10} + ${p.o} = ` : ""}${p.ans}` : `Each rod is 1 ten. Count the rods by 10s: 10, … Then the cubes by 1s. Number = ?` };
+  }
   // Tens in a number: each hundred is 10 tens. Before answering, more than one hundred is counted
   // by 10s only partway ("10, …"), since "2 hundreds are 20 tens" would be the answer for 200.
   if (p.kind === "tens") {
@@ -173,18 +197,22 @@ export function pvHint(p, worked) {
    - "#b345": blocks to a number; "#e345": expanded form (200 + 40 + 5 = □).
    - "#t120": how many tens in 120?
    - "#o34,3": 34 tens and 3 ones; "#o1,14,5": 1 hundred + 14 tens + 5 ones.
+   - "#b34", "#s34": 1st grade's, under 100 (sets "blocks2" and "split2"): blocks to a number, and
+     34 is □ tens and □ ones (slots: [tens, ones]).
    A fact: { op: "#", set, kind, form?, h, t, o, ans, key, q }. The answer, and the damage, is the
    number (or the tens). */
 export function pvFact(kind, h, t, o, form) {
   const p = { op: "#", set: kind, kind, h, t, o, ans: kind === "tens" ? h * 10 + t : h * 100 + t * 10 + o };
   if (kind === "odd") p.form = form || (h ? "hundred" : "tens");
   p.key = "#" + kind[0] + (kind === "tens" ? h * 100 + t * 10 : kind === "odd" ? (p.form === "tens" ? `${t},${o}` : `${h},${t},${o}`) : p.ans);
+  if (twoDigit(p)) p.set = kind + "2";
+  if (kind === "split") Object.assign(p, { slots: [t, o], slotNames: ["Tens", "Ones"], slotMax: [1, 1], slotSay: "nowOnes" });
   p.q = pvLine(p).map((x) => (x === null ? "□" : x)).join("");
   return p;
 }
 export function pvFactOf(key) {
   const k = key[1], rest = key.slice(2);
-  const kind = { b: "blocks", e: "expanded", t: "tens", o: "odd" }[k];
+  const kind = { b: "blocks", e: "expanded", t: "tens", o: "odd", s: "split" }[k];
   if (kind === "odd") { const v = rest.split(",").map(Number); return v.length === 2 ? pvFact("odd", 0, v[0], v[1], "tens") : pvFact("odd", v[0], v[1], v[2], "hundred"); }
   const n = Number(rest);
   return pvFact(kind, Math.floor(n / 100), Math.floor(n / 10) % 10, kind === "tens" ? 0 : n % 10);
@@ -213,6 +241,17 @@ export function pvFacts() {
     }
   }
   return (factCache = out);
+}
+
+// 1st grade's tens and ones (the guide's "Understand two-digit numbers are composed of tens and
+// ones", "13 is 1 ten and 3 ones"): 16 numbers from blocks, the teens too, and 20 to say as tens and
+// ones (two tens or more and never 1 one, so "tens" and "ones" read right), a few whole tens in each.
+const TWO_BLOCKS = [13, 17, 11, 25, 42, 36, 58, 64, 71, 83, 97, 29, 30, 60, 46, 85];
+const TWO_SPLIT = [34, 27, 52, 45, 63, 78, 86, 92, 39, 24, 56, 68, 73, 87, 95, 40, 70, 20, 48, 59];
+let firstCache = null;
+export function pvFacts1() {
+  const of = (kind) => (n) => pvFact(kind, 0, Math.floor(n / 10), n % 10);
+  return firstCache || (firstCache = TWO_BLOCKS.map(of("blocks")).concat(TWO_SPLIT.map(of("split"))));
 }
 
 // The blocks a picture draws, for the tests: { flats, rods, cubes }.
