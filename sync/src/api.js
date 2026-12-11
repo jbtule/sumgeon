@@ -35,7 +35,10 @@
 // facts) 43.5 KB, 84% of 52, still under the test's 85%.
 // 56 KB since the Cellar's building and finding shapes (47 more K facts): 44.2 KB sealed, 85% of
 // 52; at 56 it's 79%, about 20% of room.
-export const MAX_BYTES = 56 * 1024;
+// 64 KB (2026-12-11), ahead of 5th grade: 46.7 KB sealed once K to 4th's gaps were filled (83% of
+// 56), 73% of 64. 64 KB is four whole 16 KB blocks, the same four a record over 48 KB already
+// holds, so the biggest record takes no more of SPACE_BYTES than at 56.
+export const MAX_BYTES = 64 * 1024;
 const MIN_BYTES = 1 + 12 + 16; // format byte, IV, GCM tag
 const ORIGINS = [/^https:\/\/tools\.tuley\.name$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const LOOKUP = /^[A-Za-z0-9_-]{43}$/;
