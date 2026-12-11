@@ -8,7 +8,7 @@ import { HEROES } from "../js/heroes.js";
 import { TRAITS, traitOf } from "../js/traits.js";
 import { cursedMonster } from "../js/wings.js";
 import { planClips, keyFor } from "./audio/build.mjs";
-import { GROUPS, quipLine } from "../js/lines.js";
+import { GROUPS, quipLine, DICE_ASKS } from "../js/lines.js";
 import { QUIPS, FINAL, FINALS, CRIT, TEAM_LINES, TEAM_NUMBERS, CAPTAIN_LINES, captainNames } from "../js/moments.js";
 import { createHash } from "node:crypto";
 import { flipOf } from "../js/traits.js";
@@ -196,7 +196,7 @@ assert.ok(app0.includes('say("h", quipLine(mo.quip), true)'), "a quip is said in
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const HELPERS = ["heroName", "heroJoins", "heroCursed", "heroRescue", "heroAlmost", "heroHelps", "traitLine", "trait2Line", "chargeLine"].join("|");
 for (const [call] of app.matchAll(/say\([^)]*\)/g)) {
-  assert.match(call, new RegExp(String.raw`say\("(p|m|q|h)", (quipLine\(mo\.quip\)|PHRASE\.\w+|BARK\.\w+|BARK\[\w+\]|monsterName\(m\)|monsterArrives\(m\)|monsterCleared\(m\)|monsterWon\(m\)|(${HELPERS})\((HEROES\[[\w.]+\]|\w+)\)|wingCleared\(\w+(\(\))?\)|wingOpened\(\w+\)|wingEnter\(w\)|depthLine\((G\.depth|d)\)|reversedLine\(\w+\)|howToWriteLine\(\w+\)|spokenProblem\(G\.cur\)|spokenFact\(said\)|squawk\(p\)|fillAsk\(G\.cur\)|spokenMissing\(G\.cur\)|LOOT\.\w+|(itemName|itemWhat|itemUse)\([\w.]+\)|moneyLine\(\w+\)|purseLine\((wallet|L\.cents)\)|askLine\(C\.p\)|SHOP\.\w+|clothingName\([\w.]+\)|(plushName|plushFavLine)\([\w.]+\)|priceLine\(t, c\)|manyLine\(t, m, c, dollars\)|affordLine\(most\)|changeLine\(r\.change\)|newMonsterLine\(m, w\)|achievementLine\(a, k\)|hintTalk\(f, h\))`), `${call} says a line that isn't in js/lines.js`);
+  assert.match(call, new RegExp(String.raw`say\("(p|m|q|h)", (quipLine\(mo\.quip\)|PHRASE\.\w+|BARK\.\w+|BARK\[\w+\]|monsterName\(m\)|monsterArrives\(m\)|monsterCleared\(m\)|monsterWon\(m\)|(${HELPERS})\((HEROES\[[\w.]+\]|\w+)\)|wingCleared\(\w+(\(\))?\)|wingOpened\(\w+\)|wingEnter\(w\)|depthLine\((G\.depth|d)\)|reversedLine\(\w+\)|howToWriteLine\(\w+\)|spokenProblem\(G\.cur\)|diceAsk\(G\.cur\)|spokenFact\(said\)|squawk\(p\)|fillAsk\(G\.cur\)|spokenMissing\(G\.cur\)|LOOT\.\w+|(itemName|itemWhat|itemUse)\([\w.]+\)|moneyLine\(\w+\)|purseLine\((wallet|L\.cents)\)|askLine\(C\.p\)|SHOP\.\w+|clothingName\([\w.]+\)|(plushName|plushFavLine)\([\w.]+\)|priceLine\(t, c\)|manyLine\(t, m, c, dollars\)|affordLine\(most\)|changeLine\(r\.change\)|newMonsterLine\(m, w\)|achievementLine\(a, k\)|hintTalk\(f, h\))`), `${call} says a line that isn't in js/lines.js`);
 }
 // Chests, money and items (DESIGN.md §6.3): every LOOT line and item line is said and recorded,
 // short, in the "loot" sprite with the money found in chests; the purse is recorded to $5.
@@ -220,7 +220,8 @@ assert.equal(purseLine(205), "Two dollars and five cents!");
   for (const w of Object.keys(MONEY)) for (const boss of [false, true]) for (const r of [0, 0.5, 0.999]) assert.ok(moneyFor(w, boss, () => r) < 100);
 }
 // Every PHRASE is said somewhere (PHRASE.win is older: a win says wingCleared instead).
-for (const k of Object.keys(PHRASE).filter((k) => k !== "win")) assert.ok(app.includes("PHRASE." + k), `PHRASE.${k} is recorded but never said`);
+// Pipsqueak's dice question is said through diceAsk, one of DICE_ASKS each time.
+for (const k of Object.keys(PHRASE).filter((k) => k !== "win")) assert.ok(app.includes("PHRASE." + k) || (DICE_ASKS.includes(PHRASE[k]) && app.includes("diceAsk(G.cur)")), `PHRASE.${k} is recorded but never said`);
 for (const k of Object.keys(BARK)) assert.ok(app.includes(`"${k}"`) || app.includes("BARK." + k), `BARK.${k} is recorded but never said`);
 // Hints always take a tap: nothing opens one on a timer; a new fact's 💡 only pulses, and the voice
 // says so the first 3 times, from the always-loaded explanations sprite.

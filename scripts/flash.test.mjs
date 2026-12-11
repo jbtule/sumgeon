@@ -1,14 +1,14 @@
 // The dot flash (K, K.NS.B.8): facts and keys, the strand's levels, Pipsqueak, the drawing
 // (shown, hidden, grouped), hints that never give the count early, and the voice.
 import assert from "node:assert/strict";
-import { flashFacts, flashFactOf, flashSvg, flashHint, FLASH_LEVELS, FLASH_DOTS_MS, spokenFlashAnswer, COUNT_LEVELS, isCount, countedTo } from "../js/flash.js";
+import { flashFacts, flashFactOf, flashSvg, flashHint, FLASH_LEVELS, FLASH_DOTS_MS, spokenFlashAnswer, COUNT_LEVELS, isCount, countedTo, FLASH_ASKS, COUNT_ASKS, nextAsk, spokenFlash } from "../js/flash.js";
 import { BANDS, pool, factOf } from "../js/learn.js";
 import { asks, flashOf, isDice } from "../js/traits.js";
 import { MON } from "../js/monsters.js";
 import { WINGS, bandOf } from "../js/wings.js";
 import { hintFor } from "../js/hints.js";
 import { spokenProblem, spokenFact } from "../js/problems.js";
-import { PHRASE, spokenLines } from "../js/lines.js";
+import { PHRASE, spokenLines, DICE_ASKS } from "../js/lines.js";
 
 // (Counting a set, Pipsqueak's "How many?", is checked at the end.)
 const fs = flashFacts().filter((f) => !f.count), counts = flashFacts().filter((f) => f.count);
@@ -84,8 +84,19 @@ assert.equal(spokenFlashAnswer(flashFactOf("⁙d1")), "One dot.");
 assert.equal(spokenFact(flashFactOf("⁙s2,2,1")), "Two and two and one make five.");
 const lines = spokenLines(), said = (t) => lines.some((l) => l.text === t);
 assert.ok(said("How many dots?") && said(PHRASE.flashHow) && fs.every((f) => said(spokenFact(f))));
-assert.ok(lines.filter((l) => l.group === "Dot flash").length === 2 + new Set(fs.concat(counts).map(spokenFact)).size);
-console.log("✓ dot flash: spoken");
+assert.ok(lines.filter((l) => l.group === "Dot flash").length === FLASH_ASKS.length + COUNT_ASKS.length + new Set(fs.concat(counts).map(spokenFact)).size);
+// The question is said in a few short ways, every one recorded, picked so two in a row never match.
+for (const t of FLASH_ASKS.concat(COUNT_ASKS, DICE_ASKS)) { assert.ok(said(t), t); assert.ok(t.split(/\s+/).length <= 6, t); }
+assert.equal(new Set(FLASH_ASKS).size, FLASH_ASKS.length);
+assert.equal(spokenFlash({ ...flashFactOf("⁙f3"), way: 2 }), FLASH_ASKS[2]);
+assert.equal(spokenFlash({ ...flashFactOf("⁙t7"), way: 1 }), COUNT_ASKS[1]);
+{
+  let last = null, r = 1;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, hit = new Set();
+  for (let k = 0; k < 500; k++) { const i = nextAsk(FLASH_ASKS.length, last, rnd); assert.ok(i >= 0 && i < FLASH_ASKS.length && i !== last); hit.add(i); last = i; }
+  assert.equal(hit.size, FLASH_ASKS.length);
+}
+console.log("✓ dot flash: spoken, in varied ways");
 
 // Counting a set (K.NS.B: Pipsqueak's "How many?"): 6 to 10 on a ten-frame, in a row and
 // scattered, then 11 to 20 on two ten-frames. Not a flash: the counters stay up.

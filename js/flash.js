@@ -48,10 +48,22 @@ export const COUNT_LEVELS = [
 let cache = null;
 export function flashFacts() { return cache || (cache = FLASH_LEVELS.concat(COUNT_LEVELS).flatMap((l) => l.keys.map(flashFactOf))); }
 
-// Spoken: the same question every time ("How many dots?"; app.js says "Look quick! How many
-// dots?" the first time), and after a miss the groups: "Two and two make four." or "One dot."
-// Counting a set: "How many?" (the counters stay up), and "Ten and four make fourteen." for a teen.
-export const spokenFlash = (f) => (isCount(f) ? "How many?" : "How many dots?");
+// Spoken: "How many dots?" in one of a few short ways (`FLASH_ASKS`), picked by app.js so two in a
+// row never match (`f.way`, the index; none is the first), since a fast player hears one after
+// another (app.js says "Look quick! How many dots?" the very first time); and after a miss the
+// groups: "Two and two make four." or "One dot." Counting a set: "How many?" and its others
+// (`COUNT_ASKS`; the counters stay up), and "Ten and four make fourteen." for a teen. Kept short:
+// a fast answer can come before the line ends.
+export const FLASH_ASKS = ["How many dots?", "How many do you see?", "Quick! How many dots?", "How many this time?", "Dots! How many?"];
+export const COUNT_ASKS = ["How many?", "How many are there?", "Count them! How many?", "How many in all?", "Let's count! How many?"];
+export const asksOf = (f) => (isCount(f) ? COUNT_ASKS : FLASH_ASKS);
+export const spokenFlash = (f, i = f && f.way) => { const a = asksOf(f); return a[(i | 0) % a.length]; };
+// A new question's index, never the last one's (`last`, or none).
+export function nextAsk(n, last, rnd = Math.random) {
+  if (n < 2) return 0;
+  const i = Math.floor(rnd() * (last == null ? n : n - 1));
+  return last != null && i >= last ? i + 1 : i;
+}
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 export function spokenFlashAnswer(f) {
   if (f.groups.length === 1) return cap(spoken(f.ans)) + (f.ans === 1 ? " dot." : " dots.");
