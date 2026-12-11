@@ -11,7 +11,7 @@
 // outfit, picked with three selects (head, face, neck) or stepped through sample outfits, big and
 // at the small sizes. The plushies (plushie.js): the ten picked, each on a wall, at the small
 // sizes, with its hero and price; then every candidate tried and not picked, with why.
-import { MON, NEW_MON, RETIRED, svg, bossForm } from "../../js/monsters.js";
+import { MON, NEW_MON, RETIRED, LOOKS, svg, bossForm } from "../../js/monsters.js";
 import { HEROES, heroSvg, dressed } from "../../js/heroes.js";
 import { CLOTHES, SPOTS, pieceSvg } from "../../js/clothes.js";
 import { TRAITS } from "../../js/traits.js";
@@ -49,7 +49,9 @@ const keepView = () => { try { localStorage.setItem(STORE + ":view", JSON.string
 /* ---------- the cards ---------- */
 // One item: { key, name, art: (cls) => svg, isNew, boss, sym, strata, trait, quip, color, sub }.
 const monItem = (m) => ({ key: m.n, name: m.n, art: () => svg(m), isNew: NEW_NAMES.has(m.n), boss: m.boss, retired: m.retired, sym: m.sym || (OLD[m.n] || [])[0] || m.op,
-  strata: strataOf(m), home: homeWall(m), trait: traitOf(m), quip: `${m.n} ${m.quip}`, color: m.c });
+  strata: strataOf(m), home: homeWall(m), trait: traitOf(m), quip: `${m.n} ${m.quip}`, color: m.c,
+  // A new monster's looks, drawn small under it (the game's own are in the Numbernomicon).
+  looks: NEW_NAMES.has(m.n) && !m.boss ? (LOOKS[m.n] || []).map(([name, look]) => ({ name, art: svg({ ...m, n: name, base: m.n, look }) })) : null });
 const heroItem = (h) => ({ key: "hero:" + h.n, name: h.n, art: () => heroSvg(h), sym: String(h.d), strata: [], home: "plain",
   trait: { icon: "🦸", name: h.cls, text: h.move }, color: h.c });
 
@@ -67,6 +69,7 @@ function card(it) {
       ${where ? `<div class="g-meta">${esc(where)}</div>` : ""}
       ${it.trait ? `<div class="g-trait">${esc(it.trait.icon)} <b>${esc(it.trait.name)}</b>: ${esc(it.trait.text)}</div>` : `<div class="g-trait g-meta">No trait (the tutorial monster)</div>`}
       ${it.quip ? `<div class="g-quip">"${esc(it.quip)}"</div>` : ""}
+      ${it.looks && it.looks.length ? `<div class="g-looks">${it.looks.map((l) => `<span>${l.art}<i>${esc(l.name)}</i></span>`).join("")}</div>` : ""}
       ${k ? `<div class="g-note">⚑ ${esc([...(k.tags || []), k.note].filter(Boolean).join(" · ") || "Flagged")}</div>` : ""}
       <div class="g-row"><span class="g-swatch"><i style="background:${it.color}"></i>${esc(it.color)}</span>
         <span>${k ? `<button type="button" class="flagbtn g-ok" data-act="ok">✓ Fine now</button> ` : ""}<button type="button" class="flagbtn" data-act="flag">⚑ ${k ? "Edit" : "Flag"}</button></span></div>
@@ -78,15 +81,15 @@ const ITEMS = { newGrid: NEW_MON.map(monItem), oldGrid: MON.map(monItem), heroGr
 // One row per boss: the boss, powering up 1 and 2, its mega form and its Legend form, side by
 // side on its stratum's wall (or the wall picked above; "All four" keeps its own), big and at
 // 72 px and 26 px.
-const BOSS_ORDER = ["Make-Ten Golem", "Judo Judy", "The Centipede", "Sigma Rex", "The Denominator"];
-const BOSSES = MON.filter((m) => m.boss).sort((a, b) => BOSS_ORDER.indexOf(a.n) - BOSS_ORDER.indexOf(b.n));
-const FORM_TAG = { boss: ["g-boss", "Boss"], power1: ["g-power", "Powering up 1"], power2: ["g-power", "Powering up 2"], mega: ["g-mega", "Mega"], legend: ["g-legend", "Legend"] };
+const BOSS_ORDER = ["Make-Ten Golem", "Judo Judy", "The Centipede", "Sigma Rex", "The Denominator", "Shoutandcomma"];
+const BOSSES = [...MON, ...NEW_MON].filter((m) => m.boss).sort((a, b) => BOSS_ORDER.indexOf(a.n) - BOSS_ORDER.indexOf(b.n));
+const FORM_TAG = { boss: ["g-boss", "Boss"], unwrapped: ["g-power", "Unwrapped (half HP)"], power1: ["g-power", "Powering up 1"], power2: ["g-power", "Powering up 2"], mega: ["g-mega", "Mega"], legend: ["g-legend", "Legend"] };
 // A boss powering up keeps its name (and lines), so its key and tag carry the stage.
 const formOf = (m) => (m.form === "power" ? "power" + m.stage : m.form || "boss");
 const formItem = (m) => ({ key: m.form === "power" ? "form:" + formOf(m) + ":" + m.n : m.form ? "form:" + m.n : m.n, name: m.n, m, isForm: m.form === "mega" || m.form === "legend", form: formOf(m) });
-const FORMS = BOSSES.map((b) => [b, bossForm(b, "power", 1), bossForm(b, "power", 2), bossForm(b, "mega"), bossForm(b, "legend")].filter(Boolean).map(formItem));
+const FORMS = BOSSES.map((b) => [b, bossForm(b, "unwrapped"), bossForm(b, "power", 1), bossForm(b, "power", 2), bossForm(b, "mega"), bossForm(b, "legend")].filter(Boolean).map(formItem));
 function formCol(it, wall) {
-  const k = marks[it.key], m = it.m, t = traitOf(MON.find((x) => x.n === (m.base || m.n)));
+  const k = marks[it.key], m = it.m, t = traitOf([...MON, ...NEW_MON].find((x) => x.n === (m.base || m.n)));
   const lines = [monsterName(m), monsterCleared(m), monsterWon(m)];
   return `<div class="g-form${k ? " g-bad" : ""}" data-key="${esc(it.key)}">
     <div class="g-stage" style="--wall:var(--wall-${wall})"><div class="g-big">${svg(m)}</div>
