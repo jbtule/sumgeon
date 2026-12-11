@@ -6,7 +6,7 @@ import { fourthLine } from "./fourth.js";
 import { BANDS, pool, keyOf, factOf, learned, topBox, stepFacts, fluentFor, TIER_KNOWN, chaptersOf, masteredSet } from "./learn.js";
 import { WINGS, PATHS, stepsOpen, chapterOf, megasOf, MEGA_EVERY, OPEN_AT, learnedShare, legendShare, legendDue, legendBeaten, legendAt, legendTrial, riftOf, deepest } from "./wings.js";
 import { spokenFact } from "./problems.js";
-import { coinOf } from "./coins.js";
+import { coinOf, useWords } from "./coins.js";
 
 /* ---------- one fact ---------- */
 // Which band a key is first taught in (BANDS order: K first), for its fluent time. Built once.
@@ -47,6 +47,7 @@ export function factText(key) {
   else if (f.op === "M") text = `${f.q}: ${a} is more`;
   else if ((f.op === "more" || f.op === "less") && f.x === f.y) text = `${f.q}: equal`;
   else if (f.op === "more" || f.op === "less") text = `${f.q}: ${a} is ${f.op}`;
+  else if (f.op === "¢" && f.make) text = `Make ${f.q} with ${f.use === "qdnp" ? "coins" : useWords(f.use)}`;
   else if (f.op === "¢" && f.find) text = `How many ${f.q}? ${a}`;
   else if (f.op === "¢" && /^¢t?\d/.test(key) && Object.values(f.coins).reduce((s, n) => s + n, 0) === 1) text = `A ${coinOf(Object.keys(f.coins).find((k) => f.coins[k])).name} is ${a}¢`;
   else if (f.op === "¢") text = `${f.q} = ${a}¢`;

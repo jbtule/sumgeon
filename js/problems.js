@@ -1,4 +1,4 @@
-import { coinWords, coinOf, isValue } from "./coins.js";
+import { coinWords, coinOf, isValue, useWords } from "./coins.js";
 import { fractionWords, unitName, spokenAreaMore, spokenAreaMoreAnswer } from "./third.js";
 import { spokenClockFact, spokenClockAnswer } from "./clock.js";
 import { spokenPatternFact, spokenPatternFactAnswer } from "./patterns.js";
@@ -129,6 +129,8 @@ export function spokenProblem(p) {
   if (p.op === "○") return "Compare " + spokenSide(p.l) + " and " + spokenSide(p.r) + ".";
   if (p.op === "=") return spokenSide(p.l) + " equals " + spokenSide(p.r);
   if (p.op === "¢" && p.find) return sayPennies("How many " + coinOf(p.find).names + "?");
+  // Making an amount: "Make forty-seven cents with coins.", "… with dimes and pennies."
+  if (p.op === "¢" && p.make) return sayPennies("Make " + spoken(p.amt) + " cents with " + (p.use === "qdnp" ? "coins" : useWords(p.use)) + ".");
   if (p.op === "¢" && isValue(p)) return "How many cents?";
   if (p.op === "¢") return sayPennies(coinWords(p.coins) + ". How many cents?");
   return spoken(p.x) + " " + OP_WORDS[p.op] + " " + spoken(p.y);
@@ -163,6 +165,8 @@ export function spokenFact(p) {
   if (p.op === "○" && p.frac) return spokenFrac(p.l) + " " + CMP_WORDS[p.sym] + " " + spokenFrac(p.r);
   if (p.op === "○") return spokenSide(p.l) + " " + CMP_WORDS[p.sym] + " " + spokenSide(p.r);
   if (p.op === "=") return spokenSide(p.l.replace("□", p.ans)) + " equals " + spokenSide(p.r.replace("□", p.ans));
+  // One right way, the fewest coins: "Forty-seven cents: one quarter, two dimes and two pennies."
+  if (p.op === "¢" && p.make) return sayPennies(capital(spoken(p.amt)) + " cents: " + coinWords(p.coins) + ".");
   if (p.op === "¢" && p.find) return sayPennies((p.ans === 1 ? "There is one " + coinOf(p.find).name : "There are " + spoken(p.ans) + " " + coinOf(p.find).names) + ".");
   if (p.op === "¢" && isValue(p)) return coinLine(coinOf(Object.keys(p.coins).find(function (k) { return p.coins[k]; })));
   if (p.op === "¢") return sayPennies(coinWords(p.coins) + (coinCount(p.coins) > 1 ? " make " : " is ") + spoken(p.ans) + (p.ans === 1 ? " cent" : " cents"));

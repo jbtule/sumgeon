@@ -134,7 +134,10 @@ export const PATHS = {
     // Fluency within 20 (2nd grade's priority, i-Ready lessons 1–2): the Hall's facts as reviews.
     step("Review: within 20", [["first", "Within 20, not crossing 10"], ["first", "Crossing 10"], ["first", "Doubles and near doubles"]], ["Haberhasher", "Margot-Rythm"], 1, { review: true }),
     step("Two-digit add and subtract", [["second", "Add and subtract, no regrouping"], ["second", "Add and subtract, regrouping"], ["second", "Story problems"], ["second", "Two-step story problems"]], ["Haberhasher", "Margot-Rythm"], 1, P),
-    step("Money", [["coins", "Pennies"], ["coins", "Nickels and pennies"], ["coins", "Dimes"], ["coins", "Quarters"], ["coins", "Dollar bills"], ["coins", "Bills and coins"]], ["Trollar"], 1, P),
+    // Counting coins and bills (2.GM.D.12), then making an amount with coins (2.GM.D.13), both
+    // priority standards in the 2nd grade guide.
+    step("Money", [["coins", "Pennies"], ["coins", "Nickels and pennies"], ["coins", "Dimes"], ["coins", "Quarters"], ["coins", "Dollar bills"], ["coins", "Bills and coins"],
+      ["coins", "Make it: dimes and pennies"], ["coins", "Make it: nickels too"], ["coins", "Make it: any coins"]], ["Trollar"], 1, P),
     step("Time to 5 minutes", [["timeM", "5 minutes"], ["timeM", "What time is it? (5 minutes)"]], ["Tick-Tockus"], 1),
     step("Three-digit place value", [["second", "Hundreds, tens and ones"], ["second", "Tens in a number"], ["patM", "Count by 100s"], ["patM", "What's missing? By 2s, 5s, 10s, 100s"]], ["Haberhasher", "Slimelipsis"], 1, P),
     step("Compare three-digit numbers", [["cmpM", "Compare three-digit numbers"]], ["Chompers"], 2, P),

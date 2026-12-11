@@ -32,11 +32,52 @@ export function findFact(k, c) {
   return { op: "¢", find: k, coins: { q: c.q, d: c.d, n: c.n, p: c.p }, ans: c[k], q: coinOf(k).names, key: "¢?" + k + ":" + csv(c) };
 }
 export function coinFactOf(key) {
+  if (key[1] === "m") { const [amt, use] = key.slice(2).split(":"); return makeFact(Number(amt), use); }
   if (key[1] === "?") return findFact(key[2], parse(key.slice(4)));
   if (key[1] === "t") return coinFact(parse(key.slice(2)), true);
   return coinFact(parse(key.slice(1)));
 }
-export const isValue = (f) => !f.find && count(f.coins) === 1;
+export const isValue = (f) => !f.find && !f.make && count(f.coins) === 1;
+
+// Making an amount (2nd grade, 2.GM.D.13: "Find combinations of coins that equal a given amount",
+// one of the school's guide's priority standards, after 2.GM.D.12's counting them up). "Make
+// 47¢": the coins to use sit in Trollar's tray (app.js, in the number pad's place), a tap puts one
+// on the counter, a tap on a placed one takes it back, and Make! answers. The total isn't shown:
+// the counting is the math. Any coins that make the amount are right (the guide asks for a
+// combination, not the fewest). It hits for the amount, as counting coins does.
+//   { make: true, amt: 47, ans: 47, use: "qdnp", coins: the fewest (one right way), key: "¢m47:qdnp" }
+// use: the coins in the tray. Three levels: dimes and pennies, then nickels too, then quarters too.
+// Amounts under a dollar, the fewest way at most 8 coins, so a kid's own way fits the counter
+// (MAKE_MAX coins).
+export const MAKE_MAX = 20;
+export const MAKE_SETS = [
+  { use: "dp", name: "Make it: dimes and pennies", amts: [13, 21, 24, 32, 35, 41, 43, 52] },
+  { use: "dnp", name: "Make it: nickels too", amts: [16, 19, 27, 38, 45, 56, 62, 75] },
+  { use: "qdnp", name: "Make it: any coins", amts: [30, 36, 41, 47, 55, 62, 68, 76, 83, 89, 91, 97] }
+];
+// The fewest coins of those in use that make amt (greedy, which is right for US coins).
+export function fewestOf(amt, use) {
+  const c = { q: 0, d: 0, n: 0, p: 0 };
+  let left = amt;
+  COINS.filter((t) => use.includes(t.k)).forEach((t) => { c[t.k] = Math.floor(left / t.v); left -= c[t.k] * t.v; });
+  return c;
+}
+export function makeFact(amt, use) {
+  return { op: "¢", make: true, amt, ans: amt, use, coins: fewestOf(amt, use), q: amt + "¢", key: "¢m" + amt + ":" + use };
+}
+export const makeFacts = () => MAKE_SETS.flatMap((s) => s.amts.map((a) => makeFact(a, s.use)));
+// Fluent at 12 s (a coin a tap, counted on as it goes); a hit counts the answer, not the taps
+// (effort 1: learn.js effortOf).
+export const MAKE_LEVELS = MAKE_SETS.map((s) => ({ name: s.name, fluentMs: 12000, effort: 1, has: (f) => !!f.make && f.use === s.use }));
+// What a counter of coins ({ q, d, n, p }) is worth, and whether it makes the amount with the
+// coins in use.
+export const worth = (c) => COINS.reduce((t, x) => t + (c[x.k] || 0) * x.v, 0);
+export const makes = (f, c) => worth(c) === f.amt && COINS.every((x) => !c[x.k] || f.use.includes(x.k));
+// The coins in use, in words: "dimes and pennies", "dimes, nickels and pennies".
+export function useWords(use) {
+  const n = COINS.filter((t) => use.includes(t.k)).map((t) => t.names);
+  return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0];
+}
 
 // Every coin fact, once. Find the coin: 1 to 3 of it with one each of two other kinds. Each coin
 // by itself, heads and tails. Then 2 to 6 pennies (few, so Trollar soon moves on to real coins),
