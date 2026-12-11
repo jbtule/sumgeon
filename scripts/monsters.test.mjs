@@ -172,5 +172,11 @@ for (const m of RETIRED) {
   const left = [...new Set(goldify(boss.d(boss.c)).match(/#[0-9a-f]{6}\b/gi) || [])].filter((c) => c.toLowerCase() !== DK && c.toLowerCase() !== "#ffffff");
   assert.ok(left.every((c) => GOLDS.includes(c.toLowerCase())), `Golden Shoutandcomma: only golds (${left})`);
   assert.notEqual(svg(forms[0]), svg(forms[1]), "it powers up in stages");
+  // Its comma, and its look once unwrapped at half HP: no wraps on its body, its eyes out of the gap.
+  assert.ok(boss.d(boss.c).includes("M156 142 A16 16"), "Shoutandcomma has its comma");
+  const open = bossForm(boss, "unwrapped");
+  assert.ok(open && open.n === boss.n && open.c !== boss.c, "it has an unwrapped look under its own name");
+  const os = svg(open);
+  assert.ok(!/NaN|undefined|<text\b/.test(os) && os !== svg(boss) && !os.includes('width="60" height="24"'), "unwrapped: no eye gap in the wrappings");
 }
 console.log("✓ monsters");

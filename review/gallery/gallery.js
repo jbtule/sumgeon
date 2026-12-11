@@ -83,11 +83,11 @@ const ITEMS = { newGrid: NEW_MON.map(monItem), oldGrid: MON.map(monItem), heroGr
 // 72 px and 26 px.
 const BOSS_ORDER = ["Make-Ten Golem", "Judo Judy", "The Centipede", "Sigma Rex", "The Denominator", "Shoutandcomma"];
 const BOSSES = [...MON, ...NEW_MON].filter((m) => m.boss).sort((a, b) => BOSS_ORDER.indexOf(a.n) - BOSS_ORDER.indexOf(b.n));
-const FORM_TAG = { boss: ["g-boss", "Boss"], power1: ["g-power", "Powering up 1"], power2: ["g-power", "Powering up 2"], mega: ["g-mega", "Mega"], legend: ["g-legend", "Legend"] };
+const FORM_TAG = { boss: ["g-boss", "Boss"], unwrapped: ["g-power", "Unwrapped (half HP)"], power1: ["g-power", "Powering up 1"], power2: ["g-power", "Powering up 2"], mega: ["g-mega", "Mega"], legend: ["g-legend", "Legend"] };
 // A boss powering up keeps its name (and lines), so its key and tag carry the stage.
 const formOf = (m) => (m.form === "power" ? "power" + m.stage : m.form || "boss");
 const formItem = (m) => ({ key: m.form === "power" ? "form:" + formOf(m) + ":" + m.n : m.form ? "form:" + m.n : m.n, name: m.n, m, isForm: m.form === "mega" || m.form === "legend", form: formOf(m) });
-const FORMS = BOSSES.map((b) => [b, bossForm(b, "power", 1), bossForm(b, "power", 2), bossForm(b, "mega"), bossForm(b, "legend")].filter(Boolean).map(formItem));
+const FORMS = BOSSES.map((b) => [b, bossForm(b, "unwrapped"), bossForm(b, "power", 1), bossForm(b, "power", 2), bossForm(b, "mega"), bossForm(b, "legend")].filter(Boolean).map(formItem));
 function formCol(it, wall) {
   const k = marks[it.key], m = it.m, t = traitOf([...MON, ...NEW_MON].find((x) => x.n === (m.base || m.n)));
   const lines = [monsterName(m), monsterCleared(m), monsterWon(m)];
