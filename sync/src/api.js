@@ -35,7 +35,10 @@
 // facts) 43.5 KB, 84% of 52, still under the test's 85%.
 // 56 KB since the Cellar's building and finding shapes (47 more K facts): 44.2 KB sealed, 85% of
 // 52; at 56 it's 79%, about 20% of room.
-export const MAX_BYTES = 56 * 1024;
+// 64 KB for the Parenthesis Pyramid (5th grade, DESIGN.md §4.7; 2026-12-11): 46.3 KB sealed before
+// it, 83% of 56; its ~600 facts add about 7 KB as the Forge's 599 did, about 53.5 KB, 84% of 64.
+// Four 16 KB blocks.
+export const MAX_BYTES = 64 * 1024;
 const MIN_BYTES = 1 + 12 + 16; // format byte, IV, GCM tag
 const ORIGINS = [/^https:\/\/tools\.tuley\.name$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const LOOKUP = /^[A-Za-z0-9_-]{43}$/;
