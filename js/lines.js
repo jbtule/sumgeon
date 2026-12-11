@@ -454,15 +454,234 @@ export function changeLine(c) { return "Here's " + cents(c) + " back!"; }
 // took and its reward, as the voice says it (a hero's name through SAY_AS: "Quip Fan: Toodini!").
 export function achievementLine(a, k) { return sayAs(cardLines(a)[k]); }
 
+// Spoken hints (2026-12): a pre-reader can't read a hint's words, so opening 💡 says its strategy
+// in a short line (app.js openHint). One line per strategy, never a number from the problem, so it
+// can't say the answer, and every one recorded (the "hints" sprite, the listen check's "Hints").
+// hintTalk(f, h) picks it from the fact and its hint before answering (hints.js hintFor(f, false)),
+// written for the Counting Cellar's and the Balance Hall's kinds (K and 1st grade). The same
+// strategy in a later grade (the Mines' tens and ones) is said too; a kind with no line (×, 4th
+// grade's) gets null and stays silent. scripts/hinttalk.test.mjs checks every K and 1st fact has one.
+export var HINT_TALK = {
+  put: "Put both groups together. How many in all?",
+  fullTen: "A full ten frame is ten. Count on from ten.",
+  keepTen: "Keep the ten. Put the ones together.",
+  make10: "Make a ten first. Then add the rest.",
+  doubles: "It's a double! The two fives make ten. Then the rest.",
+  nearDouble: "Use a double you know. Then add one more.",
+  takeAway: "Take them away. How many are left?",
+  crossOut: "Cross them out. How many are left?",
+  emptySpaces: "How many more make ten? Count the empty spaces.",
+  bond: "The whole is made of parts. Find the missing part.",
+  countOnTen: "Count on from the full frame. How many more?",
+  backTo10: "Go back to ten first. Then take away the rest.",
+  thinkAdd: "Think addition. Count up from the smaller number.",
+  takeTen: "Take away the full ten. What's left?",
+  fromOnes: "Take from the ones. The ten stays.",
+  doubleSub: "Which double makes it? Use your doubles.",
+  fromOneTen: "Take from one ten. The other ten stays.",
+  missingSub: "Turn it around. Take the part away from the whole.",
+  missingWhole: "Find the whole. Put both parts together.",
+  missingTen: "A full frame and some more. How many in the full frame?",
+  countUp: "Count up from the number you know.",
+  compare: "Line them up. The mouth opens to the bigger number.",
+  compareTens: "Compare the tens first. The mouth opens to the bigger number.",
+  balance: "Both sides are the same. Work out the side you know.",
+  addTens: "Think in tens. Add the tens like ones.",
+  subTens: "Think in tens. Take away the tens like ones.",
+  onesFirst: "Add the ones first. Then the tens.",
+  tensOnes: "How many tens? How many ones?",
+  tensThenOnes: "Add the tens. Then add the ones.",
+  crossTen: "Cross out a ten. How many are left?",
+  trueFalse: "Work out each side. Same on both sides? It's true.",
+  fixIt: "Both sides must be the same. Find the number that fixes it.",
+  more: "Line them up. The longer row is more.",
+  less: "Line them up. The row with fewer runs out first.",
+  equalRows: "Line them up. Neither row runs out first.",
+  dotTouch: "Touch the dot. How many?",
+  dotGroups: "Find the groups you know. Put them together.",
+  topRow: "The top row is five. Count on from five.",
+  countEach: "Touch each one and count.",
+  findQuarter: "A quarter is big and silver. Look for both sides!",
+  findDime: "A dime is small and silver. Look for both sides!",
+  findNickel: "A nickel is thick and silver. Look for both sides!",
+  findPenny: "A penny is small and brown. Look for both sides!",
+  isQuarter: "This is a quarter. A quarter is big and silver.",
+  isDime: "This is a dime. A dime is small and silver.",
+  isNickel: "This is a nickel. A nickel is thick and silver.",
+  isPenny: "This is a penny. A penny is small and brown.",
+  three: "Find two numbers that make ten. Then add the one left.",
+  countOn: "Count on. What comes next?",
+  byFives: "Count on by fives. What comes next?",
+  byTens: "Count on by tens. What comes next?",
+  countBack: "Count back. What comes next?",
+  nextTen: "After a nine comes the next ten.",
+  beforeTen: "What comes just before the ten?",
+  oClock: "The short hand shows the hour. The long hand points straight up.",
+  halfPast: "Half past: the long hand points straight down.",
+  drawHour: "On the hour, the long hand points straight up.",
+  drawCircle: "A circle has no corners. Go round and round.",
+  drawDots: "Make a dot for each corner. Then join them with straight lines.",
+  countSides: "Count each side, going round.",
+  countCorners: "Count each corner, going round.",
+  circleSides: "A circle is round. Does it have a straight side?",
+  circleCorners: "A corner is where two sides meet. Look round the circle.",
+  findShape: "Find every one, big or small, any way it's turned.",
+  sphere: "A sphere is round like a ball.",
+  cone: "A cone is like an ice cream cone.",
+  cylinder: "A cylinder is like a can.",
+  cube: "A cube is like a block.",
+  solids: "Solid shapes aren't flat. You can hold them.",
+  above: "Above is up, over the table.",
+  below: "Below is under the table.",
+  nextTo: "Next to is at the side of the table.",
+  countShapes: "Touch each shape and count.",
+  fill: "Keep filling it up. Count the pieces.",
+  countParts: "Count the parts.",
+  halves: "Halves are two equal parts. One straight line through the middle!",
+  fourths: "Fourths are four equal parts. Cut through the middle, then across!",
+  whichCube: "Look for flat square faces and pointy corners.",
+  whichCylinder: "Look for a flat circle at each end.",
+  whichCone: "Look for a point and one flat circle.",
+  whichSphere: "Look for one that's round all over.",
+  flatFaces: "A flat face is flat like a table. Turn it to see.",
+  ends: "Line up the ends. Which one goes past?",
+  string: "The string is the same both times. Check each against it.",
+  units: "Count each one, end to end.",
+  gaps: "Start at the end. No gaps, no overlaps.",
+  tallies: "Count each mark or picture. Touch them as you count.",
+  extra: "Line them up. Count the extra.",
+  longest: "Find the longest row. Count it.",
+  // Story problems (stories.js), K and 1st grade: what the story does, by its first words.
+  storyAdd: "More come in. Put them all together.",
+  storyTotal: "Put the two groups together. How many in all?",
+  storyTake: "Some go away. Take them away.",
+  storyPart: "You know the whole and one part. Take that part away.",
+  storyCompare: "Line them up. How many extra?",
+  storyCountUp: "Count up from the start to the end.",
+  storyTook: "Take away to find how many went."
+};
+var K1 = { kinder: 1, first: 1, more: 1, flashK: 1, coinsK: 1, coinsH: 1, three: 1, patK: 1, patH: 1, timeH: 1, shapesK: 1, shapesH: 1, lengthK: 1, lengthH: 1, chartsH: 1 };
+// The bands whose facts hintTalk speaks for (learn.js BANDS keys): the Cellar's and the Hall's.
+export var HINT_TALK_BANDS = Object.keys(K1);
+var COIN = { quarter: "Quarter", dime: "Dime", nickel: "Nickel", penny: "Penny" };
+var BY = { 5: "byFives", 10: "byTens" };
+var SOLID = { sphere: "sphere", cone: "cone", cylinder: "cylinder", cube: "cube" };
+// [ops, the hint's words before answering, the line's key, or a function of the match]
+var TALK_RULES = [
+  ["+", /^Put together/, "put"],
+  ["+", /^\d+ and some more:/, "fullTen"],
+  ["+", /^\d+ is 10 \+ \d+\./, "keepTen"],
+  ["+", /^Make 10:/, "make10"],
+  ["+", /^Doubles:/, "doubles"],
+  ["+", /^Doubles plus one/, "nearDouble"],
+  ["+", /Count the empty spaces/, "emptySpaces"],
+  ["+", /^\d+ is \d+ and how many more/, "bond"],
+  ["+", /^\d+ is \d+ and some more\. Count on from/, "countOnTen"],
+  ["+", /^Count up from/, "countUp"],
+  ["+", /is a full frame and \d+ more/, "missingTen"],
+  ["+", /^\d+ tens? \+ \d+ tens?\./, "addTens"],
+  ["+", /^Add the ones first/, "onesFirst"],
+  ["+", /^How many tens\? How many ones\?/, "tensOnes"],
+  ["+", /^(Tens and ones:|Add the tens, then the ones)/, "tensThenOnes"],
+  ["-", /^Take away \d+\./, "takeAway"],
+  ["-", /^Cross out \d+\. How many are left/, "crossOut"],
+  ["-", /^Cross out \d+ tens?\./, "crossTen"],
+  ["-", /^Back to 10 first/, "backTo10"],
+  ["-", /^Think addition/, "thinkAdd"],
+  ["-", /is a full ten and some more/, "takeTen"],
+  ["-", /^Take \d+ from the \d+\. The \d+ stays/, "fromOnes"],
+  ["-", /^Doubles: which double/, "doubleSub"],
+  ["-", /^\d+ is \d+ and \d+\. Take \d+ from one/, "fromOneTen"],
+  ["-", /^\d+ − □ = \d+ →/, "missingSub"],
+  ["-", /^□ − \d+ = \d+ →/, "missingWhole"],
+  ["-", /^\d+ tens? take away \d+ tens?\./, "subTens"],
+  ["○", /^Compare the tens first/, "compareTens"],
+  ["○", /^Line them up\. The mouth opens/, "compare"],
+  ["=", /^Both sides are the same/, "balance"],
+  ["✓", /./, "trueFalse"],
+  ["✎", /./, "fixIt"],
+  ["more less", /They're equal/, "equalRows"],
+  ["more", /./, "more"],
+  ["less", /./, "less"],
+  ["⁙", /^Touch the dot/, "dotTouch"],
+  ["⁙", /^The top row is/, "topRow"],
+  ["⁙", /^A full frame is/, "fullTen"],
+  ["⁙", /^Touch each one/, "countEach"],
+  ["⁙", / make \?$/, "dotGroups"],
+  ["¢", /^A (quarter|dime|nickel|penny) is .*Look for both sides/, function (m) { return "find" + COIN[m[1]]; }],
+  ["¢", /^This is an? (quarter|dime|nickel|penny)\./, function (m) { return "is" + COIN[m[1]]; }],
+  ["Σ", /^Find two that make 10/, "three"],
+  ["…", /^Count on by (\d+)s/, function (m) { return BY[m[1]]; }],
+  ["…", /comes just before it/, "beforeTen"],
+  ["…", /comes the next ten/, "nextTen"],
+  ["…", /^Count on:/, "countOn"],
+  ["…", /^Count back:/, "countBack"],
+  ["⌚", /o'clock!$/, "oClock"],
+  ["⌚", /half past/i, "halfPast"],
+  ["⌚", /^On the hour/, "drawHour"],
+  ["◇", /^A circle has no corners\. Go round/, "drawCircle"],
+  ["◇", /Make \d+ dots, then join/, "drawDots"],
+  ["◇", /^Count each side/, "countSides"],
+  ["◇", /^Count each corner/, "countCorners"],
+  ["◇", /^A circle is round all the way/, "circleSides"],
+  ["◇", /^A corner is where two sides meet/, "circleCorners"],
+  ["◇", /^A (sphere|cone|cylinder|cube) is .*Find them/, function (m) { return SOLID[m[1]]; }],
+  ["◇", /^A solid shape you can hold/, "solids"],
+  ["◇", /Find them! How many\?$/, "findShape"],
+  ["◇", /^Above is up/, "above"],
+  ["◇", /^Below is under/, "below"],
+  ["◇", /^Next to is at the side/, "nextTo"],
+  ["◇", /^Count the parts/, "countParts"],
+  ["◇", /^Count (every shape|the \w+): /, "countShapes"],
+  ["◇", /Keep filling/, "fill"],
+  ["◇", /^Halves are/, "halves"],
+  ["◇", /^Fourths are/, "fourths"],
+  ["◇", /flat faces, all squares/, "whichCube"],
+  ["◇", /flat circle at each end/, "whichCylinder"],
+  ["◇", /with a point/, "whichCone"],
+  ["◇", /round all over/, "whichSphere"],
+  ["◇", /(A flat face is flat|Is any part flat)/, "flatFaces"],
+  ["ℓ", /^The ends line up|^Line up the ends/, "ends"],
+  ["ℓ", /^The string is the same/, "string"],
+  ["ℓ", /^Count the (cubes|paper clips)/, "units"],
+  ["ℓ", /^Start at the end/, "gaps"],
+  ["▥", /^Line them up\. Count the extra/, "extra"],
+  ["▥", /^Find the longest row/, "longest"],
+  ["▥", /^Count (the tallies|each mark|the \w+)/, "tallies"],
+  ["W", /^More come in/, "storyAdd"],
+  ["W", /^Put the two groups together/, "storyTotal"],
+  ["W", /^Some go away/, "storyTake"],
+  ["W", /^You know the whole/, "storyPart"],
+  ["W", /^Line them up/, "storyCompare"],
+  ["W", /^Count up from the start/, "storyCountUp"],
+  ["W", /^Take away to find/, "storyTook"]
+];
+// The spoken line for a fact's hint, or null: f, the fact asked (its band, f.band when it has
+// one, isn't needed: the rules go by the hint's own words); h, hintFor(f, false).
+export function hintTalk(f, h) {
+  if (!f || !h || typeof h.say !== "string") return null;
+  for (var i = 0; i < TALK_RULES.length; i++) {
+    var r = TALK_RULES[i];
+    if (r[0].split(" ").indexOf(f.op) < 0) continue;
+    var m = h.say.match(r[1]);
+    if (!m) continue;
+    var k = typeof r[2] === "function" ? r[2](m) : r[2];
+    return HINT_TALK[k] || null;
+  }
+  return null;
+}
+
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
   var out = [];
   function add(kind, text, group, sprite) { var l = { kind: kind, text: text, group: group }; if (sprite) l.sprite = sprite; out.push(l); }
   Object.keys(PHRASE).forEach(function (k) { add("p", PHRASE[k], "Phrases"); });
+  // Spoken hints, in a sprite of their own (always loaded: a 💡 can open on any floor).
+  Object.keys(HINT_TALK).forEach(function (k) { add("p", HINT_TALK[k], "Hints", "hints"); });
   // The monster and hero lines also go in one audio sprite, "names" (scripts/audio/build.mjs).
   var S = "names", N = "Monsters & heroes";
   MON.concat(allLooks()).forEach(function (m) {
@@ -638,7 +857,7 @@ export function estSeconds(text) { return text.length / CHARS_PER_S + SPRITE_GAP
 // Loaded whenever the game has a voice (after the first tap), in any stratum. The purse's dollar
 // amounts ("purse") and every problem and monster sprite wait for a run that needs them
 // (runSprites).
-export var ALWAYS = ["phrases-start", "phrases-fight", "phrases-explain", "heroes", "quips", "captains", "bosses", "loot", "money", "depths", "shop", "change", "clothes", "achievements"];
+export var ALWAYS = ["phrases-start", "phrases-fight", "phrases-explain", "heroes", "quips", "captains", "bosses", "loot", "money", "depths", "shop", "change", "clothes", "achievements", "hints"];
 var slug = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
 var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4", "W": "story" };
 var memo = null;
