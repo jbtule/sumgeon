@@ -28,16 +28,19 @@ for (const band of Object.keys(BANDS)) {
 }
 // Each stratum asks only its grade's facts (DESIGN.md §4.1), its levels in the school's order.
 const names = (b) => BANDS[b].levels.map((l) => l.name);
-const at = (b, L) => pool(b).filter((p) => p.level === L).map((p) => factOf(p.key, () => 0.9));
-assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "10 and some more", "Make 10 and number bonds"]);
-assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
-assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
+// L counts the levels other than story problems (stories.js), as they were before them, so these
+// checks keep their numbers; the stories are checked in stories.test.mjs.
+const plain = (b) => BANDS[b].levels.map((l, i) => i).filter((i) => !/story problems/i.test(BANDS[b].levels[i].name));
+const at = (b, L) => pool(b).filter((p) => p.level === plain(b)[L]).map((p) => factOf(p.key, () => 0.9));
+assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Story problems", "10 and some more", "Make 10 and number bonds"]);
+assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Story problems", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
+assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Story problems", "Two-step story problems", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
 // The Tower in a 3rd grade class's order (2026-12-05): rounding first (with adding and subtracting
 // within 1000, the addT strand), all of × before ÷, × tens, area and perimeter, then fractions.
 assert.deepEqual(names("third"), ["Rounding", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "Two steps with n", "Two-step stories", "× tens", "Area and perimeter", "More area and perimeter", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions"]);
 // K: + and − to 20, with zero, make 10 and number bonds as □ problems.
-assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20");
+assert.ok(pool("kinder").every((p) => (p.op === "+" || p.op === "-" || p.op === "W") && factOf(p.key).ans <= 20), "the Cellar is + and − to 20, and its stories");
 assert.ok(at("kinder", 0).every((f) => Math.max(f.x, f.y, f.ans) <= 5), "within 5");
 for (const k of ["+0,4", "-4,0", "-4,4"]) assert.equal(pool("kinder").find((p) => p.key === k).level, 0, `${k}: zero is in the first level`);
 assert.ok(at("kinder", 3).every((f) => f.blank === "y" && f.fact.ans <= 10), "make 10 and bonds hide a number");
@@ -57,7 +60,7 @@ assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((L) => at("first", L).filter((f) => f
 assert.ok(at("first", 5).every((f) => f.op === "○") && at("first", 4).some((f) => f.op === "=") && at("first", 2).length === 24 && at("first", 2).every((f) => f.blank));
 assert.ok(at("first", 6).some((f) => f.ans > 20));
 // 2nd: two-digit and three-digit + and −. 3rd: × and ÷ only (and fractions, rounding, area).
-assert.ok(pool("second").every((p) => (p.op === "+" || p.op === "-" || p.op === "#") && factOf(p.key).ans > 0), "the Mines are + and −, and place value");
+assert.ok(pool("second").every((p) => (p.op === "+" || p.op === "-" || p.op === "#" || p.op === "W") && factOf(p.key).ans > 0), "the Mines are + and −, place value and stories");
 assert.ok(pool("second").filter((p) => p.op !== "#").every((p) => { const f = factOf(p.key); return Math.max(f.x, f.y) > 20 || f.ans > 20; }), "past 20");
 // Place value (batch 2) after the two-digit work and before the three-digit work.
 assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].map((L) => at("second", L).filter((f) => f.op === "#").length), [0, 0, 40, 36, 0, 0, 0, 0, 0], "place value before 10 and 100 more or less");
@@ -83,7 +86,7 @@ assert.ok(pool("third").some((p) => p.key === "÷0,5") && !pool("third").some((p
 // No two strata share a fact (but the Cellar's within 10, which the Hall builds on, isn't the Hall's),
 // except two-digit adding: taught in the Hall (moved from the Mines, DESIGN.md §4.3) and kept in
 // the Mines for 2nd grade's fluency within 100, the same keys.
-const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 7).map((p) => p.key));
+const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 8).map((p) => p.key));
 assert.ok(movedToHall.size === 78 && [...movedToHall].every((k) => k[0] === "+"), "two-digit adding: 24 + 24 + 30");
 for (const b of ["kinder", "first", "second", "third"]) for (const p of pool(b)) { assert.ok(!owner[p.key] || (b === "second" && movedToHall.has(p.key)), `${p.key} in ${owner[p.key]} and ${b}`); owner[p.key] = owner[p.key] || b; }
 
