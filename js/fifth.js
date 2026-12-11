@@ -51,6 +51,7 @@ export const numName = (n) => decName(String(n));
 // A fraction's name, with the denominators 5th grade uses: "nine twentieths", "three twenty-fifths".
 const UNITS = { 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"], 5: ["fifth", "fifths"], 6: ["sixth", "sixths"], 8: ["eighth", "eighths"],
   10: ["tenth", "tenths"], 12: ["twelfth", "twelfths"], 20: ["twentieth", "twentieths"], 25: ["twenty-fifth", "twenty-fifths"], 50: ["fiftieth", "fiftieths"],
+  15: ["fifteenth", "fifteenths"], 24: ["twenty-fourth", "twenty-fourths"],
   100: ["hundredth", "hundredths"], 1000: ["thousandth", "thousandths"] };
 export const fracName = (n, d) => spoken(n) + " " + UNITS[d][n === 1 ? 0 : 1];
 const fracNameOf = (t) => { const [n, d] = t.split("/").map(Number); return fracName(n, d); };
@@ -163,6 +164,7 @@ export function placeOf(v) {
 export const shown = (t) => { const [w, f] = String(t).split("."); return commas(Number(w)) + (f != null ? "." + f : ""); };
 export function pvFact(key) {
   const kind = key[1], body = key.slice(2);
+  if ("pxdm".includes(kind)) return pow10Fact(key);
   if (kind === "w") {
     const ans = Number(body), dec = body.includes(".");
     return { op: "N", kind, key, text: decName(body), num: body, ans, dec, hit: hitOf(ans), q: decName(body) + " = □", story: true, parts: ["= ", null] };
@@ -201,6 +203,7 @@ export const cmpFactOf = (key) => { const [l, r] = key.slice(1).split(","); retu
 export function fdFact(key) {
   if (key[0] === "○") return cmpFactOf(key);
   const kind = key[1], body = key.slice(2);
+  if (kind === "r") return roundFact5(key);
   if (kind === "d") {
     const [n, d] = body.split("/").map(Number), ans = r3(n / d);
     return { op: "Q", kind, key, n, d, ans, dec: true, hit: hitOf(ans), q: `${n}/${d} = □`, parts: [`${n}/${d} = `, null] };
@@ -219,9 +222,121 @@ export function fracDecFacts() {
     .concat(TO_FRAC.map((t) => tag(fdFact("Qf" + t), "fracdec")), COMPARE.map(([l, r]) => tag(cmpFact(l, r), "fracdec"))));
 }
 
+/* ---------- chapter 2: decimals compared and rounded, powers of 10, decimal and fraction sums ---------- */
+// What a fraction hits for: its value × 100, whole or not (1/4 + 3/4 hits for 100). Every other
+// answer hits as chapter 1's do (hitOf: a decimal its hundredths, a whole number itself).
+const hitD = (n) => Math.max(1, Math.round(n * 100));
+const thou = (t) => Math.round(Number(t) * 1000);
+
+// Comparing decimals to the thousandths (5.NBT.A.3b): "○0.305,0.35", < = >, as written. Pairs
+// built on "longer isn't bigger" (the guide's own always, sometimes, never). A key with a
+// thousandths side or a whole part is 5th grade's; 4th grade's (○0.5,0.45) are tenths and
+// hundredths under 1, so none moves. balance.js sends these here.
+export const isDec5 = (key) => {
+  const m = /^○(\d*\.\d+),(\d*\.\d+)$/.exec(String(key));
+  return !!m && [m[1], m[2]].some((t) => t.split(".")[1].length === 3 || Number(t.split(".")[0]) >= 1);
+};
+export function decCmp5(l, r) {
+  const a = thou(l), b = thou(r), sym = a < b ? "<" : a > b ? ">" : "=";
+  return { op: "○", l, r, sym, d5: true, ans: hitOf(Math.max(a, b) / 1000), q: `${l} □ ${r}`, key: `○${l},${r}` };
+}
+export const decCmp5Of = (key) => { const [l, r] = key.slice(1).split(","); return decCmp5(l, r); };
+const CMP5 = [["0.305", "0.35"], ["4.68", "4.7"], ["2.09", "2.1"], ["0.5", "0.500"], ["3.142", "3.14"], ["7.08", "7.008"],
+  ["0.62", "0.618"], ["12.4", "12.40"], ["5.01", "5.1"], ["0.9", "0.899"], ["8.375", "8.38"], ["1.25", "1.205"]];
+
+// Rounding decimals (5.NBT.A.4), and big numbers to any place: "Qr4.68,0.1" (4.68 ≈ □, to the
+// nearest tenth). Halfway rounds up, as in the Tower.
+export const PLACE_TO = { "0.01": "hundredth", "0.1": "tenth", "1": "whole number", "1000000": "million", "1000000000": "billion" };
+function roundFact5(key) {
+  const [n, to] = key.slice(2).split(","), u = thou(to), ans = (Math.floor((thou(n) + u / 2) / u) * u) / 1000, dec = Number(to) < 1;
+  return { op: "Q", kind: "r", key, num: n, to, place: PLACE_TO[to], ans, dec, hit: hitOf(ans), q: `${shown(n)} ≈ □`,
+    parts: [`${shown(n)} ≈ `, null], under: `nearest ${PLACE_TO[to]}` };
+}
+const ROUND5 = [["4.68", "0.1"], ["2.349", "0.01"], ["7.5", "1"], ["0.462", "0.1"], ["13.05", "0.1"], ["5.996", "0.01"],
+  ["0.735", "0.01"], ["9.81", "1"], ["6.274", "0.1"], ["3.15", "0.1"], ["2738000000", "1000000000"], ["46581000", "1000000"]];
+
+// Powers of 10 (5.NBT.A.2): "Np3" 10³ = □; "Nx3.2,2" 3.2 × 10² = □; "Nd450,2" 450 ÷ 10² = □;
+// "Nm5:m:cm" 5 m = □ cm (metric units, each a power of 10). Shown with a raised exponent (the
+// line's "10^3" is drawn as one, app.js partsHTML); decimals typed with the . key.
+export const SUP = { 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶" };
+export const METRIC = { m: { cm: 100, mm: 1000 }, km: { m: 1000 }, cm: { m: 0.01, mm: 10 }, mm: { cm: 0.1 }, kg: { g: 1000 }, g: { kg: 0.001 }, L: { mL: 1000 }, mL: { L: 0.001 } };
+export const METRIC_WORD = { m: "meters", cm: "centimeters", mm: "millimeters", km: "kilometers", g: "grams", kg: "kilograms", L: "liters", mL: "milliliters" };
+function pow10Fact(key) {
+  const kind = key[1], body = key.slice(2);
+  if (kind === "p") { const e = Number(body), ans = 10 ** e; return { op: "N", kind, key, e, ans, dec: false, hit: hitOf(ans), q: `10${SUP[e]} = □`, parts: [`10^${e} = `, null] }; }
+  if (kind === "m") {
+    const [n, from, to] = body.split(":"), per = METRIC[from][to], ans = r3(Number(n) * per);
+    return { op: "N", kind, key, num: n, from, to, per, ans, dec: true, units: true, hit: hitOf(ans), q: `${n} ${from} = □ ${to}`, parts: [`${n} ${from} = `, null, ` ${to}`] };
+  }
+  const [n, e0] = body.split(","), e = Number(e0), times = kind === "x", ans = r3(times ? Number(n) * 10 ** e : Number(n) / 10 ** e), sign = times ? "×" : "÷";
+  return { op: "N", kind, key, num: n, e, ans, dec: true, hit: hitOf(ans), q: `${shown(n)} ${sign} 10${SUP[e]} = □`, parts: [`${shown(n)} ${sign} 10^${e} = `, null] };
+}
+const POW = [1, 2, 3, 4, 5, 6];
+const TIMES10 = [["3.2", 2], ["0.45", 1], ["7", 3], ["0.06", 2], ["1.25", 3], ["48", 2], ["0.8", 1], ["2.06", 2]];
+const DIV10 = [["450", 2], ["36", 1], ["7", 2], ["2500", 3], ["93", 1], ["604", 2]];
+const METRIC_SAMPLES = ["5:m:cm", "3.5:kg:g", "250:cm:m", "2:L:mL", "4500:g:kg", "1.2:km:m", "60:mm:cm", "750:mL:L"];
+
+// Adding and subtracting decimals (5.NBT.B.7): "Ae3.98+2.1" estimated first, in whole numbers
+// (3.98 + 2.1 is about 4 + 2); then "As3.45+2.8", "As10-3.07", to the hundredths (one to the
+// thousandths), typed with the . key.
+export function decOpFact(key) {
+  const kind = key[1], m = key.slice(2).match(/^([\d.]+)([+-])([\d.]+)$/), a = m[1], b = m[3], sub = m[2] === "-", sign = sub ? "−" : "+";
+  const exact = r3(sub ? Number(a) - Number(b) : Number(a) + Number(b)), qt = `${a} ${sign} ${b}`;
+  if (kind === "e") {
+    const ra = Math.round(Number(a)), rb = Math.round(Number(b)), ans = sub ? ra - rb : ra + rb;
+    return { op: "A", kind, key, a, b, sub, ra, rb, exact, ans, dec: false, hit: hitOf(ans), q: `${qt} ≈ □`, parts: [`${qt} ≈ `, null], under: "about, in whole numbers" };
+  }
+  return { op: "A", kind: "s", key, a, b, sub, ans: exact, dec: true, hit: hitOf(exact), q: `${qt} = □`, parts: [`${qt} = `, null] };
+}
+const ESTIMATE = ["3.98+2.1", "7.2-2.95", "5.09+3.8", "12.6-4.3", "1.95+6.48", "9.7-0.92"];
+const DECSUMS = ["3.45+2.8", "0.6+0.75", "12.5+3.68", "4.09+2.3", "7.25+1.75", "1.36+0.8", "2.408+1.3",
+  "10-3.07", "5.6-2.35", "8.2-0.75", "4-1.6", "6.05-2.8", "3.5-1.25", "9.04-3.6"];
+
+// Adding and subtracting unlike fractions (5.NF.B.6, ★): "Se1/2+3/4" bigger or smaller than 1?
+// (the Bigger, Smaller and Same keys); "Sg1/2+1/4" with the common bottom given, □/4; "Su1/2+1/3"
+// both typed, □/□ (any equivalent); "Sm2 1/2+1 1/3" mixed numbers, the whole and the top over the
+// common bottom given (□ □/6). Never borrowing a whole, and the fraction parts make less than 1.
+const lcm = (a, b) => (a * b) / gcd(a, b);
+const readF = (t) => { const m = t.trim().match(/^(?:(\d+) )?(\d+)\/(\d+)$/); return { w: Number(m[1] || 0), n: Number(m[2]), d: Number(m[3]), t: t.trim() }; };
+export function fracSumFact(key) {
+  const kind = key[1], m = key.slice(2).match(/^(.+?)([+-])(.+)$/), L = readF(m[1]), R = readF(m[3]), sub = m[2] === "-";
+  const D = lcm(L.d, R.d), lt = (L.w * L.d + L.n) * (D / L.d), rt = (R.w * R.d + R.n) * (D / R.d), T = sub ? lt - rt : lt + rt;
+  const qt = `${L.t} ${sub ? "−" : "+"} ${R.t}`, f = { op: "S", kind, key, l: L, r: R, sub, D, T, hit: hitD(T / D), expr: qt };
+  if (kind === "e") return Object.assign(f, { sym: T > D ? "B" : T < D ? "S" : "E", choices: "BSE", ans: f.hit, q: `${qt} ○ 1`, ask: "Bigger or smaller than 1?" });
+  if (kind === "g") return Object.assign(f, { ans: T, q: `${qt} = □/${D}`, parts: [`${qt} = `, null, `/${D}`] });
+  if (kind === "m") {
+    const whole = Math.floor(T / D), num = T % D;
+    return Object.assign(f, { whole, num, ans: `${whole} ${num}/${D}`, slots: [whole, num], slotNames: ["Whole", "Numerator"], slotMax: [2, 2], slotSay: "nowNumerator",
+      q: `${qt} = □ □/${D}`, parts: [`${qt} = `, null, " ", null, `/${D}`] });
+  }
+  const g = gcd(T, D);
+  return Object.assign(f, { frac: { n: T, d: D }, slots: [T / g, D / g], slotNames: ["Top", "Bottom"], slotMax: [2, 2], slotSay: "nowDenominator",
+    ans: `${T / g}/${D / g}`, lhs: qt, q: `${qt} = □/□` });
+}
+const BENCH = ["1/2+3/4", "1/3+1/4", "2/3+1/2", "3/8+1/2", "5/6+1/3", "1/4+3/4"];
+const GIVEN = ["1/2+1/4", "1/3+1/6", "3/4-1/2", "2/5+3/10", "5/6-1/3", "1/2+3/8", "7/10-1/2", "3/4+1/8"];
+const UNLIKE = ["1/2+1/3", "2/3-1/4", "1/4+2/5", "3/4-2/3", "1/3+1/5", "5/6-1/4", "2/5+1/3", "1/2-1/5", "1/6+3/4", "3/8+1/3"];
+const MIXED = ["2 1/2+1 1/3", "1 1/4+2 1/3", "3 2/3-1 1/2", "4 3/4-2 1/3", "1 1/2+1 1/4", "3 1/5+1 1/2", "6 7/8-3 1/2", "2 2/3+3 1/4"];
+
+let ch2Cache = null;
+export function chapter2Facts() {
+  if (ch2Cache) return ch2Cache;
+  return (ch2Cache = CMP5.map(([l, r]) => tag(decCmp5(l, r), "cmpround5"))
+    .concat(ROUND5.map(([n, to]) => tag(roundFact5(`Qr${n},${to}`), "cmpround5")),
+      POW.map((e) => tag(pow10Fact("Np" + e), "pow10")), TIMES10.map(([n, e]) => tag(pow10Fact(`Nx${n},${e}`), "pow10")),
+      DIV10.map(([n, e]) => tag(pow10Fact(`Nd${n},${e}`), "pow10")), METRIC_SAMPLES.map((t) => tag(pow10Fact("Nm" + t), "pow10")),
+      ESTIMATE.map((t) => tag(decOpFact("Ae" + t), "decops")), DECSUMS.map((t) => tag(decOpFact("As" + t), "decops")),
+      BENCH.map((t) => tag(fracSumFact("Se" + t), "unlike")), GIVEN.map((t) => tag(fracSumFact("Sg" + t), "unlike")),
+      UNLIKE.map((t) => tag(fracSumFact("Su" + t), "unlike")), MIXED.map((t) => tag(fracSumFact("Sm" + t), "unlikemix"))));
+}
+
 /* ---------- spoken ---------- */
 // The decimals in place-value names (the guide's number names), numbers in words.
 const CMPW = { "<": "is less than", ">": "is greater than", "=": "is equal to" };
+const ORD = { 1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth" };
+const powName = (e) => `ten to the ${ORD[e]} power`;
+const fSay = (F) => (F.w ? `${spoken(F.w)} and ${fracName(F.n, F.d)}` : fracName(F.n, F.d));
+const plusSay = (sub) => (sub ? "minus" : "plus");
 export function spokenFifth(p) {
   if (p.op === "V") {
     if (p.kind === "c") return "How many unit cubes make this box?";
@@ -231,12 +346,23 @@ export function spokenFifth(p) {
     return `The volume is ${spoken(p.vol)}. ${cap(spoken(p.l))} times ${spoken(p.w)} times what equals ${spoken(p.vol)}?`;
   }
   if (p.op === "N") {
+    if (p.kind === "p") return `What is ${powName(p.e)}?`;
+    if (p.kind === "x" || p.kind === "d") return `What is ${numName(p.num)} ${p.kind === "x" ? "times" : "divided by"} ${powName(p.e)}?`;
+    if (p.kind === "m") return `${cap(numName(p.num))} ${METRIC_WORD[p.from]} is how many ${METRIC_WORD[p.to]}?`;
     if (p.kind === "w") return `${cap(p.text)}. Write the number.`;
     if (p.kind === "e") return `${cap(numName(p.num))} equals ${p.terms.map((v, j) => (j === p.at ? "what" : numName(v))).join(" plus ")}?`;
     return `The ${spoken(Number(p.digit))} in ${numName(p.a)} is how many times the ${spoken(Number(p.digit))} in ${numName(p.b)}?`;
   }
+  if (p.op === "Q" && p.kind === "r") return `Round ${decName(p.num)} to the nearest ${p.place}.`;
   if (p.op === "Q") return p.kind === "d" ? `${cap(fracName(p.n, p.d))} equals what decimal?` : `${cap(decName(p.num))} equals what fraction?`;
-  if (p.op === "○" && p.fd) return `Compare ${sideName(p.l)} and ${sideName(p.r)}.`;
+  if (p.op === "○" && (p.fd || p.d5)) return `Compare ${sideName(p.l)} and ${sideName(p.r)}.`;
+  if (p.op === "A") return p.kind === "e" ? `Estimate in whole numbers: ${decName(p.a)} ${plusSay(p.sub)} ${decName(p.b)}.` : `What is ${decName(p.a)} ${plusSay(p.sub)} ${decName(p.b)}?`;
+  if (p.op === "S") {
+    const e = `${fSay(p.l)} ${plusSay(p.sub)} ${fSay(p.r)}`;
+    if (p.kind === "e") return `Is ${e} bigger or smaller than one?`;
+    if (p.kind === "g") return `${cap(e)} equals how many ${UNITS[p.D][1]}?`;
+    return `What is ${e}?`;
+  }
   return null;
 }
 export function spokenFifthAnswer(p) {
@@ -247,11 +373,23 @@ export function spokenFifthAnswer(p) {
     return `The volume is ${cubicWords(p.ans, p.unit)}.`;
   }
   if (p.op === "N") {
+    if (p.kind === "p") return `${cap(powName(p.e))} is ${numName(p.ans)}.`;
+    if (p.kind === "x" || p.kind === "d") return `${cap(numName(p.num))} ${p.kind === "x" ? "times" : "divided by"} ${powName(p.e)} is ${numName(p.ans)}.`;
+    if (p.kind === "m") return `${cap(numName(p.num))} ${METRIC_WORD[p.from]} is ${numName(p.ans)} ${METRIC_WORD[p.to]}.`;
     if (p.kind === "w") return p.dec ? `${cap(p.text)} is written ${String(p.num).split(".")[0] === "0" ? "zero" : wholeName(Math.floor(p.ans))} point ${p.num.split(".")[1].split("").map((c) => spoken(Number(c))).join(" ")}.` : `${cap(p.text)} has ${spoken(p.num.length)} digits: ${[...p.num].map((c) => spoken(Number(c))).join(", ")}.`;
     if (p.kind === "e") return `The missing part is ${numName(p.ans)}.`;
     return `It's ${spoken(p.ans)} times as much.`;
   }
+  if (p.op === "Q" && p.kind === "r") return `${cap(decName(p.num))} rounds to ${numName(p.ans)}.`;
   if (p.op === "Q") return p.kind === "d" ? `${cap(fracName(p.n, p.d))} is ${numName(p.ans)}.` : `${cap(decName(p.num))} is ${fracNameOf(p.ans)}.`;
-  if (p.op === "○" && p.fd) return `${sideName(p.l)} ${CMPW[p.sym]} ${sideName(p.r)}`;
+  if (p.op === "○" && (p.fd || p.d5)) return `${sideName(p.l)} ${CMPW[p.sym]} ${sideName(p.r)}`;
+  if (p.op === "A") return p.kind === "e" ? `About ${spoken(p.ra)} ${plusSay(p.sub)} ${spoken(p.rb)}: about ${spoken(p.ans)}.` : `${cap(decName(p.a))} ${plusSay(p.sub)} ${decName(p.b)} is ${numName(p.ans)}.`;
+  if (p.op === "S") {
+    const e = `${fSay(p.l)} ${plusSay(p.sub)} ${fSay(p.r)}`;
+    if (p.kind === "e") return `${cap(e)} is ${p.sym === "B" ? "bigger than one" : p.sym === "S" ? "smaller than one" : "exactly one"}.`;
+    if (p.kind === "g") return `${cap(e)} is ${fracName(p.T, p.D)}.`;
+    if (p.kind === "m") return `${cap(e)} is ${fSay({ w: p.whole, n: p.num, d: p.D })}.`;
+    return `${cap(e)} is ${fracNameOf(p.ans)}.`;
+  }
   return null;
 }

@@ -223,7 +223,7 @@ export function kindOf(key) {
   if (op === "¢" || op === "$") return "coins";
   if (op === "/" || op === "↔") return "fractions";
   if (op === "○" && key.includes("/")) return "fractions";
-  return { "ℓ": "length", "▥": "charts", "□": "missing", "M": "more", "L": "more", "○": "compare", "=": "balance", "✓": "truefalse", "✎": "truefalse", "Σ": "sums", "▦": "arrays", "⌚": "time", "…": "patterns", "◐": "oddeven", "#": "placevalue", "◇": "shapes", "⁙": "dots", "≈": "rounding", "▭": "area", "R": "remainders", "E": "steps", "F": "steps", "ƒ": "fracops", "d": "decimals", "∠": "angles", "u": "units", "P": "primes", "D": "coins", "W": "stories", "V": "volume", "N": "placevalue", "Q": "decimals" }[op] || "other";
+  return { "ℓ": "length", "▥": "charts", "□": "missing", "M": "more", "L": "more", "○": "compare", "=": "balance", "✓": "truefalse", "✎": "truefalse", "Σ": "sums", "▦": "arrays", "⌚": "time", "…": "patterns", "◐": "oddeven", "#": "placevalue", "◇": "shapes", "⁙": "dots", "≈": "rounding", "▭": "area", "R": "remainders", "E": "steps", "F": "steps", "ƒ": "fracops", "d": "decimals", "∠": "angles", "u": "units", "P": "primes", "D": "coins", "W": "stories", "V": "volume", "N": "placevalue", "Q": "decimals", "A": "decimals", "S": "fracops" }[op] || "other";
 }
 export const KIND_NAMES = {
   dots: "Dot flash and counting", more: "Which is more or less", missing: "Missing numbers", teens: "Teen facts (13 + 4)", compare: "Comparing", balance: "Balancing (equal sign)",
