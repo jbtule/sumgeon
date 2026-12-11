@@ -453,15 +453,15 @@ function parenthesaurus(c) {
    + `${eye(178, 27, 7.5)}<path d="M180 44 Q190 48 198 40" ${ds}/><circle cx="196" cy="30" r="2" fill="${DK}"/>`
    + `<ellipse cx="166" cy="42" rx="6" ry="3.5" fill="#ff7a6e" opacity=".6"/>`;
 }
-// Shoutandcomma, the Pyramid's boss: a mummy whose tall wrapped body is the !, its dot below it
-// (a wrapped ball it stands on, its little feet peeking out), and beside it the comma of its name,
-// a little wrapped comma peeking out too. Its eyes peek through a gap in the wrappings; its arms
-// reach out, trailing loose bandages. Friendly, not scary.
+// Shoutandcomma, the Pyramid's boss: a mummy whose tall wrapped body is the !, and its dot a comma
+// (the "and comma" of its name), wrapped too, its little feet peeking out. Its eyes peek through a
+// gap in the wrappings; its arms reach out, trailing loose bandages. Friendly, not scary.
 // Unwrapped (open), its look from half HP (🏺 Unwrap): the bandages fall in a heap at its feet and
-// it's a friendly skeleton underneath (shoutBones), the comma beside it unwrapped too.
+// it's a friendly skeleton underneath (shoutBones), its comma a bone too.
 const WRAP = '#cbb98f';
 const shoutBody = `M60 30 Q60 4 100 4 Q140 4 140 30 L124 130 Q100 142 76 130 Z`;
-const commaShape = `M156 142 A16 16 0 0 1 171 165 Q166 186 146 198 Q154 186 152 174 A16 16 0 0 1 156 142 Z`;
+// The !'s dot is a comma (the "and comma"): a round head with a tail curling down to the left.
+const commaShape = `M100 144 A21 21 0 0 1 120 172 Q114 192 86 204 Q100 190 96 185 A21 21 0 0 1 100 144 Z`;
 function shoutWraps() {
   let d = '';
   for (let y = 20; y <= 128; y += 11) {
@@ -470,12 +470,6 @@ function shoutWraps() {
     d += `M${f1(100 - w(y + 4))} ${y + 4} L${f1(100 + w(y - 4))} ${y - 4} `;
   }
   return `<path d="${d}" stroke="${WRAP}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
-}
-function shoutComma(c, open) {
-  return solid(`<path d="${commaShape}"/>`, c)
-   + (open ? '' : `<path d="M142 156 L170 150 M141 168 L168 162 M150 180 L164 176" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`)
-   + (open ? `${eye(151, 155, 5)}${eye(162, 155, 5)}<path d="M152 165 Q156.5 169 161 165" ${ds} stroke-width="2.5"/>`
-      : `<rect x="144" y="149" width="24" height="11" rx="5" fill="${DK}"/>${eye(151, 154.5, 3.6)}${eye(161, 154.5, 3.6)}`);
 }
 // Unwrapped, it's a cartoon skeleton: a grinning skull with round friendly eye sockets, a spine of
 // little bones tapering down the !, three pairs of ribs, bony arms thrown up in surprise, a round
@@ -503,16 +497,15 @@ function shoutandcomma(c, eyes, open) {
    + `<path d="${pile}" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35" transform="translate(0 -2)"/>` : '';
   if (open) {
     return `${foot(88,196,12)}${foot(112,196,12)}`
-     + solid(`<circle cx="100" cy="168" r="23"/>`, c)
-     + `<path d="M90 156 Q98 164 94 176 M108 160 L114 168" stroke="${DK}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".5"/>`
-     + heap + shoutComma(c, open) + shoutBones(c)
+     + heap + solid(`<path d="${commaShape}"/>`, c)
+     + `<path d="M92 154 Q100 160 96 172 M108 158 L113 166" stroke="${DK}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".5"/>`
+     + shoutBones(c)
      // One bandage still caught on its skull.
      + line(`<path d="M124 12 Q142 4 150 16 Q156 26 166 22"/>`, WRAP, 5);
   }
   return `${foot(88,196,12)}${foot(112,196,12)}`
-   + solid(`<circle cx="100" cy="168" r="23"/>`, c)
-   + `<path d="M80 158 L120 170 M78 172 L118 184 M86 150 L116 158" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`
-   + shoutComma(c, open)
+   + solid(`<path d="${commaShape}"/>`, c)
+   + `<path d="M82 156 L118 166 M80 170 L119 179 M88 148 L112 154 M96 186 L114 190" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`
    // Arms reaching out, each with a loose end.
    + solid(`<rect x="22" y="62" width="44" height="22" rx="10"/><rect x="134" y="62" width="44" height="22" rx="10"/>`, c)
    + `<path d="M32 62 L40 84 M46 62 L54 84 M150 62 L158 84 M164 62 L172 84" stroke="${WRAP}" stroke-width="3"/>`
@@ -545,7 +538,7 @@ function megamummy(c, k = 3) {
    + (k >= 2 ? `<path d="M72 26 L92 32 M128 26 L108 32" stroke="${DK}" stroke-width="5" stroke-linecap="round"/>` : '')
    + solid(`<path d="${collar}"/>`, TEAL)
    + `<path d="M60 78 Q100 108 140 78 M58 86 Q100 116 142 86" stroke="${GOLD}" stroke-width="4" fill="none"/>`
-   + (k === 3 ? `<path d="M78 158 L122 170 M76 172 L120 184" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` + bigCrown(100, -2, 46, 18) : '');
+   + (k === 3 ? `<path d="M81 160 L119 170 M80 174 L118 182" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` + bigCrown(100, -2, 46, 18) : '');
 }
 
 /* ---------- Chompers' jaws ----------
