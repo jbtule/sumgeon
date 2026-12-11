@@ -435,8 +435,7 @@ MON.push(
   d:(c,m)=>graphzilla(c,m&&m.plates)});
 
 /* ---------- the Parenthesis Pyramid's monsters (5th grade, DESIGN.md §4.7) ----------
-   Drawn, not in the game yet: NEW_MON, for the gallery. Parenthesaurus (order of operations), Quiltimus (multiplying fractions: its patches are the area
-   model of 1/2 × 3/4) and the boss, Shoutandcomma, a mummy whose body is the ! and its dot. */
+   Drawn, not in the game yet: NEW_MON, for the gallery. Parenthesaurus (order of operations) and the boss, Shoutandcomma, a mummy whose body is the ! and its dot. */
 const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * .5 : 0))))).map((v) => v.toString(16).padStart(2, '0')).join('');
 // Parenthesaurus: a friendly long-necked dinosaur, side on, facing right; its ribs are three pairs
 // of brackets ( ) down its body, and small [ ] plates run along its back.
@@ -453,29 +452,6 @@ function parenthesaurus(c) {
    + solid(`<ellipse cx="174" cy="34" rx="26" ry="18"/>`, c)
    + `${eye(178, 27, 7.5)}<path d="M180 44 Q190 48 198 40" ${ds}/><circle cx="196" cy="30" r="2" fill="${DK}"/>`
    + `<ellipse cx="166" cy="42" rx="6" ry="3.5" fill="#ff7a6e" opacity=".6"/>`;
-}
-// Quiltimus: a patchwork quilt standing up, its eight patches the area model of 1/2 × 3/4: the
-// left half gold, the top three rows violet, where they cross (3 of the 8) coral, the rest its own
-// color, every seam stitched. Corner tabs are its arms; it holds a needle and thread.
-function quiltimus(c) {
-  const X = [38, 100, 162], Y = [46, 78, 110, 142, 174], patches = [];
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) {
-    const half = k === 0, rows = r < 3, col = half && rows ? CORAL : half ? GOLD : rows ? '#b49cff' : c;
-    patches.push(`<rect x="${X[k]}" y="${Y[r]}" width="62" height="32" fill="${col}"/>`);
-  }
-  return `${foot(70,192,16)}${foot(130,192,16)}`
-   + solid(`<path d="M38 104 L10 126 L38 132 Z"/><path d="M162 92 L188 62 L170 108 Z"/>`, c)
-   + solid(`<path d="M38 46 Q100 38 162 46 V174 Q130 186 100 178 Q70 186 38 174 Z"/>`, c)
-   + `<g clip-path="url(#qt-clip)">${patches.join('')}</g>`
-   + `<defs><clipPath id="qt-clip"><path d="M38 46 Q100 38 162 46 V174 Q130 186 100 178 Q70 186 38 174 Z"/></clipPath></defs>`
-   + `<path d="M100 44 V180 M38 78 H162 M38 110 H162 M38 142 H162" stroke="${DK}" stroke-width="2.2" stroke-dasharray="5 4" fill="none" opacity=".7"/>`
-   + `<path d="M38 46 Q100 38 162 46 V174 Q130 186 100 178 Q70 186 38 174 Z" fill="url(#sh)"/>`
-   + `<path d="M44 52 Q100 45 156 52 V168 Q130 178 100 172 Q70 178 44 168 Z" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" fill="none" opacity=".55"/>`
-   + `${eye(86, 90, 9)}${eye(114, 90, 9)}<path d="M90 104 Q100 112 110 104" ${ds}/>`
-   + `<ellipse cx="74" cy="104" rx="6" ry="3.5" fill="#ff7a6e" opacity=".7"/><ellipse cx="126" cy="104" rx="6" ry="3.5" fill="#ff7a6e" opacity=".7"/>`
-   // The needle, and its thread looping down.
-   + line(`<path d="M182 70 L198 30"/>`, '#c7d0d8', 3) + `<circle cx="196" cy="35" r="2" fill="${DK}"/>`
-   + `<path d="M196 35 Q208 60 190 80 Q176 96 186 112" stroke="${CORAL}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
 }
 // Shoutandcomma, the Pyramid's boss: a mummy whose tall wrapped body is the !, its dot below it
 // (a wrapped ball it stands on, its little feet peeking out), and beside it the comma of its name,
@@ -533,9 +509,6 @@ NEW_MON.push(
  {n:'Parenthesaurus',op:'( )',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
   trait:{icon:'🦴',name:'Grouped',text:'A problem with parentheses hits double'},
   quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)},
- {n:'Quiltimus',op:'×',sym:'½ × ¾',stratum:'pyramid',c:'#ff8fb1',hits:4,
-  trait:{icon:'🧵',name:'Patchwork',text:'Every 3rd problem asks: bigger or smaller?'},
-  quip:'folds up into a cozy little square.',d:(c)=>quiltimus(c)},
  {n:'Shoutandcomma',op:'mix',sym:'!',stratum:'pyramid',c:'#efe2c4',hits:6,boss:1,
   trait:{icon:'🏺',name:'Unwrap',text:'At half HP it unwraps: powers of 10 and place value'},
   quip:'unravels into a heap of bandages.',d:(c)=>shoutandcomma(c)}
@@ -623,10 +596,9 @@ export const ANCHOR = {
   Graphzilla: { eyes: [[86, 114, 10], [114, 114, 10]], mouth: [100, 132], top: [100, 88], neck: [100, 149], ground: 205 },
   // Rulerpillar: its head is the front end of the arch.
   Rulerpillar: { eyes: [[151, 136, 9], [173, 136, 9]], mouth: [162, 156], top: [164, 113], neck: [162, 178], ground: 196 },
-  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Parenthesaurus's face is its head at the end of its neck (facing right), Quiltimus's the middle of
-  // the quilt, and Shoutandcomma's the eye gap at the top of its !.
+  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Parenthesaurus's face is its head at the end of its neck (facing right),
+  // and Shoutandcomma's the eye gap at the top of its !.
   Parenthesaurus: { eyes: [[178, 27, 7.5]], mouth: [190, 44], top: [174, 16], neck: [160, 60], ground: 184 },
-  Quiltimus: { eyes: [[86, 90, 9], [114, 90, 9]], mouth: [100, 106], top: [100, 44], neck: [100, 120], ground: 192 },
   Shoutandcomma: { eyes: [[88, 42, 8], [112, 42, 8]], mouth: [100, 66], top: [100, 4], neck: [100, 80], ground: 196 }
 };
 const st = `stroke="${DK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -704,7 +676,6 @@ export const LOOKS = {
   Graphzilla: [["Tiny Tally", ["mini"]], ["Graph-o-Tron", ["metal", "visor", "antenna"]], ["Bar-oness Graphzilla", ["lashes", "blush", "medal"], "she"], ["Snoozilla", ["lids", "scarf"]], ["Skyline Stomper", ["skyline"]]],
   // The Parenthesis Pyramid's (NEW_MON, 5th grade).
   Parenthesaurus: [["Parenthe-tot", ["mini"]], ["Sir Bracketsby", ["tophat", "monocle"], "he"], ["Lady Parenthesis", ["bow", "lashes"], "she"], ["Napasaurus", ["nightcap", "lids"]]],
-  Quiltimus: [["Little Patch", ["mini"]], ["Granny Quilt", ["glasses", "bow"], "she"], ["Snuggle Quilt", ["nightcap", "lids"]], ["Disco Quilt", ["sunglasses", "sparkles"]]]
 };
 // A monster in look i (0 is itself): the same monster, renamed, with its base name kept for its
 // trait and kind of math.
