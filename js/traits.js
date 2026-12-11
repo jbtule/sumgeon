@@ -123,7 +123,8 @@ export function asks(m) {
   if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P";
   // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
   if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#".includes(op);
-  return (op) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓ".includes(op);
+  // Nor the measurement stories: measuring is Rulerpillar's and time Tick-Tockus's, in every stratum.
+  return (op, key) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓ".includes(op) && !isMeasureStory(op, key);
 }
 
 // A monster's trait, or null. Cursed digits have Lucky Number (DESIGN.md §6.6). A boss's forms

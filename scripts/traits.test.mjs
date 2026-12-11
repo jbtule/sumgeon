@@ -231,10 +231,10 @@ console.log("✓ new monsters' traits");
   assert.ok(d("d", "d0.47/100") && d("ƒ", "ƒ3/10+4/100") && d("○", "○0.5,0.45") && !d("/", "/3,4,8"));
   assert.ok(b("R", "R29,4") && b("÷", "÷936,3") && !b("×", "×6,243"));
   assert.ok(asks(by("Polly-Gon"))("∠", "∠r40") && !asks(by("Timesaur"))("∠", "∠r40"));
-  // Measurement: every conversion and story has exactly one asker of the three. Time is
-  // Tick-Tockus's, money Trollar's, the rest Rulerpillar's.
+  // Measurement: every conversion and story has exactly one asker in the Forge (the boss
+  // doesn't either). Time is Tick-Tockus's, money Trollar's, the rest Rulerpillar's.
   for (const f of pool("fourth").filter((p) => p.op === "u" || /^Wu/.test(p.key))) {
-    const who = ["Rulerpillar", "Tick-Tockus", "Trollar"].filter((n) => asks(by(n))(f.op, f.key));
+    const fw = WINGS.find((x) => x.id === "forge"), who = fw.pool.concat([fw.boss]).filter((n) => asks(by(n))(f.op, f.key));
     const want = /hr|min|day|wk|^Wub/.test(f.key) ? "Tick-Tockus" : /\$/.test(f.key) ? "Trollar" : "Rulerpillar";
     assert.deepEqual(who, [want], f.key);
   }
