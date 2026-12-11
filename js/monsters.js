@@ -515,10 +515,15 @@ function quiltimus(c) {
    + `<path d="M196 35 Q208 60 190 80 Q176 96 186 112" stroke="${CORAL}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
 }
 // Shoutandcomma, the Pyramid's boss: a mummy whose tall wrapped body is the !, its dot below it
-// (a wrapped ball it stands on, its little feet peeking out). Its eyes peek through a gap in the
-// wrappings; its arms reach out, trailing loose bandages. Friendly, not scary.
+// (a wrapped ball it stands on, its little feet peeking out), and beside it the comma of its name,
+// a little wrapped comma peeking out too. Its eyes peek through a gap in the wrappings; its arms
+// reach out, trailing loose bandages. Friendly, not scary.
+// Unwrapped (open), its look from half HP (🏺 Unwrap): the bandages fall in a heap at its feet, a
+// couple still dangling, and there it is, a bright sandy ! with its eyes wide and its mouth open
+// in a shout, the comma beside it unwrapped too.
 const WRAP = '#cbb98f';
 const shoutBody = `M60 30 Q60 4 100 4 Q140 4 140 30 L124 130 Q100 142 76 130 Z`;
+const commaShape = `M156 142 A16 16 0 0 1 171 165 Q166 186 146 198 Q154 186 152 174 A16 16 0 0 1 156 142 Z`;
 function shoutWraps() {
   let d = '';
   for (let y = 20; y <= 128; y += 11) {
@@ -528,19 +533,38 @@ function shoutWraps() {
   }
   return `<path d="${d}" stroke="${WRAP}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
 }
-function shoutandcomma(c, eyes) {
+function shoutComma(c, open) {
+  return solid(`<path d="${commaShape}"/>`, c)
+   + (open ? '' : `<path d="M142 156 L170 150 M141 168 L168 162 M150 180 L164 176" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`)
+   + (open ? `${eye(151, 155, 5)}${eye(162, 155, 5)}<path d="M152 165 Q156.5 169 161 165" ${ds} stroke-width="2.5"/>`
+      : `<rect x="144" y="149" width="24" height="11" rx="5" fill="${DK}"/>${eye(151, 154.5, 3.6)}${eye(161, 154.5, 3.6)}`);
+}
+function shoutandcomma(c, eyes, open) {
+  // The heap: fat bandage loops piled round its feet.
+  const pile = `M44 194 Q58 176 76 188 Q90 198 102 184 Q116 172 130 186 Q142 196 156 190 M50 198 Q78 186 100 198 Q124 208 152 198 M62 184 Q72 170 86 182 M112 180 Q124 168 136 180`;
+  const heap = open ? `<path d="${pile}" stroke="${DK}" stroke-width="16" stroke-linecap="round" fill="none"/><path d="${pile}" stroke="${WRAP}" stroke-width="8" stroke-linecap="round" fill="none"/>`
+   + `<path d="${pile}" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35" transform="translate(0 -2)"/>` : '';
   return `${foot(88,196,12)}${foot(112,196,12)}`
    + solid(`<circle cx="100" cy="168" r="23"/>`, c)
-   + `<path d="M80 158 L120 170 M78 172 L118 184 M86 150 L116 158" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`
-   // Arms reaching out, each with a loose end.
+   + (open ? '' : `<path d="M80 158 L120 170 M78 172 L118 184 M86 150 L116 158" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`)
+   + heap + shoutComma(c, open)
+   // Arms reaching out, each with a loose end (thrown up in surprise once unwrapped).
    + solid(`<rect x="22" y="62" width="44" height="22" rx="10"/><rect x="134" y="62" width="44" height="22" rx="10"/>`, c)
-   + `<path d="M32 62 L40 84 M46 62 L54 84 M150 62 L158 84 M164 62 L172 84" stroke="${WRAP}" stroke-width="3"/>`
-   + line(`<path d="M28 82 Q20 100 30 112"/><path d="M172 82 Q182 98 172 110"/>`, c, 7)
-   + solid(`<path d="${shoutBody}"/>`, c) + shoutWraps()
-   // The loose end at its top, and the gap its eyes peek through.
-   + line(`<path d="M128 12 Q150 0 162 14 Q170 24 184 18"/>`, c, 7)
-   + `<rect x="70" y="30" width="60" height="24" rx="10" fill="${DK}"/>${eyes || `${eye(88, 42, 8)}${eye(112, 42, 8)}`}`
-   + `<path d="M90 66 Q95 71 100 66 Q105 71 110 66" ${ds} stroke-width="3"/>`;
+   + (open ? line(`<path d="M30 64 Q22 48 30 36"/><path d="M170 64 Q180 46 170 34"/>`, c, 7)
+      : `<path d="M32 62 L40 84 M46 62 L54 84 M150 62 L158 84 M164 62 L172 84" stroke="${WRAP}" stroke-width="3"/>`
+       + line(`<path d="M28 82 Q20 100 30 112"/><path d="M172 82 Q182 98 172 110"/>`, c, 7))
+   + solid(`<path d="${shoutBody}"/>`, c)
+   + (open
+     // A couple of bandages still hanging on, and the face: wide eyes, brows up, a shout.
+     ? line(`<path d="M70 14 Q56 26 62 44 Q66 56 58 66"/>`, WRAP, 5)
+       + `${eyes || `${eye(86, 40, 10)}${eye(114, 40, 10)}`}<path d="M74 22 Q86 16 96 22 M104 22 Q114 16 126 22" ${ds}/>`
+       + `<ellipse cx="100" cy="72" rx="10" ry="12" fill="${DK}"/><ellipse cx="100" cy="77" rx="6" ry="4" fill="#ff7a6e"/>`
+       + `<ellipse cx="74" cy="58" rx="7" ry="4" fill="#ff7a6e" opacity=".6"/><ellipse cx="126" cy="58" rx="7" ry="4" fill="#ff7a6e" opacity=".6"/>`
+     : shoutWraps()
+       // The loose end at its top, and the gap its eyes peek through.
+       + line(`<path d="M128 12 Q150 0 162 14 Q170 24 184 18"/>`, c, 7)
+       + `<rect x="70" y="30" width="60" height="24" rx="10" fill="${DK}"/>${eyes || `${eye(88, 42, 8)}${eye(112, 42, 8)}`}`
+       + `<path d="M90 66 Q95 71 100 66 Q105 71 110 66" ${ds} stroke-width="3"/>`);
 }
 NEW_MON.push(
  {n:'Exponent-tron',op:'^',sym:'^',stratum:'pyramid',c:'#58b4ff',hits:4,
@@ -857,6 +881,9 @@ export const BOSS_FORMS = {
       trait2: { icon: '🌪️', name: 'Sandstorm', text: 'Every 4th problem is a sandstorm: a miss costs 2 hearts' },
       quip: 'sinks back into its sarcophagus with a grumble.',
       d: (c) => megamummy(c, 3), power: (c, k) => megamummy(c, k) },
+    // From half HP it unwraps (🏺 Unwrap; app.js will swap the art when it's in the game).
+    unwrapped: { n: 'Shoutandcomma', c: '#ffd27a', quip: 'unravels into a heap of bandages.',
+      d: (c) => shoutandcomma(c, null, true) },
     legend: { n: 'Golden Shoutandcomma', quip: 'bows, shining like a pharaoh, to a true math master.',
       d: () => legend(shoutandcomma('url(#bf-gold)'), [[20, 36, 10], [182, 40, 8], [186, 168, 7], [14, 160, 8], [150, 4, 6]]) }
   }
