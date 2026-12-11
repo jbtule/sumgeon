@@ -11,6 +11,7 @@ import { coinFacts } from "./coins.js";
 import { twoDigitFacts, TWO_LEVELS } from "./twodigit.js";
 import { balanceFacts, moreFacts, moreFact, lessFacts, lessFact, compare1000Facts } from "./balance.js";
 import { timesTens, fractionFacts, roundFacts, rectFacts, fracCompareFacts, twoStepFacts } from "./third.js";
+import { storyFacts } from "./stories.js";
 import { threeFacts, sumFacts } from "./three.js";
 import { arrayFacts } from "./arrays.js";
 import { clockFacts, TIME_LEVELS } from "./clock.js";
@@ -556,7 +557,15 @@ export var HINT_TALK = {
   gaps: "Start at the end. No gaps, no overlaps.",
   tallies: "Count each mark or picture. Touch them as you count.",
   extra: "Line them up. Count the extra.",
-  longest: "Find the longest row. Count it."
+  longest: "Find the longest row. Count it.",
+  // Story problems (stories.js), K and 1st grade: what the story does, by its first words.
+  storyAdd: "More come in. Put them all together.",
+  storyTotal: "Put the two groups together. How many in all?",
+  storyTake: "Some go away. Take them away.",
+  storyPart: "You know the whole and one part. Take that part away.",
+  storyCompare: "Line them up. How many extra?",
+  storyCountUp: "Count up from the start to the end.",
+  storyTook: "Take away to find how many went."
 };
 var K1 = { kinder: 1, first: 1, more: 1, flashK: 1, coinsK: 1, coinsH: 1, three: 1, patK: 1, patH: 1, timeH: 1, shapesK: 1, shapesH: 1, lengthK: 1, lengthH: 1, chartsH: 1 };
 // The bands whose facts hintTalk speaks for (learn.js BANDS keys): the Cellar's and the Hall's.
@@ -645,7 +654,14 @@ var TALK_RULES = [
   ["ℓ", /^Start at the end/, "gaps"],
   ["▥", /^Line them up\. Count the extra/, "extra"],
   ["▥", /^Find the longest row/, "longest"],
-  ["▥", /^Count (the tallies|each mark|the \w+)/, "tallies"]
+  ["▥", /^Count (the tallies|each mark|the \w+)/, "tallies"],
+  ["W", /^More come in/, "storyAdd"],
+  ["W", /^Put the two groups together/, "storyTotal"],
+  ["W", /^Some go away/, "storyTake"],
+  ["W", /^You know the whole/, "storyPart"],
+  ["W", /^Line them up/, "storyCompare"],
+  ["W", /^Count up from the start/, "storyCountUp"],
+  ["W", /^Take away to find/, "storyTook"]
 ];
 // The spoken line for a fact's hint, or null: f, the fact asked (its band, f.band when it has
 // one, isn't needed: the rules go by the hint's own words); h, hintFor(f, false).
@@ -664,7 +680,7 @@ export function hintTalk(f, h) {
 
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
@@ -739,7 +755,8 @@ export function spokenLines() {
   // 3rd grade's two steps with n: "Four times six plus five equals n. What is n?", the stories read
   // whole ("A knight has three bags of eight gems. …"), and "n is twenty-nine.", "Seventeen gems are
   // left."
-  [[threeFacts, "Three numbers"], [arrayFacts, "Arrays"], [fractionFacts, "Fractions"], [roundFacts, "Rounding"], [rectFacts, "Area & perimeter"], [twoStepFacts, "Two-step problems"]].forEach(function (set) {
+  [[threeFacts, "Three numbers"], [arrayFacts, "Arrays"], [fractionFacts, "Fractions"], [roundFacts, "Rounding"], [rectFacts, "Area & perimeter"], [twoStepFacts, "Two-step problems"],
+    [function () { return storyFacts(0).concat(storyFacts(1), storyFacts(2)); }, "Story problems"]].forEach(function (set) {
     set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
   });
   // Time (Tick-Tockus) and patterns (Slimelipsis), asked and answered, each in a small audio
@@ -849,7 +866,7 @@ export function estSeconds(text) { return text.length / CHARS_PER_S + SPRITE_GAP
 // (runSprites).
 export var ALWAYS = ["phrases-start", "phrases-fight", "phrases-explain", "heroes", "quips", "captains", "bosses", "loot", "money", "depths", "shop", "change", "clothes", "achievements", "hints"];
 var slug = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
-var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4" };
+var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4", "W": "story" };
 var memo = null;
 function index() {
   if (memo) return memo;

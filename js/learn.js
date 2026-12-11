@@ -24,6 +24,7 @@ import { flashFacts, flashFactOf, FLASH_LEVELS, COUNT_LEVELS } from "./flash.js"
 import { chartFacts, chartFactOf, CHART_LEVELS } from "./charts.js";
 import { lengthGameFacts, lengthGameFactOf, LENGTH_LEVELS } from "./length.js";
 import { asks as asksOf, regroups } from "./traits.js";
+import { storyFacts, storyFactOf } from "./stories.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, remFactOf, exprFacts, exprFact, factorFacts, factorFactOf,
   equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, fracOpFact, decimalFacts, decFact, decCompareFacts, unitFacts, unitFact, rect4Facts,
   primeFacts, primeFactOf, moneyFacts, moneyFact } from "./fourth.js";
@@ -58,10 +59,13 @@ export const BANDS = {
   // The Counting Cellar.
   kinder: {
     label: "Kindergarten", grade: 0, hearts: 7, fluentMs: 4000,
-    facts: () => facts().concat(kinderHidden()),
+    facts: () => facts().concat(kinderHidden(), storyFacts(0)),
     levels: [
       { name: "Within 5, with zero", has: within(5) },
       { name: "Within 10", has: within(10) },
+      // Story problems (stories.js), read aloud: adding and taking away within 10 (K.OA.A.1–2),
+      // in the path's Within 10 step.
+      { name: "Story problems", has: (f) => f.op === "W", fluentMs: 8000 },
       // In a K class's order (2026-12-07, wings.js PATHS.cellar): 10 and some more (with the teens
       // counted on two ten-frames), then make 10 and number bonds. The same facts in each.
       { name: "10 and some more", has: any(teen, (f) => hidden(f) && f.x === 10) },
@@ -72,7 +76,7 @@ export const BANDS = {
   // the equal sign, comparing, then tens.
   first: {
     label: "1st grade", grade: 1, hearts: 7, fluentMs: 4000,
-    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts()),
+    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts(), storyFacts(1)),
     levels: [
       // Within 10 and 10 and some more (10 + 6, 16 − 6) are the Cellar's: here, the rest of the
       // teens (13 + 4, 17 − 5; a teen take away a teen, 17 − 12, is left out to keep the level short).
@@ -81,6 +85,9 @@ export const BANDS = {
       // The unknown addend (1.RA.A.4: 8 + □ = 13, 13 − □ = 5), with crossing 10 in the path (the
       // guide has it before the teens' other work); until 2026-12 part of the equal sign.
       { name: "Unknown addends", has: hidden },
+      // Story problems within 20 (1.OA.A.1): adding to and taking from (the result or the change
+      // unknown), putting together and taking apart, comparing. In the path's Crossing 10 step.
+      { name: "Story problems", has: (f) => f.op === "W", fluentMs: 10000 },
       // Doubles and near doubles (Doublet, 1.RA.B.1): 8 + 8, 16 − 8, 7 + 8, 15 − 7.
       { name: "Doubles and near doubles", has: (f) => within(20)(f) && crosses(f) && nearDouble(f) },
       // The equal sign (1.OA.D.7): true or false and fix it (the Equal Twins), balancing both
@@ -103,10 +110,14 @@ export const BANDS = {
   // then with it, then subtracting the same way): the school's order (two-digit work, then
   // three-digit numbers, then three-digit work).
   second: {
-    label: "2nd grade", grade: 2, hearts: 5, fluentMs: 6000, facts: () => twoDigitFacts().concat(pvFacts()),
+    label: "2nd grade", grade: 2, hearts: 5, fluentMs: 6000, facts: () => twoDigitFacts().concat(pvFacts(), storyFacts(2)),
     levels: [
       { name: "Add and subtract, no regrouping", has: twoLevel("Add ones", "Add tens and ones", "Subtract, no regrouping") },
       { name: "Add and subtract, regrouping", has: twoLevel("Add and regroup", "Subtract and regroup") },
+      // Story problems within 100, one step and then two (2.OA.A.1, taught in September with the
+      // two-digit work): in the path's Two-digit add and subtract step.
+      { name: "Story problems", has: (f) => f.op === "W" && f.set === "story", fluentMs: 12000 },
+      { name: "Two-step story problems", has: (f) => f.op === "W" && f.set === "story2", fluentMs: 18000 },
       ...PV_GAME_LEVELS.map((l) => ({ name: l.name, has: (f) => f.op === "#" && l.sets.includes(f.set) })),
       { name: "10 and 100 more or less", has: twoLevel("10 more, 10 less to 1000", "100 more, 100 less") },
       // Three-digit work takes longer than the band's 6 s (fluentMs: the base before the digits).
@@ -335,6 +346,8 @@ export function scratchable(p, band) {
   if (p.key && scratchCache.has(p.key)) return true;
   // 3rd grade's two steps with n (third.js): written down, a step at a time.
   if (p.op === "E") return true;
+  // 2nd grade's story problems (stories.js), worked in two-digit numbers.
+  if (p.op === "W") return p.grade === 2;
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
   if (p.op === "ℓ") return p.kind === "addsub" && Math.max(p.a, p.b) >= 20;
   if (p.op === "▭") return "dPc".includes(p.kind);
@@ -395,7 +408,7 @@ export function scratchFrame(p) {
 // A problem for a key, turned around half the time for + and ×.
 export function factOf(key, rnd) {
   const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "L": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
-    "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact }[key[0]];
+    "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact, "W": storyFactOf }[key[0]];
   if (own) return own(key, rnd);
   const op = key[0], [a, b] = key.slice(1).split(",").map(Number);
   const flip = (op === "+" || op === "×") && (rnd || Math.random)() < 0.5;
@@ -756,7 +769,7 @@ export function helpFor(rec) {
 // the user: "some things that are slow don't need time to be learned"). Not the math facts (their
 // fluency is the point), a two-choice answer (< = >, True/False, Longer/Shorter: a lucky guess) or
 // a drawn shape.
-const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uRE";
+const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uREW";
 export function untimed(bandKey, key, fact) {
   if (!key || (fact && (fact.sym || fact.slots && fact.op === "ℓ")) || isDrawKey(key)) return false;
   if (UNTIMED.includes(String(key)[0])) return true;

@@ -61,7 +61,9 @@ assert.ok(big.every((f) => { const n = f.op === "+" ? Math.max(f.x, f.y) : f.x, 
 const hall = pool("first").filter((f) => f.level === BANDS.first.levels.findIndex((l) => l.name === "Add and subtract tens") && "+-".includes(f.op));
 assert.equal(hall.length, lv("Add tens").length + lv("Subtract tens").length + lv("10 more").length + lv("10 less").length + lv("Add tens to a number").length);
 // The Mines also ask place value (placevalue.js, 76 facts), in two levels of their own.
-assert.equal(pool("second").filter((f) => f.op !== "#").length, fs.length - hall.length);
+assert.equal(pool("second").filter((f) => f.op !== "#" && f.op !== "W").length, fs.length - hall.length);
+// And story problems (stories.js), one step and two.
+assert.equal(pool("second").filter((f) => f.op === "W").length, 18);
 assert.equal(pool("second").filter((f) => f.op === "#").length, 76);
 assert.ok([0, 1].every((L) => ["+", "-"].every((op) => pool("second").some((f) => f.level === L && f.op === op))), "each Mines level adds and subtracts");
 const first = factOf(choose("second", {}, { now: 0, rnd: () => 0.5, open: [0] }));

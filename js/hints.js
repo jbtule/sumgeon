@@ -16,6 +16,7 @@ import { findSvg, findHint, FIND_KINDS } from "./findshapes.js";
 import { solidSvg as solid3Svg, allSolidsSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
+import { storyHint } from "./stories.js";
 import { chartSvg, chartHint, chartFactOf } from "./charts.js";
 import { lengthSvg, lengthHint, lengthGameFactOf } from "./length.js";
 
@@ -901,6 +902,8 @@ function lengthHintFor(f, worked) {
 export function hintFor(f, worked) {
   // 4th grade (hints4.js): its own models, the area model, partial quotients and the rest.
   if (isFourthHint(f)) return fourthHint(f, worked);
+  // K to 2nd grade's story problems (stories.js): the number sentence's own hint, a bar model.
+  if (f.op === "W") return storyHint(f, worked, hintFor);
   if (f.op === "ℓ") return lengthHintFor(f, worked);
   if (f.op === "▥") return chartHintFor(f, worked);
   if (f.op === "⁙") return flashHintFor(f, worked);

@@ -177,8 +177,8 @@ const cellar = PATHS.cellar;
 // never come as new, and are placed when a fluent player skips ahead.
 {
   const hall = PATHS.hall, rv = reviewFacts(hall, "first");
-  assert.ok(rv.length === pool("kinder").filter((f) => [0, 1, 3].includes(f.level)).length && rv.every((f) => f.band === "kinder"), "within 5, within 10, make 10");
-  assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 3 && f.level !== 2));
+  assert.ok(rv.length === pool("kinder").filter((f) => [0, 1, 4].includes(f.level)).length && rv.every((f) => f.band === "kinder"), "within 5, within 10, make 10");
+  assert.ok(reviewFacts(PATHS.mines, "second").every((f) => f.band === "first" && f.level <= 4 && f.level !== 2 && f.level !== 3));
   assert.ok(!PATHS.tower.some((s) => s.review) && reviewFacts(PATHS.tower, "third").length === 0, "the Tower reviews nothing");
   const open = openLevels(hall, openSteps(hall, {}, 1).open, "first");
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

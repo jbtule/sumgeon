@@ -12,6 +12,7 @@ import { spokenFourth, spokenFourthAnswer } from "./fourth.js";
 import { spokenAngle, spokenAngleAnswer } from "./angles.js";
 import { spokenChart, spokenChartAnswer } from "./charts.js";
 import { spokenLength, spokenLengthAnswer } from "./length.js";
+import { spokenStory, spokenStoryAnswer } from "./stories.js";
 
 // Problem generation and spoken text. No DOM: runs in Node for the tests and, later, the
 // audio build (which records the same spoken text the app asks for).
@@ -88,6 +89,8 @@ export function spokenProblem(p) {
   // 4th grade (fourth.js, angles.js): remainders, two steps and n, factors, fractions worked on,
   // decimals, measurement, a side to find, angles and shapes.
   if (p.op === "∠") return spokenAngle(p);
+  // A story problem (K to 2nd grade, stories.js), read whole.
+  if (p.op === "W") return spokenStory(p, spoken);
   const four = spokenFourth(p);
   if (four) return four;
   // Time (Tick-Tockus): "What time is it? How many minutes past three?"; patterns (Slimelipsis):
@@ -135,6 +138,7 @@ export function spokenProblem(p) {
 // guide's words: "This is a dime. A dime is small and silver. It's worth ten cents."
 export function spokenFact(p) {
   if (p.op === "∠") return spokenAngleAnswer(p);
+  if (p.op === "W") return spokenStoryAnswer(p, spoken);
   const four = spokenFourthAnswer(p);
   if (four) return four;
   if (p.op === "⌚") return spokenClockAnswer(p);

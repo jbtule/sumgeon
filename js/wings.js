@@ -92,7 +92,7 @@ export const PATHS = {
     // Counting a set of 6 to 10 (K.NS.B): Pipsqueak's counters on a ten-frame, in a row, scattered.
     step("How many, 6 to 10", [["flashK", "How many? To 10"]], ["Pipsqueak"], 1, P),
     step("Which is more, less or equal, to 10", [["more", "Which is more, to 10"], ["more", "Which is less, to 10"]], ["Chompers"], 2, P),
-    step("Within 10", [["kinder", "Within 10"], ["flashK", "Dice sums"]], ["Plusquito", "Minustaur", "Pipsqueak"], 2, P),
+    step("Within 10", [["kinder", "Within 10"], ["flashK", "Dice sums"], ["kinder", "Story problems"]], ["Plusquito", "Minustaur", "Pipsqueak"], 2, P),
     // The teens as 10 and some more, and counted on two ten-frames (K.NBT.A, K.NS.B: 11 to 20).
     step("10 and some more", [["kinder", "10 and some more"], ["flashK", "How many? To 20"]], ["Minustaur", "Plusquito", "Pipsqueak"], 2, P),
     step("Make 10", [["kinder", "Make 10 and number bonds"]], ["Plusquito"], 3, P),
@@ -113,7 +113,7 @@ export const PATHS = {
     // The unknown addend (8 + □ = 13, 13 − □ = 5; 1.RA.A.4) comes with crossing 10, as the guide
     // has it before the teens' other work: until 2026-12 it was in the equal sign (chapter 2). A
     // level of its own in the same step, so no saved count of joined steps moves.
-    step("Crossing 10", [["first", "Crossing 10"], ["first", "Unknown addends"]], ["Plusquito", "Minustaur"], 1, P),
+    step("Crossing 10", [["first", "Crossing 10"], ["first", "Unknown addends"], ["first", "Story problems"]], ["Plusquito", "Minustaur"], 1, P),
     step("Doubles and near doubles", [["first", "Doubles and near doubles"]], ["Doublet"], 1, P),
     step("The equal sign", [["first", "The equal sign"]], ["Equal Twins", "Quizard"], 2, P),
     CHARTS("chartsH", ["Tally charts", "Picture charts"], 2, true),
@@ -133,7 +133,7 @@ export const PATHS = {
   mines: [
     // Fluency within 20 (2nd grade's priority, i-Ready lessons 1–2): the Hall's facts as reviews.
     step("Review: within 20", [["first", "Within 20, not crossing 10"], ["first", "Crossing 10"], ["first", "Doubles and near doubles"]], ["Haberhasher", "Margot-Rythm"], 1, { review: true }),
-    step("Two-digit add and subtract", [["second", "Add and subtract, no regrouping"], ["second", "Add and subtract, regrouping"]], ["Haberhasher", "Margot-Rythm"], 1, P),
+    step("Two-digit add and subtract", [["second", "Add and subtract, no regrouping"], ["second", "Add and subtract, regrouping"], ["second", "Story problems"], ["second", "Two-step story problems"]], ["Haberhasher", "Margot-Rythm"], 1, P),
     step("Money", [["coins", "Pennies"], ["coins", "Nickels and pennies"], ["coins", "Dimes"], ["coins", "Quarters"], ["coins", "Dollar bills"], ["coins", "Bills and coins"]], ["Trollar"], 1, P),
     step("Time to 5 minutes", [["timeM", "5 minutes"], ["timeM", "What time is it? (5 minutes)"]], ["Tick-Tockus"], 1),
     step("Three-digit place value", [["second", "Hundreds, tens and ones"], ["second", "Tens in a number"], ["patM", "Count by 100s"], ["patM", "What's missing? By 2s, 5s, 10s, 100s"]], ["Haberhasher", "Slimelipsis"], 1, P),
