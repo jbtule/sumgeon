@@ -6,7 +6,7 @@
 //   Right and unhinted moves a fact up a box (two when fast, from box 1 on); a miss sends it to
 //   box 0; a hinted answer changes nothing, so mastery needs solves without help.
 import { facts } from "./problems.js";
-import { coinFacts, coinFactOf, COIN_LEVELS } from "./coins.js";
+import { coinFacts, coinFactOf, COIN_LEVELS, makeFacts, MAKE_LEVELS } from "./coins.js";
 import { twoDigitFacts, twoLevel } from "./twodigit.js";
 import { balanceFacts, balanceFactOf, inSet, moreFacts, lessFacts, moreFactOf, MORE_LEVELS, compare1000Facts } from "./balance.js";
 import { hiddenFactOf, kinderHidden, firstHidden, canHide } from "./missing.js";
@@ -196,9 +196,11 @@ export const BANDS = {
   coinsH: { label: "Coin values", strand: true, hearts: 7, fluentMs: 5000, facts: coinFacts, levels: [COIN_LEVELS[1]] },
   // Counting coins in the Mines (2nd grade; 1st grade's counting comes along).
   // Then dollars (2.GM.D.12): bills alone, then bills and coins, typed as dollars and cents.
-  coins: { label: "Counting coins", strand: true, hearts: 5, fluentMs: 5000, facts: () => coinFacts().concat(dollarFacts()),
-    levels: COIN_LEVELS.slice(2).map((l) => ({ name: l.name, has: (f) => f.op === "¢" && !f.find && !COIN_LEVELS[1].has(f) && l.has(f) }))
-      .concat(DOLLAR_GAME_LEVELS.map((l) => ({ name: l.name, has: (f) => f.op === "$" && f.set === l.set }))) },
+  // Then making an amount with coins (2.GM.D.13, coins.js MAKE_LEVELS): dimes and pennies, nickels
+  // too, then any coins, put on Trollar's counter. Last, as the guide has it after counting.
+  coins: { label: "Counting coins", strand: true, hearts: 5, fluentMs: 5000, facts: () => coinFacts().concat(dollarFacts(), makeFacts()),
+    levels: COIN_LEVELS.slice(2).map((l) => ({ name: l.name, has: (f) => f.op === "¢" && !f.find && !f.make && !COIN_LEVELS[1].has(f) && l.has(f) }))
+      .concat(DOLLAR_GAME_LEVELS.map((l) => ({ name: l.name, has: (f) => f.op === "$" && f.set === l.set })), MAKE_LEVELS) },
   // The dot flash (K.NS.B.8): Pipsqueak in the Cellar. How many dots at a glance, on dice and
   // five-frames to 3, then to 5, then dominoes and small groups; then his dice sums (3 + 5 as two
   // dice: the band's facts, the same keys, within 10), the numbers after the dots, as the K

@@ -30,7 +30,7 @@ import { pvSvg, pvLine } from "./placevalue.js";
 import { chartSvg, chartLine, platesOf } from "./charts.js";
 import { lengthSvg, lengthLine, keysOf as lengthKeys, keyWord } from "./length.js";
 import { dollarSvg, dollarLine, moneyText } from "./dollars.js";
-import { coinsSvg, pileOf, coinOf } from "./coins.js";
+import { coinsSvg, pileOf, coinOf, COINS, MAKE_MAX, worth } from "./coins.js";
 import { stackOf, markable, toggleCarry, regroup, regroupMove, regroupView } from "./twodigit.js";
 import { read as readSigil, judge as judgeSigil, offEdge } from "./sigil.js";
 import { HANDWRITING } from "./handwriting.js";
@@ -563,6 +563,7 @@ function givenAnswer(p) {
     return [a, b].filter(Boolean).join(" ");
   }
   if (G.input === "") return "";
+  if (p.make) return G.input + "¢"; // what the coins put down made
   if (p.sym) {
     if (p.op === "✓") return G.input === "T" ? "True" : "False";
     if (p.op === "P") return G.input === "P" ? "prime" : "composite";
@@ -703,6 +704,9 @@ function probUI() {
   else if (p.dice) { const die = (n) => `<span class="dn${G.hinted ? " told" : ""}" data-n="${n}">${dieSvg(n)}${G.hinted ? `<b class="dnum" aria-hidden="true">${n}</b>` : ""}</span>`; box.innerHTML = `${die(p.x)} + ${die(p.y)} =`; }
   // "How many quarters?": the pile, then "quarters = ?" with a □ that fills as you type, as a
   // missing number does, under the pile (styles.css .game.find), so it fits a phone.
+  // Making an amount (Trollar, 2nd grade): just "Make 47¢"; the coins go on the counter in the
+  // pad's place (padUI "make:…", makeUI), with the tray of coins to use under it.
+  else if (p.op === "¢" && p.make) box.innerHTML = `<span class="mkline">Make <b>${p.amt}¢</b></span>`;
   else if (p.op === "¢" && p.find) box.innerHTML = coinsSvg(p.pile) + `<span class="find">${coinOf(p.find).names} = <span class="blank" id="blank">?</span></span>`;
   else if (p.op === "¢") box.innerHTML = coinsSvg(p.pile) + " =";
   // Flipped by Judo Judy: each number in its own box, so the throw can swap them (judoThrow).
@@ -712,12 +716,13 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓW".includes(p.op));
-  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.sym ? "cmp" : "num");
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓW".includes(p.op));
+  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
+  if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
-  document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find);
+  document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find && !p.make);
   document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
@@ -996,6 +1001,8 @@ function shownFact(p, ans) {
   if (p.op === "▭") return p.w + " by " + p.h + ": " + filled(p, ans);
   if ((p.op === "more" || p.op === "less") && p.x === p.y) return `${ans} and ${ans} are equal`;
   if (p.op === "more" || p.op === "less") return `${ans} is ${p.op}`;
+  // Making an amount: one right way, the fewest coins, "25 + 10 + 10 + 1 + 1 = 47¢".
+  if (p.op === "¢" && p.make) return `${pileOf(p).map((c) => coinOf(c.k).v).join(" + ")} = ${ans}¢`;
   if (p.op === "¢" && p.find) return `${ans} ${p.ans === 1 ? coinOf(p.find).name : p.q}`;
   if (p.op === "¢") return (p.q.includes("+") ? p.q + " = " : "") + ans + "¢";
   return `${esc(bigText(p.q))} = ${bigText(ans)}`;
@@ -1365,6 +1372,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   G.fix = G.cur.op === "✎" ? { swapped: reduced(), done: false } : null;
   // Building with shapes (compose.js): the outline starts empty (fillTap).
   G.fill = G.cur.op === "◇" && G.cur.kind === "fill" ? { n: 0, told: false, pop: false } : null;
+  // Making an amount (Trollar): the counter starts empty; the coins put on it, in order (makeTap).
+  G.make = G.cur.make ? [] : null;
   if (G.fix && !G.fix.swapped) { const cur = G.cur; setTimeout(() => { if (G.cur === cur && G.fix && !G.fix.swapped) fixSwap(); }, FIX_SWAP_MS); }
   probUI();
   scratchClose(true); scratchUI(); // a fresh scratch pad, with its ✏️ for paper-work problems
@@ -1400,6 +1409,7 @@ function presentProblem(key, flipped, restored, elapsed) {
   else if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }
   else if (G.cur.draw) { setMsg(`Draw ${article(G.cur.shape)}${G.cur.shape}!`, "good"); if (once("draw", 3)) say("p", PHRASE.drawHow, false, asked(G.cur)); }
   else if (G.fill && once("fill", 3)) say("p", PHRASE.fillHow, false, asked(G.cur));
+  else if (G.make && once("make", 3)) say("p", PHRASE.makeHow, false, asked(G.cur));
   // The first true or false problems: how the two big keys work.
   if (G.cur.op === "✓" && once("truefalse", 2)) say("p", PHRASE.tfHow, false, asked(G.cur));
   if (G.cur.op === "P" && once("prime", 2)) say("p", PHRASE.primeHow, false, asked(G.cur));
@@ -1657,7 +1667,7 @@ function hintNudge(cur) {
     if (G.cur !== cur || G.hinted || $("hintBtn").hidden || !G.running) return;
     // Waits out an attack, a card or the pause (G.t0 moves on by the pause), and doesn't nudge
     // while they're typing or drawing: they aren't stuck.
-    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || (G.fill && G.fill.n) || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
+    if (G.busy || G.paused || document.hidden || !$("ov").hidden || G.input !== "" || strokes.length || scratchUsed() || (G.fill && G.fill.n) || (G.make && G.make.length) || performance.now() - G.t0 < NUDGE_MS) return hintNudge(cur);
     $("hintBtn").classList.add("nudge");
     if (once("hintNudge", 3)) say("p", PHRASE.hintNudge, false, () => G.cur === cur && !G.busy && !G.hinted);
   }, Math.max(500, left));
@@ -1712,7 +1722,7 @@ function openWorked() {
   if (G.flash && !G.flash.grouped) { G.flash.grouped = true; probUI(); ansUI(); } // the dots come back
   $("hint").hidden = true; $("hintBtn").hidden = true;
   show(`<div class="worked"><h2>Oops!</h2>
-    <p class="worked-fact">${shownFact(G.cur, `<b>${G.cur.ans}</b>`)}</p>${said ? `<p class="worked-said">You said <s>${esc(said)}</s></p>` : ""}
+    <p class="worked-fact">${shownFact(G.cur, `<b>${G.cur.ans}</b>`)}</p>${said ? `<p class="worked-said">You ${G.cur.make ? "made" : "said"} <s>${esc(said)}</s></p>` : ""}
     <div class="model">${h.model}</div><p class="hsay">${esc(bigText(h.say))}</p>
     <div class="btns"><button class="big" type="button" id="gotIt">Got it</button></div></div>`, "float");
   $("gotIt").onclick = nextAfterMiss;
@@ -5163,6 +5173,7 @@ function press(k) {
     return; // digits wait for the number pad
   }
   if (G.cur && G.cur.slots && G.slot) return slotPress(k);
+  if (G.cur && G.cur.make && G.make) return makeTap(k);
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
   if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && (G.cur.kind === "which" || G.cur.kind === "is")))) return tfPress(k);
   if (G.fix && !G.fix.swapped && k !== "go") fixSwap();
@@ -5194,6 +5205,36 @@ function tfPress(k) {
   if (key) key.classList.add("pressed");
   pad.classList.add("locked");
   setTimeout(() => { pad.classList.remove("locked"); if (key) key.classList.remove("pressed"); G.busy = false; submit(); }, TF_PRESS_MS);
+}
+// Making an amount (Trollar, coins.js makeFact): a coin in the tray ("c:q") goes on the counter,
+// up to MAKE_MAX; a coin on the counter ("t:3") comes back; Clear takes them all, delete (a
+// keyboard's Backspace) the last; Make! answers with what they make, as if it were typed (so a
+// right one hits for the amount and its digits fly). The total is never shown: counting it is
+// the math.
+function makeTap(k) {
+  if (k === "go") {
+    if (!G.make.length) return;
+    G.input = String(worth(countCoins(G.make)));
+    return submit();
+  }
+  if (k.startsWith("c:")) {
+    if (!G.cur.use.includes(k[2]) || G.make.length >= MAKE_MAX) return;
+    G.make.push(k[2]); sfx.coins(1);
+  } else if (k.startsWith("t:")) { G.make.splice(Number(k.slice(2)), 1); sfx.tick(); }
+  else if (k === "clear") { if (!G.make.length) return; G.make = []; sfx.tick(); }
+  else if (k === "del") { if (!G.make.pop()) return; sfx.tick(); }
+  else return;
+  $("hintBtn").classList.remove("nudge");
+  makeUI(k.startsWith("c:"));
+}
+const countCoins = (list) => { const c = { q: 0, d: 0, n: 0, p: 0 }; list.forEach((k) => c[k]++); return c; };
+// The counter: each coin put down, in the order it went down, a button that takes it back. Smaller
+// once there are many, so all of them fit its two rows on an iPhone SE.
+function makeUI(added) {
+  const box = $("mkCounter");
+  if (!box || !G.make) return;
+  box.classList.toggle("many", G.make.length > 14);
+  box.innerHTML = G.make.map((k, i) => `<button type="button" data-k="t:${i}" class="mkc mk-${k}${added && i === G.make.length - 1 && !reduced() ? " pop" : ""}" aria-label="${coinOf(k).name}, tap to take it back">${coinsSvg([{ k, tails: false }])}</button>`).join("");
 }
 // The four 3D shapes' tiles, in an order kept on the problem (so a redraw, the hint, keeps it).
 function pickOrder(p) {
@@ -5800,7 +5841,7 @@ const KEY_LABEL = { del: [DEL_ICON, "Delete"], go: ["Hit!", "Attack"], "<": ["<"
 function padUI(mode) {
   const pad = $("pad"), cmp = mode === "cmp", drawn = mode === "spell" || mode === "draw";
   if (pad.dataset.mode === mode) { if (drawn) sigilReset(); return; }
-  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc"); pad.classList.remove("pickpad");
+  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc"); pad.classList.remove("pickpad", "makepad");
   if (mode === "tf") {
     pad.innerHTML = `<button type="button" data-k="T" class="tfk yes" aria-label="True"><b>✓</b>True</button><button type="button" data-k="F" class="tfk no" aria-label="False"><b>✗</b>False</button>`;
     return;
@@ -5826,6 +5867,15 @@ function padUI(mode) {
     const ids = mode.slice(5).split(",");
     pad.innerHTML = ids.map((id, i) => `<button type="button" data-k="${id}" class="pick" aria-label="${["First", "Second", "Third", "Fourth"][i]} shape"><span class="pickview"></span></button>`).join("");
     pad.querySelectorAll(".pickview").forEach((el, i) => solidView(el, ids[i], { yaw: 0.6 + i * 0.9 }));
+    return;
+  }
+  // Making an amount (Trollar): the counter over the tray of coins to use, then Clear and Make!.
+  if (mode.startsWith("make:")) {
+    const use = COINS.filter((c) => mode.slice(5).includes(c.k));
+    pad.classList.add("makepad");
+    pad.innerHTML = `<div class="mkcounter" id="mkCounter" role="group" aria-label="Your coins"></div>`
+      + use.map((c) => `<button type="button" data-k="c:${c.k}" class="mkcoin" style="grid-column:span ${12 / use.length}" aria-label="${c.name[0].toUpperCase() + c.name.slice(1)}">${coinsSvg([{ k: c.k, tails: false }])}</button>`).join("")
+      + `<button type="button" data-k="clear" class="del" aria-label="Take every coin back">Clear</button><button type="button" data-k="go" class="go" aria-label="Make the amount">Make!</button>`;
     return;
   }
   if (drawn) {
@@ -5863,6 +5913,8 @@ document.addEventListener("keydown", (e) => {
   else if (G.cur && G.cur.op === "ℓ" && G.cur.sym && /^[lsynmf]$/i.test(e.key)) press(e.key.toUpperCase());
   // A shape category's Yes and No: Y and N.
   else if (isYesNo(G.cur) && /^[yn]$/i.test(e.key)) press(e.key.toUpperCase());
+  // Making an amount: Q, D, N and P put a coin down (Backspace takes the last back, Enter makes it).
+  else if (G.cur && G.cur.make && /^[qdnp]$/i.test(e.key)) press("c:" + e.key.toLowerCase());
   // True or false on a keyboard: T and F.
   else if (/^[tf]$/i.test(e.key)) { if (G.cur && G.cur.op === "✓") press(e.key.toUpperCase()); }
   // Prime or composite: P or C.

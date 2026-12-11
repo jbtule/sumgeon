@@ -1,4 +1,4 @@
-import { coinsSvg, coinFact, findFact, coinOf, pileOf, COINS } from "./coins.js";
+import { coinsSvg, coinFact, findFact, coinOf, pileOf, COINS, coinWords } from "./coins.js";
 import { unitName, fractionFact, roundFact, rectFact, fracCompareFact, areaMoreSvg, areaMoreHint, rectFactOf } from "./third.js";
 import { hiddenFact } from "./missing.js";
 import { moreFact, lessFact } from "./balance.js";
@@ -163,6 +163,7 @@ const both = (k) => [{ k, tails: false }, { k, tails: true }];
 function coinHint(f, worked) {
   const end = worked ? f.ans : "?";
   const grownups = "Coins: kindergarten names the penny, nickel, dime and quarter from either side and learns what each is worth; 1st grade counts them up, starting with the biggest coin and skip counting by 10s and 5s.";
+  if (f.make) return makeHint(f, worked);
   if (f.find) {
     const t = coinOf(f.find);
     if (!worked) return { model: coinsSvg(both(f.find), { names: true }), say: `A ${t.name} is ${t.look}. Look for both sides! ${t.names[0].toUpperCase() + t.names.slice(1)} = ?`, grownups };
@@ -194,6 +195,34 @@ function coinHint(f, worked) {
     .replace("</svg>", totals + "</svg>");
   const say = vals.every((v) => v === 1) ? `Count the pennies, 1 cent each. Total = ${end}` : `Count on from the biggest coin. Total = ${end}`;
   return { model, say, grownups };
+}
+
+// Making an amount (2nd grade, 2.GM.D.13): one right way, the fewest coins, biggest first, each
+// with its value under it and the count on under that. Before answering only the first coins
+// (countedOf: about half), then a dashed empty coin with "?" and the amount to reach, so which
+// coins come next, and how many, is left to the kid; worked, every coin, counted on to the amount.
+function makeHint(f, worked) {
+  const all = pileOf(f), upto = countedOf(all.length, worked), pile = all.slice(0, upto), amt = f.amt;
+  const run = []; let t = 0;
+  pile.forEach((pc) => run.push((t += coinOf(pc.k).v)));
+  let x = 4, s = "";
+  pile.forEach((pc, i) => {
+    const c = coinOf(pc.k), cx = x + c.r;
+    s += `<text x="${cx}" y="88" text-anchor="middle" fill="var(--gold)" font-family="Nunito,sans-serif" font-size="13" font-weight="900">${run[i]}</text>`;
+    x += c.r * 2 + 4;
+  });
+  const coins = pile.length ? coinsSvg(pile, { labels: true }).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") : "";
+  // Before answering: the empty coin still to find, and the amount to count on to.
+  if (!worked) {
+    s += `<circle cx="${x + 18}" cy="26" r="18" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${x + 18}" y="32" text-anchor="middle" fill="var(--gold)" font-family="Nunito,sans-serif" font-size="18" font-weight="900">?</text>`;
+    s += `<text x="${x + 18}" y="88" text-anchor="middle" fill="var(--gold)" font-family="Nunito,sans-serif" font-size="13" font-weight="900">… ${amt}</text>`;
+    x += 40;
+  }
+  const model = `<svg class="coins" viewBox="0 0 ${x} 94" width="${Math.round(x * 1.3)}" height="${Math.round(94 * 1.3)}" role="img" aria-label="${worked ? coinWords(f.coins) : "the biggest coins first, then more to find"}">${coins}${s}</svg>`;
+  const big = all.length ? coinOf(all[0].k) : COINS[0];
+  const grownups = "Making an amount (2nd grade): any coins that add up to it are right. Classrooms start with the biggest coin that fits, then count on (25, 35, 45, 46, 47) until they reach the amount.";
+  if (worked) return { model, say: `One way: ${run.join(", ")}. ${coinWords(f.coins).replace(/^./, (c) => c.toUpperCase())} make ${amt}¢.`, grownups };
+  return { model, say: `Biggest coin first: a ${big.name} is ${big.v}¢. Count on to ${amt}¢: ${run.length ? run.join(", ") + ", … " : ""}Which coins next?`, grownups };
 }
 
 // Base-ten blocks: a rod for each ten and a little square for each one. crossFrom: rods from this

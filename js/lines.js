@@ -7,7 +7,7 @@ import { HEROES } from "./heroes.js";
 import { WINGS, PATHS, cursedMonster } from "./wings.js";
 import { facts, spokenProblem, spokenFact, spoken } from "./problems.js";
 import { missingOf, spokenMissing, canHide } from "./missing.js";
-import { coinFacts } from "./coins.js";
+import { coinFacts, makeFacts } from "./coins.js";
 import { twoDigitFacts, TWO_LEVELS } from "./twodigit.js";
 import { balanceFacts, moreFacts, moreFact, lessFacts, lessFact, compare1000Facts } from "./balance.js";
 import { timesTens, fractionFacts, roundFacts, rectFacts, fracCompareFacts, twoStepFacts } from "./third.js";
@@ -91,6 +91,8 @@ export var PHRASE = {
   tenFrameHow: "Tap the pencil to use ten frames!",
   // Filling an outline with shapes (Polly-Gon, compose.js), the first 3 times.
   fillHow: "Tap inside the shape to put a piece in!",
+  // Making an amount with coins (Trollar, 2nd grade): the first few times.
+  makeHow: "Tap coins to make the amount, then tap Make!",
   // An answer typed ones first (a stacked problem, or anything on Margot-Rythm's floor), the first 3 times.
   onesFirst: "Start with the ones!",
   // Marking regrouping on stacked problems with two-digit numbers or bigger (twodigit.js markable), the first time each.
@@ -789,7 +791,7 @@ export function spokenLines() {
   COUNT_ASKS.forEach(function (t) { add("q", t, "Dot flash"); }); // counting a set: "How many?"
   flashFacts().forEach(function (f) { add("q", spokenFact(f), "Dot flash"); });
   // Coins (Trollar): "two dimes and three pennies. How many cents?", and the answer.
-  coinFacts().forEach(function (f) { add("q", spokenProblem(f), "Coins"); add("q", spokenFact(f), "Coins"); });
+  coinFacts().concat(makeFacts()).forEach(function (f) { add("q", spokenProblem(f), "Coins"); add("q", spokenFact(f), "Coins"); });
   // The two-digit problems (Haberhasher): "thirty-eight plus twenty-five", and "… is sixty-three";
   // and adding and subtracting within 1000 (the Mines, and Margot-Rythm in the Tower).
   twoDigitFacts().forEach(function (f) {
@@ -881,7 +883,7 @@ function index() {
   // Phrases by when they're said: the start screen and a run's end, explanations, and the fight.
   [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.stratumFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5, PHRASE.rift, PHRASE.riftBest]
     .concat(WINGS.map(wingCleared), WINGS.map(wingOpened), WINGS.map(wingEnter)).forEach(function (t) { phrases[t] = "phrases-start"; });
-  [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.fillHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
+  [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.fillHow, PHRASE.makeHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
     .concat(Object.values(TRAIT_LINE), Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
     .forEach(function (t) { phrases[t] = "phrases-explain"; });
   // Problems: every line a band can say, found from its facts the way the game asks them (both

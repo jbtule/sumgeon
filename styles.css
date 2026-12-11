@@ -1952,3 +1952,22 @@ body.sent #ans::after,body.sent #prob .blank::after{content:"✓";position:absol
 .pad.pickpad .pressed{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 var(--dark);filter:brightness(1.3)}
 .pad.pickpad.locked{pointer-events:none}
 .prob .solidpic{display:block;width:clamp(110px,30vw,170px);height:clamp(110px,30vw,170px);margin:0 auto}
+
+/* Making an amount (Trollar, app.js padUI "make:…", makeUI): in the number pad's place and as tall,
+   so nothing moves. The counter (two keys tall: the coins put down, each a button that takes it
+   back) over the tray (a key for each coin to use), then Clear and Make!. Coins keep their real
+   sizes against each other (each coin's picture is the same height). No total is shown. */
+.pad.makepad{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:calc(var(--key) * 2 + var(--gap)) var(--key) var(--key)}
+.pad.makepad .mkcounter{grid-column:1/-1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px 3px;padding:3px;min-width:0;overflow:hidden;border-radius:14px;
+  background:linear-gradient(#5a3b22,#47301c);border:2px dashed rgba(255,201,60,.45);box-shadow:inset 0 3px 0 rgba(0,0,0,.25)}
+.pad.makepad .mkc{min-height:0;height:calc(var(--key) * .88);padding:0;margin:0;border-radius:50%;background:none;box-shadow:none;line-height:0}
+.pad.makepad .mkcounter.many .mkc{height:calc(var(--key) * .62)}
+.pad.makepad .mkc svg,.pad.makepad .mkcoin svg{height:100%;width:auto;display:block;pointer-events:none}
+.pad.makepad .mkc.pop{animation:mkpop .18s ease-out}
+@keyframes mkpop{from{transform:translateY(-10px) scale(.6);opacity:.3}to{transform:none;opacity:1}}
+.pad.makepad .mkcoin{padding:3px 0;display:grid;place-items:center;background:#2b3f55}
+.pad.makepad .mkcoin svg{height:calc(var(--key) * .82)}
+.pad.makepad .del{grid-column:span 4;font:900 16px Nunito,sans-serif}
+.pad.makepad .go{grid-column:span 8}
+@media(prefers-reduced-motion:reduce){.pad.makepad .mkc.pop{animation:none}}
+.prob .mkline b{color:var(--gold);font-weight:400}

@@ -112,6 +112,14 @@ for (const band of Object.keys(BANDS)) {
       assert.ok(after.say.endsWith(f.sym === "P" ? "is prime." : "is composite."), `${p.key}: ${after.say}`);
       continue;
     }
+    // Making an amount with coins (2nd grade): the biggest coins counted on partway and "Which
+    // coins next?" before, never the whole way; one right way after, counted on to the amount.
+    if (f.op === "¢" && f.make) {
+      const n = Object.values(f.coins).reduce((a, b) => a + b, 0), shown = (before.model.match(/<circle[^>]*stroke="#0c171c"/g) || []).length;
+      assert.ok(before.say.endsWith("Which coins next?") && shown < n && !before.say.includes(`, ${f.amt}.`), `${p.key}: ${before.say}`);
+      assert.ok(after.say.endsWith(`make ${f.amt}¢.`) && after.say.includes(`, ${f.amt}.`), `${p.key}: ${after.say}`);
+      continue;
+    }
     // Money with a decimal point (4th grade): "?" before, the amount after.
     if (f.op === "D") {
       const amt = f.kind === "cents" ? String(f.ans) : "$" + Math.floor(f.ans / 100) + "." + String(f.ans % 100).padStart(2, "0");
