@@ -44,7 +44,20 @@ assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(judy.quip), "Judo Judy's lines 
 // holds the next ones drawn, for the prototype page: Rulerpillar (measuring length). Batch 3's
 // Graphzilla (charts) is in the game.
 const SIX = ["Pipsqueak", "Doublet", "Triceraplus", "Margot-Rythm", "Squaresquatch", "Halfling", "Tick-Tockus", "Slimelipsis", "Polly-Gon", "Quarterjack", "Dotty", "Boomainder", "Graphzilla", "Rulerpillar"];
-assert.deepEqual(NEW_MON.map((m) => m.n), [], "every monster drawn is in the game (batch 3: Graphzilla and Rulerpillar)");
+// NEW_MON now holds the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7), drawn ahead of the game.
+const PYRAMID = ["Exponent-tron", "Parenthesaurus", "Quiltimus", "Shoutandcomma"];
+assert.deepEqual(NEW_MON.map((m) => m.n), PYRAMID, "NEW_MON is the Pyramid's monsters, drawn ahead of the game");
+for (const m of NEW_MON) {
+  assert.equal(m.stratum, "pyramid", `${m.n} is the Pyramid's`);
+  assert.ok(!/\b(she|her|hers|he|him|his|its|they|their)\b/i.test(m.quip), `${m.n}'s beaten line uses no pronoun`);
+  if (m.boss) { assert.ok(!LOOKS[m.n], `${m.n} is a boss, with no looks`); continue; }
+  assert.equal(LOOKS[m.n].length, 4, `${m.n} has four looks`);
+  for (const [name, kit, who] of LOOKS[m.n]) {
+    assert.ok(name && kit.length && kit.every((k) => KIT.includes(k)) && [undefined, "he", "she"].includes(who), `${m.n}: ${name}`);
+    const s = svg({ ...m, n: name, base: m.n, look: kit });
+    assert.ok(!/NaN|undefined/.test(s) && !/<text\b/.test(s), `${name} draws`);
+  }
+}
 for (const n of SIX) {
   const m = MON.find((x) => x.n === n);
   assert.ok(m && m.sym && m.stratum && !m.trait && !m.boss, `${n} is in the game, its trait in traits.js`);
@@ -103,7 +116,7 @@ for (const m of RETIRED) {
 // with a name of its own, and its name, beaten and won lines recorded in the "bosses" sprite.
 {
   const bosses = MON.filter((m) => m.boss), forms = bosses.flatMap((m) => ["mega", "legend"].map((f) => bossForm(m, f)));
-  assert.deepEqual(Object.keys(BOSS_FORMS).sort(), bosses.map((m) => m.n).sort(), "every boss has its forms");
+  assert.deepEqual(Object.keys(BOSS_FORMS).sort(), [...bosses, ...NEW_MON.filter((m) => m.boss)].map((m) => m.n).sort(), "every boss has its forms (the Pyramid's, drawn ahead, too)");
   const all = [...MON, ...NEW_MON, ...RETIRED, ...allLooks(), ...forms].map((m) => m.n);
   assert.equal(new Set(all).size, all.length, "every form has its own name");
   const lines = new Map(spokenLines().map((l) => [l.kind + ":" + l.text, l]));
@@ -140,5 +153,24 @@ for (const m of RETIRED) {
   }
   assert.equal(new Set(forms.map((f) => f.n)).size, 10);
   assert.equal(bossForm(MON.find((m) => m.n === "Plusquito"), "mega"), null, "only bosses have forms");
+}
+// The Pyramid's boss, drawn ahead of the game: its mega form (powering up too) and its Legend in
+// gold, each with real numbers, no text and its outlines. Its lines aren't recorded until it's in.
+{
+  const boss = NEW_MON.find((m) => m.boss);
+  assert.equal(boss.n, "Shoutandcomma");
+  const forms = [bossForm(boss, "power", 1), bossForm(boss, "power", 2), bossForm(boss, "mega"), bossForm(boss, "legend")];
+  for (const f of forms) {
+    const s = svg(f);
+    assert.ok(s.startsWith("<svg") && s.endsWith("</svg>") && !/NaN|undefined|Infinity|<text\b/.test(s) && s.includes(DK), f.n + " " + f.form);
+    assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(f.quip), `${f.n}'s beaten line uses no he or she`);
+  }
+  const [, , mega, gold] = forms;
+  assert.ok(/^The Mega/.test(mega.n) && mega.trait2 && mega.trait2.name !== boss.trait.name, "The Megamummy has a second trait");
+  assert.ok(/^Golden /.test(gold.n) && svg(gold).includes("url(#bf-gold)"), "the golden form is in gold");
+  assert.deepEqual(gold.trait2, mega.trait2, "the Legend keeps its mega trait");
+  const left = [...new Set(goldify(boss.d(boss.c)).match(/#[0-9a-f]{6}\b/gi) || [])].filter((c) => c.toLowerCase() !== DK && c.toLowerCase() !== "#ffffff");
+  assert.ok(left.every((c) => GOLDS.includes(c.toLowerCase())), `Golden Shoutandcomma: only golds (${left})`);
+  assert.notEqual(svg(forms[0]), svg(forms[1]), "it powers up in stages");
 }
 console.log("✓ monsters");
