@@ -16,6 +16,7 @@ import { findSvg, findHint, FIND_KINDS } from "./findshapes.js";
 import { solidSvg as solid3Svg, allSolidsSvg, solidHint } from "./solids.js";
 import { flashSvg, flashHint, flashFactOf } from "./flash.js";
 import { fourthHint, isFourthHint } from "./hints4.js";
+import { fifthHint, isFifthHint } from "./hints5.js";
 import { storyHint } from "./stories.js";
 import { chartSvg, chartHint, chartFactOf } from "./charts.js";
 import { lengthSvg, lengthHint, lengthGameFactOf } from "./length.js";
@@ -943,6 +944,9 @@ function lengthHintFor(f, worked) {
 }
 
 export function hintFor(f, worked) {
+  // 5th grade (hints5.js): volume, place value to billions and thousandths, fractions and
+  // decimals. Before 4th grade's, whose fraction comparisons would take a fraction and a decimal.
+  if (isFifthHint(f)) return fifthHint(f, worked);
   // 4th grade (hints4.js): its own models, the area model, partial quotients and the rest.
   if (isFourthHint(f)) return fourthHint(f, worked);
   // K to 2nd grade's story problems (stories.js): the number sentence's own hint, a bar model.

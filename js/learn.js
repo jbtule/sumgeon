@@ -28,6 +28,7 @@ import { storyFacts, storyFactOf } from "./stories.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, remFactOf, exprFacts, exprFact, factorFacts, factorFactOf,
   equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, fracOpFact, decimalFacts, decFact, decCompareFacts, unitFacts, unitFact, rect4Facts,
   primeFacts, primeFactOf, moneyFacts, moneyFact } from "./fourth.js";
+import { volumeFacts, placeFacts5, fracDecFacts, volFact, pvFact, fdFact } from "./fifth.js";
 import { angleFacts, shapeAngleFacts, angleFact } from "./angles.js";
 
 // One band per grade, K to 3rd (DESIGN.md §2, §4.1), each the facts of one stratum, with its
@@ -203,6 +204,19 @@ export const BANDS = {
       // Measurement word problems (4.GM.C.7, ★): change to the smaller unit, then add or take away
       // (3 ft − 20 in = □ in).
       ["Measurement stories", "storyU", 20000], ["Money with a decimal point", "money4", 15000]
+    ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
+  },
+  // The Parenthesis Pyramid (DESIGN.md §4.7): 5th grade, in the order of the school's 5th grade
+  // guide. Chapter 1 so far (fifth.js): volume (unit cubes, then the formulas), place value to
+  // billions and thousandths, and fractions and decimals changed into each other and compared.
+  // Decimals are typed with the . key (keypads.js), fractions whole in two slots. Its stratum,
+  // path and monsters come next: until then nothing asks these.
+  fifth: {
+    label: "5th grade", grade: 5, hearts: 5, fluentMs: 8000,
+    facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts()),
+    levels: [
+      ["Volume with cubes", "volcubes"], ["Volume formulas", "volformula", 12000],
+      ["Place value to billions and thousandths", "pv5", 12000], ["Fractions and decimals", "fracdec", 10000]
     ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
@@ -427,7 +441,8 @@ export function scratchFrame(p) {
 // A problem for a key, turned around half the time for + and ×.
 export function factOf(key, rnd) {
   const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "L": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
-    "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact, "W": storyFactOf }[key[0]];
+    "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact, "W": storyFactOf,
+    "V": volFact, "N": pvFact, "Q": fdFact }[key[0]];
   if (own) return own(key, rnd);
   const op = key[0], [a, b] = key.slice(1).split(",").map(Number);
   const flip = (op === "+" || op === "×") && (rnd || Math.random)() < 0.5;
@@ -788,7 +803,7 @@ export function helpFor(rec) {
 // the user: "some things that are slow don't need time to be learned"). Not the math facts (their
 // fluency is the point), a two-choice answer (< = >, True/False, Longer/Shorter: a lucky guess) or
 // a drawn shape.
-const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uREW";
+const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uREWVN";
 export function untimed(bandKey, key, fact) {
   if (!key || (fact && (fact.sym || fact.slots && fact.op === "ℓ")) || isDrawKey(key)) return false;
   if (UNTIMED.includes(String(key)[0])) return true;
