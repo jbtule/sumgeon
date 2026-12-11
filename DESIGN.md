@@ -622,7 +622,7 @@ _The sixth stratum, under the Fraction Forge. Its curriculum follows the school'
 | 3 | Divide: two-digit divisors and decimals | 864 ÷ 24; 4.8 ÷ 4; 6 ÷ 0.5 | **Boomainder**, Divvy |
 | 3 | ★ Multiply fractions | scaling first ("5 × 3/4: bigger or smaller than 5?"); 3 × 2/5; 2/3 of 12; 1/2 × 3/4 as an area | **Quiltimus**, Quarterjack |
 | 3 | Divide unit fractions | "How many 1/3s in 4?"; 1/2 shared by 4 | Divvy, Quiltimus |
-| 4 | ★ Measurement conversions | 3 ft = □ in; 2 L = □ mL; 48 oz = □ lb; multi-step stories | Tick-Tockus |
+| 4 | ★ Measurement conversions | 3 ft = □ in; 2 L = □ mL; 48 oz = □ lb; 3 h = □ min; multi-step stories | Rulerpillar; Tick-Tockus for time (hours, minutes, seconds), as in the Forge (Rulerpillar asks measurement, Tick-Tockus only time) |
 | 4 | Shapes in a hierarchy | "Every square is a rectangle": always, sometimes or never; faces, edges and vertices of prisms and pyramids (the 3D solids) | Polly-Gon |
 | 4 | ★ Line plots | the median (an odd count); the outlier; how many at a value | Graphzilla |
 | 5 | ★ Patterns from two rules | A: add 3, B: add 6; the next pair; "each B is □ times its A" | Slimelipsis |
@@ -660,7 +660,7 @@ The boss, Shoutandcomma, asks the whole mix. Depth 1 without a path: Exponent-tr
 - **Parenthesaurus** (( ), a dinosaur with bracket ribs): order of operations, expressions. 🦴 *Grouped*: a problem with parentheses hits double.
 - **Quiltimus** (new; working name; a patchwork quilt whose patches are the area model of 1/2 × 3/4): multiplying fractions, scaling, dividing unit fractions. 🧵 *Patchwork*: every 3rd problem is a scaling question, marked before it comes.
 - **Shoutandcomma** (!, the boss, a mummy): *Unwrap* (§4.1's notes). A mega form (a crowned pharaoh, its second trait to pick) and a Legend form (Golden Shoutandcomma), with the Pyramid's champion badge, Flawless shades and Legend crown.
-- Visiting: Dotty, Quarterjack, Boomainder, Timesaur, Divvy, Chompers, Haberhasher, Margot-Rythm, Polly-Gon, Tick-Tockus, Graphzilla, Slimelipsis, Squaresquatch.
+- Visiting: Dotty, Quarterjack, Boomainder, Timesaur, Divvy, Chompers, Haberhasher, Margot-Rythm, Polly-Gon, Rulerpillar, Tick-Tockus, Graphzilla, Slimelipsis, Squaresquatch.
 - **Wall and palette**: sandstone blocks carved with math glyphs as hieroglyphs ((), ^, ², !), torchlit; sand and deep teal, gold and coral the accents.
 
 **Story problems** (the `W` mechanism, asked by each step's monsters): volume ("A chest is 4 by 3 by 2 feet…"), decimals with money, fractions as recipes, conversions (the guide's 2 liters into 250 mL glasses), and 5.RA.C.5's multi-step problems with n, in the 3rd grade form. **Voice**: decimals said in place-value names ("four and twenty-five thousandths", the guide's number names), exponents "ten to the third power", each checked with Kokoro's espeak first.
