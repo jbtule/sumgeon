@@ -1179,7 +1179,7 @@ function loadMonster(i, quiet) {
   $("mName").textContent = m.n;
   // The trait badge, and what it does under the monster as it arrives.
   // A mega boss has a second trait (traits.js mega): both icons, and the second one's name.
-  const t = traitOf(m), t2 = mega(m) ? m.trait2 : null, badge = $("trait");
+  const t = traitOf(m, wing().id), t2 = mega(m) ? m.trait2 : null, badge = $("trait");
   badge.hidden = !t;
   // Two traits (a mega boss, the Legend): the icons, with the second one's name beside them when
   // there's room (styles.css hides it on phones); a tap on the badge says both (traitTap).
@@ -1205,7 +1205,7 @@ function loadMonster(i, quiet) {
   // Graphzilla arrives as the chart kaiju: "Graphzilla, the chart kaiju, rises from the data!"
   say("m", monsterArrives(m), false, null, m.cursed != null ? CURSED_FX : undefined);
   if (m.cursed != null) say("p", heroRescue(HEROES[m.cursed]), false, null, CURSED_FX);
-  if (t && once("trait:" + t.name, 2)) say("p", traitLine(m));
+  if (t && once("trait:" + (t.tag || t.name), 2)) { const w = wing().id; say("p", traitLine(m, w)); }
   // Powering up on the two depths before a mega boss; a mega boss's second trait, the first times.
   if (m.form === "power") say("p", PHRASE.stronger);
   if (t2 && once("trait2:" + (m.base || m.n), 2)) say("p", trait2Line(m));
@@ -1731,7 +1731,7 @@ function openWorked() {
 $("hintBtn").onclick = () => { if (!G.busy) openHint(); };
 // A tap on a two-trait badge (a mega boss, the Legend: icons only on phones) says what both do.
 $("trait").onclick = () => {
-  const m = G.floors && G.floors[G.floor], t = m && traitOf(m), t2 = mega(m) ? m.trait2 : null;
+  const m = G.floors && G.floors[G.floor], t = m && traitOf(m, wing().id), t2 = mega(m) ? m.trait2 : null;
   if (t && t2) setMsg(`${t.icon} ${t.name}: ${t.text}. ${t2.icon} ${t2.name}: ${t2.text}.`);
 };
 
@@ -4065,7 +4065,7 @@ function bookPage(tab) {
   let lastWing = null, beasts = "";
   for (const { wing: w, m } of roster()) {
     if (w !== lastWing) { if (lastWing) beasts += "</div>"; beasts += `<h3 class="book-wing">${esc(w.name)}</h3><div class="beasts">`; lastWing = w; }
-    const s = seen[m.n], t = traitOf(m), share = mastery(m, w, recs), gold = s && share >= 1;
+    const s = seen[m.n], t = traitOf(m, w.id), share = mastery(m, w, recs), gold = s && share >= 1;
     // A boss whose Legend is beaten shows golden (DESIGN.md §14.2).
     const legendary = m.boss && legendBeaten(w, progress), art = legendary ? bossForm(m, "legend") : m;
     // A met monster opens its looks big (lookView) on a tap, and a boss its forms.

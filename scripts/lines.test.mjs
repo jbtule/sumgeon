@@ -5,7 +5,7 @@ import { spokenLines, PHRASE, monsterName, monsterCleared, monsterWon, heroCurse
 import { facts, spokenProblem, spokenFact } from "../js/problems.js";
 import { MON, allLooks } from "../js/monsters.js";
 import { HEROES } from "../js/heroes.js";
-import { TRAITS, traitOf } from "../js/traits.js";
+import { TRAITS, TRAITS_IN, traitOf } from "../js/traits.js";
 import { cursedMonster } from "../js/wings.js";
 import { planClips, keyFor } from "./audio/build.mjs";
 import { GROUPS, quipLine, DICE_ASKS } from "../js/lines.js";
@@ -42,6 +42,8 @@ assert.ok(names.includes(heroCursed(HEROES[2])));
 assert.ok(spokenLines().every((l) => l.group), "every line has a listen-check group");
 
 // Traits, rescues and barks (DESIGN.md §3, §6.6): every trait has a short line, recorded.
+// And a trait with its own words in a stratum (traits.js TRAITS_IN): recorded, and short.
+for (const [w, t] of Object.entries(TRAITS_IN)) for (const n of Object.keys(t)) { const l = traitLine({ n }, w); assert.ok(ids.has("p:" + l) && words(l) <= 12, l); }
 for (const k of Object.keys(TRAITS)) assert.ok(TRAITS[k].name in TRAIT_LINE, `no line for ${k}'s trait`);
 for (const m of MON.concat(allLooks())) {
   const t = traitLine(m);
@@ -196,7 +198,7 @@ assert.ok(app0.includes('say("h", quipLine(mo.quip), true)'), "a quip is said in
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const HELPERS = ["heroName", "heroJoins", "heroCursed", "heroRescue", "heroAlmost", "heroHelps", "traitLine", "trait2Line", "chargeLine"].join("|");
 for (const [call] of app.matchAll(/say\([^)]*\)/g)) {
-  assert.match(call, new RegExp(String.raw`say\("(p|m|q|h)", (quipLine\(mo\.quip\)|PHRASE\.\w+|BARK\.\w+|BARK\[\w+\]|monsterName\(m\)|monsterArrives\(m\)|monsterCleared\(m\)|monsterWon\(m\)|(${HELPERS})\((HEROES\[[\w.]+\]|\w+)\)|wingCleared\(\w+(\(\))?\)|wingOpened\(\w+\)|wingEnter\(w\)|depthLine\((G\.depth|d)\)|reversedLine\(\w+\)|howToWriteLine\(\w+\)|spokenProblem\(G\.cur\)|diceAsk\(G\.cur\)|spokenFact\(said\)|squawk\(p\)|fillAsk\(G\.cur\)|spokenMissing\(G\.cur\)|LOOT\.\w+|(itemName|itemWhat|itemUse)\([\w.]+\)|moneyLine\(\w+\)|purseLine\((wallet|L\.cents)\)|askLine\(C\.p\)|SHOP\.\w+|clothingName\([\w.]+\)|(plushName|plushFavLine)\([\w.]+\)|priceLine\(t, c\)|manyLine\(t, m, c, dollars\)|affordLine\(most\)|changeLine\(r\.change\)|newMonsterLine\(m, w\)|achievementLine\(a, k\)|hintTalk\(f, h\))`), `${call} says a line that isn't in js/lines.js`);
+  assert.match(call, new RegExp(String.raw`say\("(p|m|q|h)", (quipLine\(mo\.quip\)|PHRASE\.\w+|BARK\.\w+|BARK\[\w+\]|monsterName\(m\)|monsterArrives\(m\)|monsterCleared\(m\)|monsterWon\(m\)|(${HELPERS})\((HEROES\[[\w.]+\]|\w+)\)|traitLine\(m, w\)|wingCleared\(\w+(\(\))?\)|wingOpened\(\w+\)|wingEnter\(w\)|depthLine\((G\.depth|d)\)|reversedLine\(\w+\)|howToWriteLine\(\w+\)|spokenProblem\(G\.cur\)|diceAsk\(G\.cur\)|spokenFact\(said\)|squawk\(p\)|fillAsk\(G\.cur\)|spokenMissing\(G\.cur\)|LOOT\.\w+|(itemName|itemWhat|itemUse)\([\w.]+\)|moneyLine\(\w+\)|purseLine\((wallet|L\.cents)\)|askLine\(C\.p\)|SHOP\.\w+|clothingName\([\w.]+\)|(plushName|plushFavLine)\([\w.]+\)|priceLine\(t, c\)|manyLine\(t, m, c, dollars\)|affordLine\(most\)|changeLine\(r\.change\)|newMonsterLine\(m, w\)|achievementLine\(a, k\)|hintTalk\(f, h\))`), `${call} says a line that isn't in js/lines.js`);
 }
 // Chests, money and items (DESIGN.md §6.3): every LOOT line and item line is said and recorded,
 // short, in the "loot" sprite with the money found in chests; the purse is recorded to $5.

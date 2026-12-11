@@ -25,7 +25,7 @@ import { fillAskLine } from "./compose.js";
 import { flashFacts, flashFactOf, FLASH_ASKS, COUNT_ASKS, asksOf } from "./flash.js";
 import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
-import { traitOf } from "./traits.js";
+import { traitOf, TRAITS_IN } from "./traits.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, exprFacts, factorFacts, equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, decimalFacts, decCompareFacts, unitFacts, rect4Facts, primeFacts, moneyFacts } from "./fourth.js";
 import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
@@ -263,6 +263,8 @@ export var TRAIT_LINE = {
   "Leftovers": "Leftovers! The remainder hits too.",
   "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!"
 };
+// The ones that differ in a stratum (traits.js TRAITS_IN).
+var TRAIT_LINES_IN = Object.values(TRAITS_IN).flatMap(function (w) { return Object.values(w); }).map(function (t) { return t.say; }).filter(Boolean);
 // A mega boss's second trait (traits.js mega), said after its name the first times you meet it.
 export var TRAIT2_LINE = {
   "Make-Ten Golem": "Halfway down, it armors up for three hits!",
@@ -279,10 +281,10 @@ export function squawk(p) { return squawkLine(p); }
 export function fillAsk(p) { return fillAskLine(p); }
 export function luckyLine(d) { return "Answers with " + aDigit(d) + " hit double!"; }
 // The line for monster m's trait, or null (Plusquito has none).
-export function traitLine(m) {
-  var t = traitOf(m);
+export function traitLine(m, stratum) {
+  var t = traitOf(m, stratum);
   if (!t) return null;
-  return m.cursed != null ? luckyLine(m.cursed) : TRAIT_LINE[t.name];
+  return m.cursed != null ? luckyLine(m.cursed) : t.say || TRAIT_LINE[t.name];
 }
 // What the voice says to ask a problem: "three plus what is seven" for a missing number, or the
 // problem itself (problems.js spokenProblem).
@@ -721,6 +723,7 @@ export function spokenLines() {
     add("p", luckyLine(h.d), "Phrases");
   });
   Object.keys(TRAIT_LINE).forEach(function (k) { add("p", TRAIT_LINE[k], "Phrases"); });
+  TRAIT_LINES_IN.forEach(function (t) { add("p", t, "Phrases"); });
   Object.keys(TRAIT2_LINE).forEach(function (k) { add("p", TRAIT2_LINE[k], "Phrases"); });
   Object.keys(BARK).forEach(function (k) { add("p", BARK[k], "Phrases"); });
   for (var d = 2; d <= DEPTH_MAX_SPOKEN; d++) add("p", depthLine(d), "Phrases", "depths");
@@ -888,7 +891,7 @@ function index() {
   [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.stratumFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5, PHRASE.rift, PHRASE.riftBest]
     .concat(WINGS.map(wingCleared), WINGS.map(wingOpened), WINGS.map(wingEnter)).forEach(function (t) { phrases[t] = "phrases-start"; });
   [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.fillHow, PHRASE.makeHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
-    .concat(Object.values(TRAIT_LINE), Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
+    .concat(Object.values(TRAIT_LINE), TRAIT_LINES_IN, Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
     .forEach(function (t) { phrases[t] = "phrases-explain"; });
   // Problems: every line a band can say, found from its facts the way the game asks them (both
   // turnarounds; a number hidden for the facts that can hide one), in the first band and level

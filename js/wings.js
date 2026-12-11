@@ -40,10 +40,10 @@ export const WINGS = [
   // The Fraction Forge (4th grade, DESIGN.md §4.4), under the Tower: its three new monsters
   // (Quarterjack's fractions, Dotty's decimals, Boomainder's remainders) and returning ones
   // visiting. Slimelipsis brings patterns from a rule (its strand, patF); Polly-Gon asks the band's
-  // angles and shapes, Tick-Tockus its measurement, Squaresquatch its area and perimeter, Chompers
+  // angles and shapes, Rulerpillar its measurement (Tick-Tockus the time), Squaresquatch its area and perimeter, Chompers
   // its < = > (big numbers, fractions, decimals), Margot-Rythm adding and subtracting to a million.
   { id: "forge", name: "The Fraction Forge", band: "fourth", after: "tower", strands: { Slimelipsis: "patF", Graphzilla: "chartsF" },
-    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" }
+    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -216,7 +216,7 @@ export const PATHS = {
     CHARTS("chartsF", ["Frequency tables", "Line plots: mode, range", "Graphs by 10s"], 5),
     step("Area and perimeter", [["fourth", "Area and perimeter"]], ["Squaresquatch"], 5, P),
     // Converting, then the four operations with measurements (4.GM.C.7): its word problems.
-    step("Measurement", [["fourth", "Measurement"], ["fourth", "Measurement stories"]], ["Tick-Tockus"], 5, P),
+    step("Measurement", [["fourth", "Measurement"], ["fourth", "Measurement stories"]], ["Rulerpillar", "Tick-Tockus"], 5, P),
     // Money with a decimal point (4.GM.C.7, ★: the four operations with money), Trollar's.
     step("Money", [["fourth", "Money with a decimal point"]], ["Trollar"], 5, P)
   ]

@@ -69,8 +69,8 @@ for (const f of pool("fourth").filter((p) => p.op === "W")) assert.ok(BANDS.four
 assert.equal(pool("fourth").filter((p) => p.op === "W").length, 49);
 assert.ok(fluentFor("fourth", "Wpa:8,23,90", 94) >= 24000);
 // The steps' monsters ask them: Divvy and Timesaur everything, Boomainder the remainder stories,
-// Tick-Tockus the measurement ones; Quizard (who hides a number) never.
+// Rulerpillar the measurement ones and Tick-Tockus the hours and minutes; Quizard (who hides a number) never.
 const mon = (n) => MON.find((m) => m.n === n), ask = (n, k) => asks(mon(n))("W", k);
 assert.ok(ask("Divvy", "Wpa:8,23,90") && ask("Timesaur", "Wga:22,6") && ask("Boomainder", "Wra:34,8") && !ask("Boomainder", "Wpa:8,23,90"));
-assert.ok(ask("Tick-Tockus", "Wua:4,40") && !ask("Tick-Tockus", "Wra:34,8") && !ask("Quizard", "Wpa:8,23,90"));
+assert.ok(ask("Rulerpillar", "Wua:4,40") && !ask("Rulerpillar", "Wub:2,15") && ask("Tick-Tockus", "Wub:2,15") && !ask("Tick-Tockus", "Wua:4,40") && !ask("Tick-Tockus", "Wra:34,8") && !ask("Quizard", "Wpa:8,23,90"));
 console.log(`✓ word problems: ${fs.length} for 4th grade (${Object.entries(sets).map(([k, v]) => k + " " + v).join(", ")})`);

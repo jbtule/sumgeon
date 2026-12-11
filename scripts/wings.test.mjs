@@ -8,7 +8,7 @@ const [cellar, hall, mines, tower, forge] = ["cellar", "hall", "mines", "tower",
 assert.deepEqual(WINGS.map((w) => w.id), ["cellar", "hall", "mines", "tower", "forge"]);
 assert.deepEqual(WINGS.map((w) => BANDS[w.band].grade), [0, 1, 2, 3, 4]);
 assert.deepEqual(WINGS.map((w) => w.after || null), [null, "cellar", "hall", "mines", "tower"], "each opens only the next");
-assert.deepEqual(forge.pool.concat([forge.boss]), ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "The Denominator"], "the Forge's three, and returning monsters visiting");
+assert.deepEqual(forge.pool.concat([forge.boss]), ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar", "The Denominator"], "the Forge's three, and returning monsters visiting");
 assert.deepEqual([hall, mines, tower, forge].map((w) => bandOf(w, { n: "Graphzilla" })), ["chartsH", "chartsM", "chartsT", "chartsF"], "Graphzilla reads its grade's charts in each stratum");
 assert.deepEqual([cellar, hall, mines].map((w) => bandOf(w, { n: "Rulerpillar" })), ["lengthK", "lengthH", "lengthM"], "Rulerpillar measures its grade's lengths");
 assert.ok(hall.floors.includes("Rulerpillar") && !cellar.floors.includes("Rulerpillar") && !mines.floors.includes("Rulerpillar"), "a depth-1 floor in the Hall; visiting the Cellar and the Mines");

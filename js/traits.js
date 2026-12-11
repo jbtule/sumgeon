@@ -45,6 +45,22 @@ export const TRAITS = {
   // Polly-Gon (shapes) has none: it only squawks the shape it wants (app.js pollySquawk).
 };
 
+// What a monster's trait says in a stratum where it asks something else: the same badge, its own
+// words. `say`: its own spoken line too (lines.js traitLine), told apart as `tag`.
+export const TRAITS_IN = {
+  hall: { "Haberhasher": { icon: "🔢", name: "Tens and ones", text: "How many tens? How many ones?" } },
+  forge: {
+    "Tick-Tockus": { icon: "🕒", name: "Tick Tock", text: "Change hours to minutes", tag: "Tick Tock: forge", say: "Change the time! Hours to minutes, weeks to days." },
+    "Rulerpillar": { icon: "📏", name: "Inch by Inch", text: "Change the units: feet to inches", tag: "Inch by Inch: forge", say: "Change the units! Feet to inches, pounds to ounces." }
+  }
+};
+
+// 4th grade's conversions (fourth.js, "u3ft:in") and measurement stories (stories.js, "Wua:5,47"):
+// is it one about time (hours, minutes, days, weeks; "Wub" is the hours and minutes one), or money?
+const isMeasureStory = (op, key) => op === "W" && /^Wu/.test(String(key));
+const isTimeUnits = (key) => /^u\d+.*:(min|s|hr|day)$|^Wub:/.test(String(key));
+const isMoneyUnits = (key) => /^u\d+\$:/.test(String(key));
+
 // A fact key's two numbers: "+3,8" and "□+7,7" (7 + □ = 14) give [3, 8] and [7, 7].
 const numsOf = (key) => String(key || "").replace(/^□/, "").slice(1).split(",").map(Number);
 // A double (8 + 8, 7 + □ = 14) or taking half away (16 − 8, 12 − □ = 6), for Doublet.
@@ -79,14 +95,17 @@ export function asks(m) {
   // its place value.
   if (k === "Margot-Rythm") return (op) => op === "+" || op === "-";
   // Tick-Tockus tells time, Slimelipsis counts in patterns (and odd and even): their strands'.
-  // In the Forge, Tick-Tockus asks 4th grade's measurement too (hours to minutes and the guide's
-  // other tables), and Polly-Gon its angles and classifying shapes.
-  if (k === "Tick-Tockus") return (op, key) => op === "⌚" || op === "u" || (op === "W" && /^Wu/.test(String(key)));
+  // In the Forge, Tick-Tockus converts time too (hours to minutes, weeks to days, and the stories
+  // of hours and minutes, "Wub"), Rulerpillar every other measurement (below), and Polly-Gon asks
+  // its angles and classifying shapes.
+  if (k === "Tick-Tockus") return (op, key) => op === "⌚" || ((op === "u" || isMeasureStory(op, key)) && isTimeUnits(key));
   if (k === "Slimelipsis") return (op) => op === "…" || op === "◐";
   // Graphzilla reads charts (its strand in each stratum of its grade), and no one else does.
   if (k === "Graphzilla") return (op) => op === "▥";
-  // Rulerpillar measures length (its strand in the Cellar, the Hall and the Mines), and no one else does.
-  if (k === "Rulerpillar") return (op) => op === "ℓ";
+  // Rulerpillar measures: length (its strand in the Cellar, the Hall and the Mines), and in the
+  // Forge length, weight and liquid volume converted, and their stories. Time is Tick-Tockus's,
+  // and dollars to cents Trollar's.
+  if (k === "Rulerpillar") return (op, key) => op === "ℓ" || ((op === "u" || isMeasureStory(op, key)) && !isTimeUnits(key) && !isMoneyUnits(key));
   // Polly-Gon: shapes, drawn and counted (its strand in each stratum).
   if (k === "Polly-Gon") return (op) => op === "◇" || op === "∠";
   // The Fraction Forge's (4th grade): Quarterjack fractions (equivalent, compared, added and
@@ -94,14 +113,13 @@ export function asks(m) {
   // Boomainder division, with and without remainders.
   if (k === "Quarterjack") return (op, key) => op === "/" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/"));
   if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes("."));
-  // Tick-Tockus asks the measurement word problems too (stories.js, "Wu…"), and Boomainder the
-  // remainder stories ("Wr…").
+  // Boomainder asks the remainder stories too (stories.js, "Wr…").
   if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || (op === "W" && /^Wr/.test(String(key)));
   // True or false and fix it are the Equal Twins' (and Judo Judy's, who asks the Hall's whole mix).
-  // Angles and shapes are Polly-Gon's, measurement Tick-Tockus's (the Forge's: see above).
+  // Angles and shapes are Polly-Gon's, measurement Rulerpillar's and Tick-Tockus's (the Forge's: see above).
   // Prime or composite is Squaresquatch's (its rectangles of squares), and money with a decimal
   // point Trollar's.
-  if (k === "Trollar") return (op) => op === "¢" || op === "$" || op === "D";
+  if (k === "Trollar") return (op, key) => op === "¢" || op === "$" || op === "D" || (op === "u" && isMoneyUnits(key));
   if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P";
   // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
   if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#".includes(op);
@@ -110,9 +128,10 @@ export function asks(m) {
 
 // A monster's trait, or null. Cursed digits have Lucky Number (DESIGN.md §6.6). A boss's forms
 // (monsters.js bossForm) keep the boss's own; a mega boss adds its second, trait2.
-export function traitOf(m) {
+// stratum: a monster that asks something else there says so (TRAITS_IN).
+export function traitOf(m, stratum) {
   if (m.cursed != null) return { icon: "🍀", name: "Lucky Number", text: `Answers with a ${m.cursed} hit double` };
-  return TRAITS[kind(m)] || null;
+  return (TRAITS_IN[stratum] && TRAITS_IN[stratum][kind(m)]) || TRAITS[kind(m)] || null;
 }
 // A mega boss (DESIGN.md §4.3, §14.2), whose second trait (m.trait2) is on: each one's rule below.
 //   Mega-Ten Golem, 👑 Second wind: armors up at half HP, as Sigma Rex does: the next COUNTDOWN

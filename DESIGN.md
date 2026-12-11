@@ -460,7 +460,7 @@ What changed: the order follows the guide's units; four priority standards the r
 | 4 | Decimals | Tenths and hundredths, Compare decimals | **Dotty**, Chompers |
 | 4 | ★ Angles and shapes | Angles, Classify shapes | Polly-Gon |
 | 5 | ★ Area and perimeter | that level | Squaresquatch |
-| 5 | ★ Measurement | that level | Tick-Tockus |
+| 5 | ★ Measurement | that level | Rulerpillar, Tick-Tockus (time) |
 | 5 | ★ Money with a decimal point | that level | Trollar |
 
 - Factors and multiples, and prime or composite, aren't priority standards, so they're a step of their own after the multi-step problems.
@@ -471,7 +471,7 @@ What changed: the order follows the guide's units; four priority standards the r
 - **Quarterjack (¼)**: a fraction football player, its name a pun on quarterback. A football standing up, in a little gold helmet, its front (where the laces would be) showing each problem's fraction (as Tick-Tockus shows the time asked). Redrawn 2026-11-27: a first drawing, the ¼ itself as a player in pads and a jersey, didn't land. 🏈 *Fourth Down*: every 4th problem on its floor is a fourth down (🏈 by the problem, "Fourth down!"); a right answer on it is a touchdown and hits double. Asks only fractions (equivalent, compare, add and subtract, × a whole).
 - **Dotty (.)**: the decimal point, a round little creature sitting on the line like a period, freckled with dots, a bow on top. 🔍 *On the Dot*: answers ending in 0 hit double (7/10 = 70/100). Asks only decimals.
 - **Boomainder (R)**: the ghost who haunts the leftovers (§4's notes): a sheet ghost whose body is the R, its leg the R's kick. 👻 *Leftovers*: the remainder hits too (29 ÷ 4 = 7 R 1 hits for 7 + 1). Asks only division, with and without remainders.
-- Visiting, as in the other strata: **Timesaur** (× by one and two digits), **Divvy** (÷, multi-step), **Chompers** (comparing big numbers, fractions and decimals: the band's < = >), **Margot-Rythm** (adding and subtracting to a million: regrouping hits double, always stacked), **Haberhasher** (place value and rounding), **Slimelipsis** (patterns from a rule, its strand), **Polly-Gon** (angles and classifying shapes: it asks them as well as its shapes), **Squaresquatch** (area and perimeter: its arrays grown into rectangles) and **Tick-Tockus** (measurement conversions: hours to minutes, and the rest of the guide's tables, which it asks as well as the time).
+- Visiting, as in the other strata: **Timesaur** (× by one and two digits), **Divvy** (÷, multi-step), **Chompers** (comparing big numbers, fractions and decimals: the band's < = >), **Margot-Rythm** (adding and subtracting to a million: regrouping hits double, always stacked), **Haberhasher** (place value and rounding), **Slimelipsis** (patterns from a rule, its strand), **Polly-Gon** (angles and classifying shapes: it asks them as well as its shapes), **Squaresquatch** (area and perimeter: its arrays grown into rectangles) and **Rulerpillar** (measurement conversions, since 2026-12-11; they were all Tick-Tockus's) and **Tick-Tockus** (the conversions of time: hours to minutes, weeks to days).
 - No other new monsters: the plan's three cover the guide's new ideas (fractions, decimals, remainders), and geometry and measurement go to the monsters who already teach them.
 - Depth-1 floors (the fallback without a path): Timesaur, Boomainder, rescue, Quarterjack, Dotty.
 
@@ -551,7 +551,7 @@ Measuring length was left out (§4.1, §4.3) as "not a quick typed number". Draw
 - **1st:** a **priority standard**, 1.GM.B "Measure lengths in non-standard units": order three or more objects by length (1.GM.B.5), compare two indirectly with a third (1.GM.B.6), measure with objects (1.GM.B.7). Late in the year, with shapes, time and coins (lessons 22–27).
 - **2nd:** **priority standards** 2.GM.B.4 (measure with the right tool) and 2.GM.B.5 (the same object in different units); also estimating (B.6), how much longer (B.7), adding and subtracting lengths (C.8) and sums on a number line (C.9). Lessons 20–26, after the three-digit work and before shapes and arrays: inches and centimeters, feet and meters, different units, estimate, compare, add and subtract, on the number line. Tools named: ruler, yardstick, meter stick, number line.
 - **3rd:** 3.GM.B.7 "measure or estimate length" and B.8 (the four operations with lengths), in the data unit with line plots. Not a priority standard. **The guide doesn't mention the half or quarter inch** (the Common Core's 3.MD.B.4 does). They were in the prototype at first and are out now (decided 2026-11-27); they could come back with the 4th grade stratum, beside its fractions and measurement.
-- **4th:** conversions (1 ft = 12 in) are already in the Fraction Forge's measurement level (`u3ft:in`, Tick-Tockus, §4.4). Not here.
+- **4th:** conversions (1 ft = 12 in) are already in the Fraction Forge's measurement level (`u3ft:in`, Rulerpillar, §4.4). Not here.
 
 **The kinds, per grade, with their keys** (ℓ for length; every fact fixed, 200 in all):
 
