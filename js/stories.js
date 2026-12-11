@@ -3,7 +3,12 @@
    add to, take from, put together), 1st grade every kind within 20 (1.OA.A.1: add to and take
    from with the result or the change unknown, put together and take apart, compare: how many
    more, how many fewer), and 2nd grade one- and two-step problems within 100 (2.OA.A.1, taught
-   in September). 3rd grade's two-step stories are third.js's (op "E", "n = □").
+   in September). 3rd grade's two-step stories are third.js's (op "E", "n = □"). 4th grade's
+   word problems are here too (the guide's "Solve multi-step word problems including variables and
+   remainders", 4.RA.A.1–3, and "Use the four operations to solve problems involving distances,
+   intervals of time, liquid volume, weights", 4.GM.C.7): times as many, two steps with all four
+   operations, a remainder to interpret, and a measurement changed to the smaller unit first.
+   Their hints are hints4.js's (wordHint), in the 4th grade guide's models.
    A story shows over its answer line, "□ bats", and is read aloud as it appears (a kindergartner
    can't read it). It's answered on the number pad and hits for the answer, like any problem.
    Keys: "W" + the story's id + ":" + its numbers, "Wka:5,3" (5 bats, 3 more fly in), "Wta:25,18,9".
@@ -24,10 +29,24 @@ const KINDS = {
   cmp: { ans: (a, b) => a - b, eq: (a, b) => ({ op: "-", x: a, y: b }), q: (a, b) => `${a} − ${b} = □` },
   change: { ans: (a, b) => b - a, eq: (a, b) => ({ op: "+", x: a, y: b - a, blank: "y" }), q: (a, b) => `${a} + □ = ${b}` },
   took: { ans: (a, b) => a - b, eq: (a, b) => ({ op: "-", x: a, y: a - b, blank: "y" }), q: (a, b) => `${a} − □ = ${b}` },
-  "+-": { two: ["+", "-"] }, "--": { two: ["-", "-"] }, "++": { two: ["+", "+"] }, "-+": { two: ["-", "+"] }
+  "+-": { two: ["+", "-"] }, "--": { two: ["-", "-"] }, "++": { two: ["+", "+"] }, "-+": { two: ["-", "+"] },
+  // 4th grade. Times as many (4.RA.A.1): a × b ("b times as many as a"), and the other way, a ÷ b
+  // (the smaller amount, or how many times as many).
+  times: { ans: (a, b) => a * b, eq: (a, b) => ({ op: "×", x: b, y: a, cmp: "times" }), q: (a, b) => `${b} × ${a} = □` },
+  timesOf: { ans: (a, b) => a / b, eq: (a, b) => ({ op: "÷", x: a, y: b, cmp: "timesOf" }), q: (a, b) => `${a} ÷ ${b} = □` },
+  howTimes: { ans: (a, b) => a / b, eq: (a, b) => ({ op: "÷", x: a, y: b, cmp: "howTimes" }), q: (a, b) => `${a} ÷ ${b} = □` },
+  // Two steps with all four operations (4.RA.A.2), in the story's order: "-×" takes the product
+  // away (a − b × c), "+÷" shares the sum ((a + b) ÷ c).
+  "×-": { two: ["×", "-"] }, "×+": { two: ["×", "+"] }, "-×": { two: ["-", "×"], right: true }, "+÷": { two: ["+", "÷"] }, "×÷": { two: ["×", "÷"] },
+  // A remainder to interpret (4.RA.A.3): round up (one more boat for the ones left), drop it (only
+  // full bags count), or the remainder is the answer.
+  up: { rem: "up" }, down: { rem: "down" }, left: { rem: "left" },
+  // Measurement (4.GM.C.7): a bigger unit changed to the smaller one (the story's per: 12 inches a
+  // foot), then a take away or an add: 3 ft − 20 in = □ in.
+  "conv-": { conv: "-" }, "conv+": { conv: "+" }
 };
-const SIGN = { "+": "+", "-": "−" };
-const apply = (x, op, y) => (op === "+" ? x + y : x - y);
+const SIGN = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
+const apply = (x, op, y) => ({ "+": x + y, "-": x - y, "×": x * y, "÷": x / y })[op];
 
 // The stories: their kind, the text with {a} {b} {c} ({A} to start a sentence), what's said
 // after a miss ({n}, the answer), the answer line's unit ("□ bats"), and the hint's first words.
@@ -60,22 +79,63 @@ export const STORIES = {
   ta: { grade: 2, kind: "+-", text: "A dragon has {a} coins. It finds {b} more, then spends {c}. How many coins now?", answer: "The dragon has {n} coins now.", unit: "coins" },
   tb: { grade: 2, kind: "--", text: "{A} slimes are in a pit. {B} ooze out, then {c} more. How many slimes are left?", answer: "{N} slimes are left.", unit: "slimes" },
   tc: { grade: 2, kind: "++", text: "A knight finds {a} gems, then {b}, then {c} more. How many gems in all?", answer: "{N} gems in all.", unit: "gems" },
-  td: { grade: 2, kind: "-+", text: "{A} bats sleep in a cave. {B} fly out. {C} fly back in. How many bats now?", answer: "{N} bats now.", unit: "bats" }
+  td: { grade: 2, kind: "-+", text: "{A} bats sleep in a cave. {B} fly out. {C} fly back in. How many bats now?", answer: "{N} bats now.", unit: "bats" },
+  // 4th grade, each with its level (set). Times as many and two steps ("story4"); who: the two
+  // compared, the smaller first.
+  ga: { grade: 4, set: "story4", kind: "times", who: ["goblin", "dragon"], text: "A goblin has {a} gems. A dragon has {b} times as many. How many gems does the dragon have?", answer: "The dragon has {n} gems.", unit: "gems" },
+  gb: { grade: 4, set: "story4", kind: "timesOf", who: ["goblin", "dragon"], text: "A dragon has {a} coins. That is {b} times as many as a goblin has. How many coins does the goblin have?", answer: "The goblin has {n} coins.", unit: "coins" },
+  gc: { grade: 4, set: "story4", kind: "howTimes", who: ["giant", "troll"], text: "A giant has {a} rocks. A troll has {b} rocks. How many times as many rocks does the giant have?", answer: "The giant has {n} times as many rocks.", unit: "times as many" },
+  pa: { grade: 4, set: "story4", kind: "×-", text: "A dragon has {a} chests of {b} coins. It spends {c} coins. How many coins are left?", answer: "{N} coins are left.", unit: "coins" },
+  pb: { grade: 4, set: "story4", kind: "×+", text: "{A} shelves hold {b} potions each. {C} more potions are on a cart. How many potions in all?", answer: "{N} potions in all.", unit: "potions" },
+  pc: { grade: 4, set: "story4", kind: "-×", text: "A knight has {a} arrows. She gives {b} archers {c} arrows each. How many arrows are left?", answer: "{N} arrows are left.", unit: "arrows" },
+  pd: { grade: 4, set: "story4", kind: "+÷", text: "A troll finds {a} gems, then {b} more. It shares them equally in {c} bags. How many gems in each bag?", answer: "{N} gems in each bag.", unit: "gems" },
+  pe: { grade: 4, set: "story4", kind: "×÷", text: "A wizard buys {a} boxes of {b} candles. She shares them equally among {c} towers. How many candles does each tower get?", answer: "Each tower gets {n} candles.", unit: "candles" },
+  // A remainder to interpret ("storyR").
+  ra: { grade: 4, set: "storyR", kind: "up", text: "{A} knights must cross a river. Each boat holds {b} knights. How many boats do they need?", answer: "They need {n} boats.", unit: "boats" },
+  rb: { grade: 4, set: "storyR", kind: "up", text: "{A} potions are packed in crates of {b}. How many crates are needed to pack them all?", answer: "{N} crates are needed.", unit: "crates" },
+  rc: { grade: 4, set: "storyR", kind: "down", text: "A troll has {a} gems. Each bag holds {b} gems. How many bags can it fill?", answer: "It can fill {n} bags.", unit: "bags" },
+  rd: { grade: 4, set: "storyR", kind: "down", text: "A wizard has {a} candles. Each lamp needs {b} candles. How many lamps can she light?", answer: "She can light {n} lamps.", unit: "lamps" },
+  re: { grade: 4, set: "storyR", kind: "left", text: "{A} coins are shared equally by {b} goblins. How many coins are left over?", answer: "{N} coins are left over.", unit: "coins" },
+  rf: { grade: 4, set: "storyR", kind: "left", text: "{A} bats hang in rows of {b}. The last row isn't full. How many bats are in it?", answer: "{N} bats are in the last row.", unit: "bats" },
+  // A measurement changed to the smaller unit first ("storyU"): per, how many small units in a
+  // big one; big, its names (one, more); small, the small unit's name.
+  ua: { grade: 4, set: "storyU", kind: "conv-", per: 12, big: ["foot", "feet"], small: "inches", text: "A rope is {a} feet long. A knight cuts off {b} inches. How many inches of rope are left?", answer: "{N} inches are left.", unit: "inches" },
+  ub: { grade: 4, set: "storyU", kind: "conv+", per: 60, big: ["hour", "hours"], small: "minutes", text: "A dragon sleeps {a} hours and {b} minutes. How many minutes does it sleep in all?", answer: "It sleeps {n} minutes.", unit: "minutes" },
+  uc: { grade: 4, set: "storyU", kind: "conv-", per: 8, big: ["gallon", "gallons"], small: "pints", text: "A giant drinks {a} gallons of soup. A troll drinks {b} pints. How many more pints does the giant drink?", answer: "The giant drinks {n} more pints.", unit: "more pints" },
+  ud: { grade: 4, set: "storyU", kind: "conv-", per: 16, big: ["pound", "pounds"], small: "ounces", text: "A sack of gold weighs {a} pounds. A troll takes out {b} ounces. How many ounces are left?", answer: "{N} ounces are left.", unit: "ounces" },
+  ue: { grade: 4, set: "storyU", kind: "conv-", per: 100, big: ["meter", "meters"], small: "centimeters", text: "A dragon's tail is {a} meters long. A knight's spear is {b} centimeters. How much longer is the tail, in centimeters?", answer: "The tail is {n} centimeters longer.", unit: "cm" }
 };
 
 // The answer and number sentence of a story's numbers.
 function worked(st, nums) {
   const k = KINDS[st.kind], [a, b, c] = nums;
+  // A measurement: change a big units to small ones (a × per), then take b away or add it.
+  if (k.conv) {
+    const first = a * st.per;
+    return { ans: apply(first, k.conv, b), q: `${a} × ${st.per} ${SIGN[k.conv]} ${b} = □`, eq: { two: true, conv: true, step1: [a, "×", st.per], first, step2: [first, k.conv, b] } };
+  }
+  // A remainder: a ÷ b is quo, and r left over; the story says what the answer is.
+  if (k.rem) {
+    const quo = Math.floor(a / b), r = a % b, ans = k.rem === "up" ? quo + (r ? 1 : 0) : k.rem === "down" ? quo : r;
+    return { ans, q: `${a} ÷ ${b}, ${{ up: "rounded up", down: "full groups", left: "left over" }[k.rem]}: □`, eq: { rem: k.rem, x: a, y: b, quo, r } };
+  }
   if (!k.two) return { ans: k.ans(a, b), q: k.q(a, b), eq: k.eq(a, b) };
-  const [o1, o2] = k.two, first = apply(a, o1, b), ans = apply(first, o2, c);
-  return { ans, q: `${a} ${SIGN[o1]} ${b} ${SIGN[o2]} ${c} = □`, eq: { two: true, step1: [a, o1, b], first, step2: [first, o2, c] } };
+  const [o1, o2] = k.two;
+  // The × first when it comes second in the story (a − b × c); else the story's order, with
+  // parentheses where that isn't the usual order ((a + b) ÷ c).
+  if (k.right) {
+    const first = apply(b, o2, c);
+    return { ans: apply(a, o1, first), q: `${a} ${SIGN[o1]} ${b} ${SIGN[o2]} ${c} = □`, eq: { two: true, step1: [b, o2, c], first, step2: [a, o1, first] } };
+  }
+  const first = apply(a, o1, b), ans = apply(first, o2, c), paren = "×÷".includes(o2) && !"×÷".includes(o1);
+  return { ans, q: `${paren ? "(" : ""}${a} ${SIGN[o1]} ${b}${paren ? ")" : ""} ${SIGN[o2]} ${c} = □`, eq: { two: true, step1: [a, o1, b], first, step2: [first, o2, c] } };
 }
 export const isStory = (key) => /^W[a-z]+:/.test(String(key));
 export function storyFactOf(key) {
   const [id, list] = String(key).slice(1).split(":"), st = STORIES[id];
   if (!st || !list) return null;
   const nums = list.split(",").map(Number), [a, b, c] = nums, w = worked(st, nums);
-  const f = { op: "W", key, story: id, grade: st.grade, set: KINDS[st.kind].two ? "story2" : "story", nums, a, b, c, ans: w.ans, q: w.q, eq: w.eq };
+  const f = { op: "W", key, story: id, grade: st.grade, set: st.set || (KINDS[st.kind].two ? "story2" : "story"), nums, a, b, c, ans: w.ans, q: w.q, eq: w.eq };
   f.text = fill(st.text, f);
   f.parts = [null, " " + st.unit];
   return f;
@@ -95,7 +155,7 @@ function fill(tpl, f, words) {
 export const spokenStory = (f, spoken) => fill(STORIES[f.story].text, f, spoken);
 export const spokenStoryAnswer = (f, spoken) => fill(STORIES[f.story].answer, f, spoken);
 
-// The fixed samples, seeded, so every story is recorded and its record kept. grade: 0, 1 or 2.
+// The fixed samples, seeded, so every story is recorded and its record kept. grade: 0, 1, 2 or 4.
 const cache = {};
 export function storyFacts(grade) {
   if (cache[grade]) return cache[grade];
@@ -105,10 +165,12 @@ export function storyFacts(grade) {
   // A whole answer of 1 or more, never one of the numbers shown (there's a step to take).
   const add = (id, nums) => {
     const key = `W${id}:${nums.join(",")}`, w = worked(STORIES[id], nums);
-    if (seen.has(key) || w.ans < 1 || nums.includes(w.ans) || (w.eq.two && (w.eq.first < 1 || w.eq.first > 100))) return false;
+    if (seen.has(key) || !Number.isInteger(w.ans) || w.ans < (grade === 4 ? 2 : 1) || nums.includes(w.ans) || (w.eq.two && (w.eq.first < 1 || !Number.isInteger(w.eq.first) || (grade < 4 && w.eq.first > 100)))) return false;
     seen.add(key); keys.push(key); return true;
   };
-  const twice = (id, make) => { for (let k = 0, tries = 0; k < 2 && tries < 999; tries++) if (add(id, make())) k++; };
+  // Two of each story; three of 4th grade's remainder and measurement stories, so each of those
+  // levels has 15 or more to learn.
+  const twice = (id, make) => { const n = grade === 4 && STORIES[id].set !== "story4" ? 3 : 2; for (let k = 0, tries = 0; k < n && tries < 999; tries++) if (add(id, make())) k++; };
   const ids = Object.keys(STORIES).filter((id) => STORIES[id].grade === grade);
   for (const id of ids) {
     const kind = STORIES[id].kind;
@@ -121,6 +183,25 @@ export function storyFacts(grade) {
       // Taking away from a teen, a one-digit number (the Hall leaves a teen take away a teen out).
       if (kind === "took") { const a = d(11, 19); return [a, d(Math.max(2, a - 9), a - 3)]; }
       const a = d(11, 19); return [a, d(3, 9)];
+    });
+    // 4th grade: two- and three-digit numbers, and a one-digit number of times or groups.
+    else if (grade === 4) twice(id, () => {
+      const st = STORIES[id];
+      if (kind === "times") return [d(12, 40), d(3, 9)];
+      if (kind === "timesOf") { const b = d(3, 8); return [b * d(12, 40), b]; }
+      if (kind === "howTimes") { const b = d(6, 25); return [b * d(3, 9), b]; }
+      if (kind === "×-") { const a = d(3, 9), b = d(12, 60); return [a, b, d(10, a * b - 10)]; }
+      if (kind === "×+") return [d(3, 9), d(12, 40), d(10, 60)];
+      if (kind === "-×") { const b = d(3, 8), c = d(6, 25); return [b * c + d(10, 200), b, c]; }
+      if (kind === "+÷") { const c = d(3, 9), t = c * d(8, 30), a = d(10, t - 10); return [a, t - a, c]; }
+      if (kind === "×÷") { const c = d(2, 9), a = d(3, 9), b = c * d(3, 12); return [a, b, c]; }
+      // A remainder: never none, 3 to 9 full groups, and at least 2 left over when that's asked.
+      if (kind === "left") { const b = d(4, 9); return [b * d(3, 9) + d(2, b - 1), b]; }
+      if (kind === "up" || kind === "down") { const b = d(3, 9); return [b * d(3, 9) + d(1, b - 1), b]; }
+      // A measurement: never a whole number of the big unit.
+      const a = d(2, kind === "conv+" ? 5 : 6), most = Math.min(a * st.per - Math.ceil(st.per / 3), st.per === 100 ? 280 : 99);
+      const b = kind === "conv+" ? d(5, st.per - 5) : d(5, most);
+      return [a, b % st.per ? b : b + 1];
     });
     // 2nd grade: two-digit numbers within 100.
     else twice(id, () => {
@@ -152,6 +233,7 @@ const LEAD = {
   change: "Count up from the start to the end.", took: "Take away to find how many it dropped."
 };
 export function storyHint(f, done, hintFor) {
+  // (4th grade's are hints4.js's wordHint: hints.js sends them there.)
   const st = STORIES[f.story], end = done ? f.ans : "?";
   let say;
   if (f.eq.two) {

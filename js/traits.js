@@ -81,7 +81,7 @@ export function asks(m) {
   // Tick-Tockus tells time, Slimelipsis counts in patterns (and odd and even): their strands'.
   // In the Forge, Tick-Tockus asks 4th grade's measurement too (hours to minutes and the guide's
   // other tables), and Polly-Gon its angles and classifying shapes.
-  if (k === "Tick-Tockus") return (op) => op === "⌚" || op === "u";
+  if (k === "Tick-Tockus") return (op, key) => op === "⌚" || op === "u" || (op === "W" && /^Wu/.test(String(key)));
   if (k === "Slimelipsis") return (op) => op === "…" || op === "◐";
   // Graphzilla reads charts (its strand in each stratum of its grade), and no one else does.
   if (k === "Graphzilla") return (op) => op === "▥";
@@ -94,7 +94,9 @@ export function asks(m) {
   // Boomainder division, with and without remainders.
   if (k === "Quarterjack") return (op, key) => op === "/" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/"));
   if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes("."));
-  if (k === "Boomainder") return (op) => op === "÷" || op === "R";
+  // Tick-Tockus asks the measurement word problems too (stories.js, "Wu…"), and Boomainder the
+  // remainder stories ("Wr…").
+  if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || (op === "W" && /^Wr/.test(String(key)));
   // True or false and fix it are the Equal Twins' (and Judo Judy's, who asks the Hall's whole mix).
   // Angles and shapes are Polly-Gon's, measurement Tick-Tockus's (the Forge's: see above).
   // Prime or composite is Squaresquatch's (its rectangles of squares), and money with a decimal

@@ -1811,6 +1811,13 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .game.slimes .probrow.badged > .supercharge,.game.pic .probrow.badged > .supercharge{grid-column:1;grid-row:3}
   .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
 }
+/* On an iPad a story with a Super Charge badge has four in that column: 🔊, 💡, ✏️, then the badge
+   (it took their rows, and pushed them down under the story). */
+@media (min-width: 760px){
+  .game.find .probrow.scratchy.badged{grid-template-rows:auto auto auto auto}
+  .game.find .probrow.scratchy.badged > .supercharge{grid-column:1;grid-row:4}
+  .game.find .probrow.scratchy.badged > .prob{grid-column:2;grid-row:1/5}
+}
 
 /* Monsters & Heroes → 🗺 Map (app.js mapTab, js/map.js): the surface, then the strata in two
    layers: .map-far (each stratum's far rock, blurred in its SVG, dim, PARALLAX as tall; moved by a

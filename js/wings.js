@@ -201,7 +201,9 @@ export const PATHS = {
     // Multi-step problems (4.RA.A.2, ★); then factors and multiples and prime or composite (4.RA.B,
     // not priority standards), as the guide's algebraic-thinking unit goes on. Squaresquatch asks
     // prime or composite: a number's squares make one rectangle, or more.
-    step("Multi-step problems", [["fourth", "Multi-step and variables"]], ["Divvy", "Timesaur"], 2, P),
+    // With them, the guide's word problems (the same topic, "Solve multi-step word problems
+    // including variables and remainders"): times as many, two steps, remainders to interpret.
+    step("Multi-step problems", [["fourth", "Multi-step and variables"], ["fourth", "Word problems"], ["fourth", "Remainder stories"]], ["Divvy", "Timesaur"], 2, P),
     step("Factors, prime or composite", [["fourth", "Factors and multiples"], ["fourth", "Prime or composite"]], ["Squaresquatch", "Divvy"], 3),
     step("Equivalent fractions", [["fourth", "Equivalent fractions"]], ["Quarterjack"], 3, P),
     step("Compare fractions", [["fourth", "Compare fractions"]], ["Quarterjack", "Chompers"], 3, P),
@@ -211,7 +213,8 @@ export const PATHS = {
     step("Angles and shapes", [["fourth", "Angles"], ["fourth", "Classify shapes"]], ["Polly-Gon"], 4, P),
     CHARTS("chartsF", ["Frequency tables", "Line plots: mode, range", "Graphs by 10s"], 5),
     step("Area and perimeter", [["fourth", "Area and perimeter"]], ["Squaresquatch"], 5, P),
-    step("Measurement", [["fourth", "Measurement"]], ["Tick-Tockus"], 5, P),
+    // Converting, then the four operations with measurements (4.GM.C.7): its word problems.
+    step("Measurement", [["fourth", "Measurement"], ["fourth", "Measurement stories"]], ["Tick-Tockus"], 5, P),
     // Money with a decimal point (4.GM.C.7, ★: the four operations with money), Trollar's.
     step("Money", [["fourth", "Money with a decimal point"]], ["Trollar"], 5, P)
   ]
