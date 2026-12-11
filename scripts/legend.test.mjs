@@ -16,8 +16,10 @@ let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const mastered = (w) => Object.fromEntries(legendFacts(w).map((f) => [f.key, { b: 4, n: 4, c: 4, ms: 2000, t: 1 }]));
 
+// The strata whose paths are whole (the Pyramid's is being built: its Legend waits, below).
+const BUILT = WINGS.filter((w) => !w.building);
 // When it's ready: LEGEND_AT of the priority facts (drawn shapes aside) mastered, and only those.
-for (const w of WINGS) {
+for (const w of BUILT) {
   const fs = legendFacts(w), path = PATHS[w.id];
   assert.ok(fs.length > 50, `${w.id}: ${fs.length} facts to master`);
   assert.ok(fs.every((f) => !isDrawKey(f.key)), "a drawing needs a touch screen, so it isn't required");
@@ -51,7 +53,7 @@ for (const w of WINGS) {
 
 // The boss at any depth becomes its golden form when the Legend is due, with its trait and its
 // mega trait, and the mega boss's HP.
-for (const w of WINGS) {
+for (const w of BUILT) {
   const b = MON.find((m) => m.n === w.boss);
   for (const d of [1, 3, 5, 7, 10]) {
     const L = bossAt(w, d, true);
@@ -74,7 +76,7 @@ assert.equal(LEGEND_HP, BOSS_HP[3], "as much HP as a mega boss");
 }
 
 // The exam's facts: every fact of the path's own steps (not review steps, not drawings).
-for (const w of WINGS) {
+for (const w of BUILT) {
   const path = PATHS[w.id], fs = examFacts(path);
   assert.equal(new Set(fs.map((f) => f.key)).size, fs.length, "each fact once");
   assert.ok(fs.every((f) => !path[f.step].review && !isDrawKey(f.key)));
@@ -84,7 +86,7 @@ for (const w of WINGS) {
 
 // The Legend's HP floor: about one answer of every kind (each step's middle answer, summed), so
 // the exam lasts at least about a round, even where a mega boss's HP is a single × tens answer.
-for (const w of WINGS) {
+for (const w of BUILT) {
   const path = PATHS[w.id], fs = examFacts(path), r = examRound(path, {});
   const steps = new Set(fs.map((f) => f.step)).size;
   assert.ok(r >= steps, `${w.id}: every kind counts (${r})`);
@@ -107,7 +109,7 @@ assert.ok(struggle({ b: 4, n: 4, c: 4, ms: 7000 }, 4000) > struggle({ b: 4, n: 4
 
 // The exam: mixed (every kind comes round before any comes twice), no fact twice, and weighted to
 // the facts that took longest to learn.
-for (const w of WINGS) {
+for (const w of BUILT) {
   const path = PATHS[w.id], fs = examFacts(path), recs = {};
   // Every fact seen and mastered; a few in each step were hard (missed a lot and slow).
   const hard = new Set();
@@ -350,3 +352,15 @@ console.log("✓ legend: mastery by class");
   assert.ok(legendShare(hall, recs(SKILL_MASTERED)) > legendShare(hall, recs(SKILL_MASTERED - 1)));
 }
 console.log("✓ legend: facts known up front count once their step proves itself");
+
+// A stratum whose path is still being built (the Pyramid's: chapter 1 so far) never has its Legend
+// ready, however much is mastered, so it isn't beaten for good on part of the grade.
+{
+  const { WINGS: W, legendReady: ready, legendFacts: lf, legendAt: at } = await import("../js/wings.js");
+  const pyr = W.find((w) => w.id === "pyramid");
+  assert.ok(pyr.building);
+  const all = Object.fromEntries(lf(pyr).map((f) => [f.key, { b: 4, n: 5, c: 5, ms: 1000, t: 0, top: 1 }]));
+  assert.equal(ready(pyr, all), false);
+  assert.equal(at(pyr, { pyramid: { depth: 9 } }, all), null);
+}
+console.log("✓ legend: none while a path is being built");
