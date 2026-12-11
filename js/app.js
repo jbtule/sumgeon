@@ -1199,7 +1199,7 @@ function loadMonster(i, quiet) {
   // there's room (styles.css hides it on phones); a tap on the badge says both (traitTap).
   if (t) { badge.innerHTML = t2 ? `<span class="ti">${t.icon}${t2.icon}</span><span class="tn"> ${esc(t2.name)}</span>` : `${t.icon} ${esc(t.name)}`; badge.title = t2 ? `${t.text}. ${t2.text}` : t.text; }
   badge.classList.toggle("two", !!t2);
-  G.onFloor = 0; G.halved = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {}; G.cd = null; cdUI();
+  G.onFloor = 0; G.halved = false; G.unwrapNext = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {}; G.cd = null; cdUI();
   if (!quiet) setMsg(m.form === "legend" ? `🌟 A legend awaits! Every kind of problem: ${t.icon} ${t.name} and ${t2.icon} ${t2.name}.` : t2 ? `👑 Mega boss! ${t2.icon} ${t2.name}: ${t2.text}` : m.form === "power" ? `${m.n} is getting stronger!` : t ? `${t.icon} ${t.name}: ${t.text}` : "Your answer is your attack.");
   $("mon").classList.toggle("mega", !!t2 && m.form !== "legend");
   $("mon").classList.toggle("legend", m.form === "legend");
@@ -1271,7 +1271,10 @@ function newProblem() {
   // Graphzilla's floor waits for one that asks charts, not the Quizard Queen, who'd hide nothing
   // in it. (Not one asked on any floor of this run waits until the run ends; its record keeps it.)
   const askable = (r) => { const f = factOf(r.key); return !!f && asks(m)(f.op, r.key); };
-  const due = G.retry.find((r) => r.after <= 0 && askable(r));
+  // Just unwrapped (Shoutandcomma, 🏺 Unwrap): the next problem is place value, as its line says
+  // ("Now, place value."), so a retry, spell, probe or borrowed review waits one problem.
+  const pvNow = !!G.unwrapNext; G.unwrapNext = false;
+  const due = !pvNow && G.retry.find((r) => r.after <= 0 && askable(r));
   if (due) G.retry.splice(G.retry.indexOf(due), 1);
   // Skipping ahead: while you answer fluently, each problem is a probe from a tier above.
   // And not the same kind of problem with the same answer as the last two, when there's a choice.
@@ -1283,13 +1286,14 @@ function newProblem() {
   const exam = G.exam ? examKey(PATHS[wing().id], recs, { used: G.exam.used, steps: G.exam.steps }) : null;
   if (exam) { G.exam.used.push(exam.key); G.exam.steps.push(exam.step); }
   G.examBand = exam ? exam.band : null;
-  const bk = exam ? exam.band : strandOf(m), f = flowOf(bk), avoidAns = G.recentAns || [], op = m.op === "mix" || bk !== st.band ? null : m.op, kinds = drawable(asks(m));
+  const bk = exam ? exam.band : strandOf(m), f = flowOf(bk), avoidAns = G.recentAns || [], op = m.op === "mix" || bk !== st.band ? null : m.op, kinds0 = drawable(asks(m)),
+    kinds = pvNow ? (o, key) => kinds0(o, key) && /^N/.test(String(key)) : kinds0;
   // What's open (the path's window, DESIGN.md §4.3): this band's levels in the open steps.
   const lv = levelsFor(bk);
   // Spell casting: about 1 problem in 6 is drawn as a sigil instead of typed (touch screens;
   // ?spells for every one): a fact already learned with a one-digit answer. It's picked before
   // probing, since a fluent player is probing nearly every problem and would never get one.
-  const spellTurn = !exam && !due && !m.blank && canSpell() && (SPELLS_ALWAYS || Math.random() < SPELL_SHARE);
+  const spellTurn = !exam && !due && !pvNow && !m.blank && canSpell() && (SPELLS_ALWAYS || Math.random() < SPELL_SHARE);
   const spell = spellTurn ? spellKey(bk, recs, { recent: G.recent, spells: G.spells, avoidAns, op, asks: kinds, open: lv.levels, review: lv.review }) : null;
   // The last few spells, across runs while the game is open, so the same one isn't cast fight after fight.
   if (spell) G.spells = [spell].concat(G.spells || []).slice(0, SPELL_MEMORY);
@@ -1309,7 +1313,7 @@ function newProblem() {
   // monster asking the stratum's band borrows BORROW_SHARE of its problems from the priority steps
   // it never asks (borrowFacts), asked and recorded in their own band (G.examBand, curBand).
   const reviewTime = reviewTimeOf(PATHS[wing().id], stepsNow().open, recs);
-  const borrowed = reviewTime && !forced && !exam && !due && !spell && !probe && !endless && bk === wing().band && m.form !== "legend" && Math.random() < BORROW_SHARE
+  const borrowed = reviewTime && !pvNow && !forced && !exam && !due && !spell && !probe && !endless && bk === wing().band && m.form !== "legend" && Math.random() < BORROW_SHARE
     ? borrowKey(borrowFacts(PATHS[wing().id], recs, m, Date.now(), stepsNow().open), G.recent, avoidAns) : null;
   if (borrowed) G.examBand = borrowed.band;
   const key = forced || (exam && exam.key) || spell || probe || (borrowed && borrowed.key)
@@ -1940,7 +1944,7 @@ function submit() {
       if (half) {
         setMsg(half.note, "good");
         if (half.split) { $("mon").innerHTML = `<div class="split">${monsterArt(m)}${monsterArt(m)}</div>`; }
-        if (half.unwrap) { $("mon").innerHTML = monsterArt(unwrapped(m)); say("p", PHRASE.unwrapped); } // Shoutandcomma's bandages fall (🏺 Unwrap)
+        if (half.unwrap) { $("mon").innerHTML = monsterArt(unwrapped(m)); say("p", PHRASE.unwrapped); G.unwrapNext = true; } // Shoutandcomma's bandages fall (🏺 Unwrap)
         if (half.curl) $("mon").classList.add("curled"); // the Megapede curls into a ring (🐛 Curl Up)
         if (half.countdown) { G.cd = half.countdown; cdUI(); if (half.curl) say("p", PHRASE.curled); else say("p", PHRASE.armorUp); }
       }
