@@ -586,3 +586,5 @@ export function fourthHint(f, worked) {
   if (nz(a) === 1 && nz(b) === 1) return timesPlaceHint(f, worked);
   return areaModelHint(f, worked);
 }
+// 5th grade's hints (hints5.js) draw with the same helpers.
+export { C, svg, txt, fitted, grid };

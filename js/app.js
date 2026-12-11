@@ -20,6 +20,7 @@ import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings,
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
+import { volumeSvg } from "./fifth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
 import { flashSvg, FLASH_DOTS_MS, asksOf, nextAsk } from "./flash.js";
@@ -562,7 +563,7 @@ function givenAnswer(p) {
     if (p.op === "R") return `${a} R ${b}`;
     if (p.op === "#") return `${a || "?"} tens and ${b || "?"} ones`;
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
-    if (p.op === "↔") return `${a || "?"}/${b || "?"}`;
+    if (p.op === "↔" || p.op === "Q") return `${a || "?"}/${b || "?"}`;
     return [a, b].filter(Boolean).join(" ");
   }
   if (G.input === "") return "";
@@ -679,6 +680,10 @@ function probUI() {
   // 4th grade's (fourth.js, angles.js): a line of parts with the answer's □ (or two slots: a
   // remainder, a mixed number) in place, fractions stacked; an angle or a shape drawn over it.
   else if (p.op === "P") box.innerHTML = `<span class="pnum">${p.n}</span><span class="tfask">Prime or composite?</span>`;
+  // 5th grade (fifth.js): a box of cubes over its line ("V = □ cubic cm"), its hint drawn on it;
+  // a decimal changed to a fraction typed whole, the top then the bottom ("0.6 = □/□").
+  else if (p.op === "V") box.innerHTML = volumeSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
+  else if (p.op === "Q" && p.slots) box.innerHTML = `<span class="fline">${esc(p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
   // A two-step story (3rd grade, third.js): the story over its line, "n = □" (the voice reads it).
   else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : p.story ? `<span class="story">${esc(p.text)}</span>` : "") + `<span class="${p.op === "∠" || p.story ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
   // A comparison: each side in its own box, so Chompers can eat the bigger one (chompAct).
@@ -721,18 +726,18 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓW".includes(p.op));
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQ".includes(p.op));
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find && !p.make);
-  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓ".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓV".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
-  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓ".includes(p.op));
+  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓV".includes(p.op));
   document.querySelector(".game").classList.toggle("chart", p.op === "▥");
   document.querySelector(".game").classList.toggle("slimes", p.op === "…" || p.op === "◐");
   document.querySelector(".game").classList.toggle("hinted", !!G.hinted); // a hint drawn on the picture (iPad keeps it short)
@@ -1407,7 +1412,7 @@ function presentProblem(key, flipped, restored, elapsed) {
   pickAsk(G.cur);
   if (G.cur.op === "⁙" && !G.cur.count && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
   // A story problem (K to 2nd grade) is read whole: a pre-reader can't read it.
-  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓW".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
+  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓWVN".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", diceAsk(G.cur), false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
@@ -5170,7 +5175,8 @@ async function chompAct(pose) {
 /* ---------- input ---------- */
 // How many digits can be typed: four, or seven for the Forge's big numbers (a problem with a
 // number past 999, or an answer past 9999), so the box never tells how long the answer is.
-const digitsMax = (p) => (p && Math.max(p.x || 0, p.y || 0, p.ans || 0, p.n || 0, p.whole || 0) >= 1000 ? 7 : 4);
+// Up to 10 digits for 5th grade's billions (fifth.js: 2,000,450,000).
+const digitsMax = (p) => { const n = p ? Math.max(p.x || 0, p.y || 0, Number(p.ans) || 0, p.n || 0, p.whole || 0) : 0; return n >= 1e6 ? 10 : n >= 1000 ? 7 : 4; };
 function press(k) {
   if (G.next && k === "go") return nextAfterMiss();
   if (G.busy) return;

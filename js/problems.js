@@ -9,6 +9,7 @@ import { spokenDollars, spokenDollarAnswer } from "./dollars.js";
 import { spokenShape, spokenShapeAnswer } from "./shapes.js";
 import { spokenFlash, spokenFlashAnswer } from "./flash.js";
 import { spokenFourth, spokenFourthAnswer } from "./fourth.js";
+import { spokenFifth, spokenFifthAnswer } from "./fifth.js";
 import { spokenAngle, spokenAngleAnswer } from "./angles.js";
 import { spokenChart, spokenChartAnswer } from "./charts.js";
 import { spokenLength, spokenLengthAnswer } from "./length.js";
@@ -91,6 +92,8 @@ export function spokenProblem(p) {
   if (p.op === "∠") return spokenAngle(p);
   // A story problem (K to 2nd grade, stories.js), read whole.
   if (p.op === "W") return spokenStory(p, spoken);
+  const five = spokenFifth(p);
+  if (five) return five;
   const four = spokenFourth(p);
   if (four) return four;
   // Time (Tick-Tockus): "What time is it? How many minutes past three?"; patterns (Slimelipsis):
@@ -141,6 +144,8 @@ export function spokenProblem(p) {
 export function spokenFact(p) {
   if (p.op === "∠") return spokenAngleAnswer(p);
   if (p.op === "W") return spokenStoryAnswer(p, spoken);
+  const five = spokenFifthAnswer(p);
+  if (five) return five;
   const four = spokenFourthAnswer(p);
   if (four) return four;
   if (p.op === "⌚") return spokenClockAnswer(p);
