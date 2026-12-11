@@ -472,7 +472,7 @@ function shoutWraps() {
   }
   return `<path d="${d}" stroke="${WRAP}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
 }
-// Unwrapped, it's a cartoon skeleton: a grinning skull with round friendly eye sockets, a spine of
+// Unwrapped, it's a cartoon skeleton: a grinning skull with the usual round cartoon eyes (not sockets, so it isn't scary), a spine of
 // little bones tapering down the !, three pairs of ribs, bony arms thrown up in surprise, a round
 // bone for the dot and the comma in bone too, the bandages in a heap at its feet.
 function shoutBones(c) {
@@ -483,10 +483,9 @@ function shoutBones(c) {
    + solid(`${knob(30, 40)}${knob(170, 40)}`, c)
    + solid(spine, c)
    + line(ribs, c, 5)
-   // The skull, with round eye sockets (friendly pupils in them), a little nose and a big grin.
+   // The skull, with cartoon eyes, a little nose and a big grin.
    + solid(`<path d="M62 36 Q62 4 100 4 Q138 4 138 36 Q138 58 124 64 V74 Q100 82 76 74 V64 Q62 58 62 36 Z"/>`, c)
-   + `<ellipse cx="85" cy="38" rx="11" ry="12" fill="${DK}"/><ellipse cx="115" cy="38" rx="11" ry="12" fill="${DK}"/>`
-   + `<circle cx="87" cy="40" r="4" fill="#fff"/><circle cx="117" cy="40" r="4" fill="#fff"/>`
+   + `${eye(85, 36, 10)}${eye(115, 36, 10)}`
    + `<path d="M100 50 L95 58 H105 Z" fill="${DK}" stroke="${DK}" stroke-width="2" stroke-linejoin="round"/>`
    + `<path d="M82 66 Q100 74 118 66" stroke="${DK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
    + `<path d="M88 66.5 V72 M94 68.5 V74 M100 69.5 V75 M106 68.5 V74 M112 66.5 V72" stroke="${DK}" stroke-width="2.5" stroke-linecap="round"/>`;
