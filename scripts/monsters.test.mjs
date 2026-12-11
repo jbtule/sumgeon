@@ -45,7 +45,7 @@ assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(judy.quip), "Judo Judy's lines 
 // Graphzilla (charts) is in the game.
 const SIX = ["Pipsqueak", "Doublet", "Triceraplus", "Margot-Rythm", "Squaresquatch", "Halfling", "Tick-Tockus", "Slimelipsis", "Polly-Gon", "Quarterjack", "Dotty", "Boomainder", "Graphzilla", "Rulerpillar"];
 // NEW_MON now holds the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7), drawn ahead of the game.
-const PYRAMID = ["Parenthesaurus", "Quiltimus", "Shoutandcomma"];
+const PYRAMID = ["Parenthesaurus", "Shoutandcomma"];
 assert.deepEqual(NEW_MON.map((m) => m.n), PYRAMID, "NEW_MON is the Pyramid's monsters, drawn ahead of the game");
 for (const m of NEW_MON) {
   assert.equal(m.stratum, "pyramid", `${m.n} is the Pyramid's`);
