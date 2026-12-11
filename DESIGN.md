@@ -114,6 +114,7 @@ One stratum per grade, in a **straight chain**: each opens only the next. The le
 | **Pirate Cavern** (stretch) | 6th, for 5th graders who finish the Pyramid | In the school's unit order (with its weeks): GCF and LCM, and the distributive property (12 + 20 = 4 × (3 + □)) (2 wk) → dividing fractions and mixed numbers (3/4 ÷ 1/8) (1.5) → ratios and equivalent ratios (2:3 = □:12) (1.5) → rates and unit rates, unit prices (12 for $3, so □ for $1) (2) → percent, and fractions = decimals = percents (25% of 80; 3/4 = □%) (2) → rational numbers: on a number line, comparing, opposites and absolute value (|−7| = □; −3 ○ −8) (3) → the coordinate plane in all four quadrants (reflections, distances) (2) → algebraic expressions (evaluate 3x + 2 when x = 4; like terms; distributing) (3) → one-step equations (x + 7 = 15; 4x = 28) (2) → one-step inequalities (is 5 a solution of x > 3?) (1.5) → data: mean, median, mode, range (2) → area of triangles and composite shapes, and surface area from nets (3). The guide lists all 14 of its units as priority standards | Rootling (√: GCF and LCM, with factor trees for roots), Slashbuckler (/, dividing fractions), Colon-el Ratio (:, ratios and rates), % Gremlin (percent), Negasicle (−) and Absolutely (\|x\|) (negatives), an x monster for equations (to design, Quizard's grown-up cousin) | **The Dread Pi-rate Radian** (π), the cavern's captain |
 
 - **What changes from today:** the Tower becomes × and ÷ only (its sums within 20 belong to 1st and 2nd grade, so the "alongside" level in Apprentice goes away); Haberhasher moves to the Mines; Quizard moves to the Hall, since hidden numbers are 1st grade; coin counting moves to the Mines, and the Cellar keeps finding coins and their worth, which the K guide teaches.
+- **5th grade is planned in full in §4.7** (2026-12-10, against the guide revised June 2025).
 - **5th and 6th grade, from the school's guides (2026-11-27):** the Parenthesis Pyramid's and Pirate Cavern's levels above follow the school's 5th and 6th grade guides, in their unit order (the 5th grade guide numbers its units 1–5; the 6th grade guide lists its units with weeks). Earlier drafts put 5th grade's operations first and volume last; the guide starts with volume (Unit 1) and keeps decimals and fractions together (Units 2–3). Names are unchanged. Things the drafts didn't have: place value to billions and thousandths, fractions as decimals, measurement conversions, shape hierarchies, line plots and line graphs, patterns from two rules and the first-quadrant coordinate plane (5th); rates and unit prices, the four-quadrant plane, inequalities and surface area (6th). Which become levels, strands or are left out (data displays and graphing need new problem types) is for when each stratum is built, as for 4th grade.
 - **Answers stay whole numbers where possible.** Most 4th- and 5th-grade problems hide a whole number in a box (3/4 = □/8), so the answer is still the damage, as with missing numbers. New pad keys appear only when a problem needs them: **R** for remainders, **.** for decimals, **−** for negatives (Pirate Cavern), and the stacked fraction input (§7.1) for problems whose answer is a fraction. A fraction, decimal or percent answer hits for its value as a percent (§7.2).
 - **Tick-Tockus** asks time the way Trollar asks coins: one monster whose problems follow the stratum's grade.
@@ -597,6 +598,80 @@ Measuring length was left out (§4.1, §4.3) as "not a quick typed number". Draw
 - **Trait**: 📏 Inch by Inch, "The longest length is your hit!": in the house style of Chompers' Big Bite, its one rule is the hit (`lengthHit`); it asks only length.
 - **Looks**: Inchling (smaller), Sir Measures-a-Lot (top hat, monocle), Centi-Belle (bow, lashes), Snoozepillar (nightcap, sleepy lids).
 - **Answers**: Longer/Shorter, Yes/No and More/Fewer on the two big keys in the pad's place (L/S, Y/N, M/F on a keyboard), said "Tap Longer or Shorter!" (and the others) the first two times; the rest typed. The picture over its line, read aloud as it appears, its hint drawn on it. Listen check group "Length"; Progress "Measuring length".
+
+### 4.7 The Parenthesis Pyramid: 5th grade (plan 2026-12-10)
+
+_The sixth stratum, under the Fraction Forge. Its curriculum follows the school's 5th grade guide (revised June 2025, aligned with the Missouri Learning Standards), as §4.4 follows the 4th grade guide; i-Ready's 5th grade models fill in where the guide names none. The decisions below were settled with the user on 2026-12-10. Nothing is built yet._
+
+**The guide against §4.1's row.** The row had the unit order and the 8 priority standards right: 5.NF.A (fractions and decimals, comparing them to thousandths too), 5.NF.B.6 (adding and subtracting unlike fractions and mixed numbers), 5.NF.B.7 (multiplying fractions), 5.RA.A (patterns from two rules), 5.RA.B.3 (order of operations), 5.GM.B.4 (volume), 5.GM.D.8 (conversions) and 5.DS.A.2 (line plots). The guide adds: comparing a fraction with a decimal (3/4 ○ 0.7); a digit is 1/10 of what it is one place left (5.NBT.A.3); multi-digit whole numbers as well as decimals in ×, ÷, + and −, dividing by two-digit divisors into four-digit dividends (5.NBT.A.6–8); estimating sums and products (5.NF.B.4); prisms and pyramids (5.GM.A.3); multi-step conversion problems (5.GM.D.9); outliers (5.DS.A.2); how two patterns are related and a rule for a pattern (5.RA.A.1d, A.2); written phrases as expressions (5.RA.B.4); and multi-step problems with variables, fractions and decimals (5.RA.C.5). Decimal operations (5.NBT) aren't priority standards, so they open the path but don't count toward the Legend.
+
+**The path** (★ priority; one chapter per unit of the guide, 3 or 4 new steps each; Unit 1 is only volume, so chapter 1 also starts Unit 2; about 600 fixed facts, the Forge's size):
+
+| Ch. | Step | Levels and examples | Monsters |
+|---|---|---|---|
+| 1 | Review: 4th grade (review) | the Forge's × and ÷, equivalent fractions, tenths and hundredths | Timesaur, Divvy, Quarterjack |
+| 1 | ★ Volume with cubes | count a box's unit cubes; "bottom layer 4 × 3, 5 layers, V = □" | **Exponent-tron** |
+| 1 | ★ Volume formulas | V = l × w × h; V = B × h; a missing edge (V = 60, 5 by 3 by □) | **Exponent-tron**, Squaresquatch |
+| 1 | Place value to billions and thousandths | number names read aloud, typed in standard form; expanded form with a hidden digit; "the 4 in 0.4 is □ times the 4 in 0.04" | Haberhasher |
+| 1 | ★ Fractions and decimals | 3/4 = 0.□□; 0.6 = □/10; 3/4 ○ 0.7; denominators that divide 100 | **Dotty**, Chompers |
+| 2 | Compare and round decimals | 0.305 ○ 0.35; 4.68 ≈ □ (nearest tenth); any place, billions to thousandths | Chompers, Dotty |
+| 2 | Powers of 10 | 10³ = □; 3.2 × 10² = □; 450 ÷ 10²; 5 m = □ cm | **Exponent-tron**, Haberhasher |
+| 2 | Add and subtract decimals | "3.98 + 2.1 is about □" first; 3.45 + 2.8, 10 − 3.07, stacked | Margot-Rythm |
+| 2 | ★ Add and subtract fractions | "more or less than 1?"; 1/2 + 1/4 = □/4; then 1/2 + 1/3 = □/□; mixed numbers | Quarterjack |
+| 3 | Multiply whole numbers and decimals | 324 × 26; 0.3 × 4; 0.3 × 0.4 | Timesaur |
+| 3 | Divide: two-digit divisors and decimals | 864 ÷ 24; 4.8 ÷ 4; 6 ÷ 0.5 | **Boomainder**, Divvy |
+| 3 | ★ Multiply fractions | scaling first ("5 × 3/4: bigger or smaller than 5?"); 3 × 2/5; 2/3 of 12; 1/2 × 3/4 as an area | **Quiltimus**, Quarterjack |
+| 3 | Divide unit fractions | "How many 1/3s in 4?"; 1/2 shared by 4 | Divvy, Quiltimus |
+| 4 | ★ Measurement conversions | 3 ft = □ in; 2 L = □ mL; 48 oz = □ lb; multi-step stories | Tick-Tockus |
+| 4 | Shapes in a hierarchy | "Every square is a rectangle": always, sometimes or never; faces, edges and vertices of prisms and pyramids (the 3D solids) | Polly-Gon |
+| 4 | ★ Line plots | the median (an odd count); the outlier; how many at a value | Graphzilla |
+| 5 | ★ Patterns from two rules | A: add 3, B: add 6; the next pair; "each B is □ times its A" | Slimelipsis |
+| 5 | ★ Order of operations | (4 + 2) × 3 and 3 + 4 × 2 on one floor; [2 + (6 × 3)] − 5; "3 times the sum of 4 and 5"; multi-step stories with n | **Parenthesaurus**, Divvy |
+| 5 | Coordinate plane | read a point (□, □); plot one by tapping; pairs from two patterns, plotted | Graphzilla, Slimelipsis |
+| 5 | Line graphs (the ongoing charts step) | §4.5's 5th grade charts | Graphzilla |
+
+The boss, Shoutandcomma, asks the whole mix. Depth 1 without a path: Exponent-tron, Haberhasher, rescue, Dotty, Quarterjack.
+
+**Hints that teach.** The usual rules (the strategy, its first step at most, never the answer before answering, `hints.test.mjs`). No hint uses a shortcut that gets the answer without the idea: "move the decimal point", "count the decimal places", "add a zero", cross-multiplying, or "keep, change, flip" (6th grade). Each is replaced by the picture it stands for:
+- Volume: the box in unit cubes, the bottom layer shaded and counted partway ("The bottom layer is 4 rows of 3. How many layers?"); later boxes show only their edges, so the kid thinks in layers. Formulas: the first product worked ("4 × 3 = 12 in the base. Then × 5."); a missing edge as 15 × □ = 60.
+- Place value and powers of 10: a place-value chart from billions to thousandths; × 10 and × 10² as each digit sliding places left, the first slide drawn; 10³ as 10 × 10 × 10.
+- Fractions and decimals: a hundred grid ("3 of 4 equal parts. How many hundredths?").
+- Comparing decimals: both numbers in one chart lined up at the ones, the deciding place outlined; pairs built on "longer is bigger" (0.305 ○ 0.35), the guide's own always/sometimes/never example. Rounding: the Tower's number line, a place further.
+- Adding and subtracting decimals: an estimate first ("About 4 + 3"), then stacked with places lined up (an empty hundredths box shown), the first column worked.
+- Unlike fractions: fraction bars, "Halves and thirds aren't the same size. Cut both into sixths.", the bars recut, nothing counted.
+- Multiplying: the Forge's area model, the first box worked; decimals estimated first ("0.3 × 4 is a bit more than 1", which places the point), tenths × tenths on a hundred grid shaded one way.
+- Dividing: partial quotients on the area model with a missing side, a friendly part first (24 × 30 = 720); decimals as tenths (4.8 is 48 tenths).
+- Multiplying fractions: the guide's area model (a unit square cut both ways, the overlap counted partway); whole × fraction as equal groups.
+- Dividing unit fractions: a tape diagram, each whole cut into thirds and counted partway.
+- Conversions: the Forge's table, two rows short; metric tied to powers of 10.
+- Shapes: the attribute to check, marked ("A rectangle has 4 square corners. Does every rhombus?"); solids' faces lit as they turn.
+- Line plots: the Xs ringed from both ends inward, partway. Patterns: both rows with hops labeled, each pair lined up. Order of operations: the first step underlined and worked under it. The plane: "Start at 0. Go across □, then up □.", the first move an arrow.
+- No new spoken hints (`HINT_TALK` is for pre-readers).
+
+**Answers** (settled 2026-12-10):
+- **A . key** on the pad, in the Pyramid only, beside 0; one point; 5.5 and 5.50 both count. Stacked decimals are typed ones first with the point in its own column. A decimal hits for its value × 100 (§7.2), the Super Charge evening the scale.
+- **Fractions typed whole**: the denominator is given in the first unlike-fractions level, then both slots are typed (the common denominator is the lesson); any equivalent fraction counts and the Oops card shows the simplest. A fraction hits for its value × 100.
+- **Three-key answers**: Bigger / Smaller / Same (scaling) and Always / Sometimes / Never (shapes, the guide's form), in the < = > keys' place.
+- **Points**: read as two slots, x then y; plotted by a tap on the grid (like filling an outline).
+- Whole answers up to 10 digits (billions).
+
+**Monsters.** Each with four looks; traits visible before answering, never about an answer's size:
+- **Exponent-tron** (^, a robot of stacked cubes): volume, powers of 10. 🧊 *Cubed*: a problem showing a power of 10 hits double.
+- **Parenthesaurus** (( ), a dinosaur with bracket ribs): order of operations, expressions. 🦴 *Grouped*: a problem with parentheses hits double.
+- **Quiltimus** (new; working name; a patchwork quilt whose patches are the area model of 1/2 × 3/4): multiplying fractions, scaling, dividing unit fractions. 🧵 *Patchwork*: every 3rd problem is a scaling question, marked before it comes.
+- **Shoutandcomma** (!, the boss, a mummy): *Unwrap* (§4.1's notes). A mega form (a crowned pharaoh, its second trait to pick) and a Legend form (Golden Shoutandcomma), with the Pyramid's champion badge, Flawless shades and Legend crown.
+- Visiting: Dotty, Quarterjack, Boomainder, Timesaur, Divvy, Chompers, Haberhasher, Margot-Rythm, Polly-Gon, Tick-Tockus, Graphzilla, Slimelipsis, Squaresquatch.
+- **Wall and palette**: sandstone blocks carved with math glyphs as hieroglyphs ((), ^, ², !), torchlit; sand and deep teal, gold and coral the accents.
+
+**Story problems** (the `W` mechanism, asked by each step's monsters): volume ("A chest is 4 by 3 by 2 feet…"), decimals with money, fractions as recipes, conversions (the guide's 2 liters into 250 mL glasses), and 5.RA.C.5's multi-step problems with n, in the 3rd grade form. **Voice**: decimals said in place-value names ("four and twenty-five thousandths", the guide's number names), exponents "ten to the third power", each checked with Kokoro's espeak first.
+
+**Saved progress**: no reset and no dungeon version. Grade 5 players' `start` is raised to the Pyramid's band on load (as for the Forge), so it opens and they keep playing where they are. New keys get new prefixes; 4th grade's keys (`○0.5,0.45`, `/3,4,8`) carry over where the same fact is asked.
+
+**Sync size**: the biggest record is 44.2 KB of 56 KB; the Forge's 599 facts added about 7 KB, so the Pyramid would reach about 51 KB, past the test's 85%. Decide before chapter 1: raise `MAX_BYTES` (a quota shared with Sound Box) or pack fact records tighter.
+
+**Build order** (stacked PRs, each with its tests and a balance-sim run): (1) this plan; (2) a `review/proto/` page for the new kinds (volume, the . key, typed fractions, the three-key answers, the grid); (3) the new input; (4) the stratum shell (band, wall, palette, Shoutandcomma, path skeleton, grade 5 start); (5) chapters 1 and 2; (6) chapter 3 and Quiltimus; (7) chapter 4; (8) chapter 5 and the story problems. New code in new files (`fifth.js`, `hints5.js`); shared files only gain additions.
+
+**To check with a teacher or the textbook**: whether 5th grade expects the standard algorithm for multiplying; whether dividing by a decimal (6 ÷ 0.5) is taught; the topics' order inside each unit (the guide gives units, not weeks).
 
 ## 5. The learning engine (how the game teaches)
 
