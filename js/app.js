@@ -60,7 +60,7 @@ import { award as awardAchievements, catalog as achCatalog, freshAchievements, u
   isComeback, notePracticeDay, holidaysOn, hitSurprises, noteEvent, keepDays, dayNumber, placeOldSurprises, placeOldQuips, paysFor, CARD_IDS } from "./achievements.js";
 import { renderCard, shareCard } from "./sharecard.js";
 import { installWay, isIPad, safariVersion, iosSteps, ICONS as INSTALL_ICONS } from "./install.js";
-import { achievementLine } from "./lines.js";
+import { achievementLine, hintTalk } from "./lines.js";
 import { farUrl } from "./backdrop.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1648,8 +1648,11 @@ function hintNudge(cur) {
   }, Math.max(500, left));
 }
 function openHint() {
-  const h = hintFor(hintFact(), false), box = $("hint");
+  const f = hintFact(), h = hintFor(f, false), box = $("hint"), cur = G.cur;
   G.hinted = true;
+  // Spoken hints: a pre-reader hears the strategy (K and 1st grade's kinds; lines.js hintTalk), cutting
+  // off whatever was being said, and only while this problem is up.
+  if (hintTalk(f, h)) say("p", hintTalk(f, h), true, () => G.cur === cur);
   // Time and patterns draw the hint on the problem's own picture (Tick-Tockus's clock, the
   // slimes), so only its words open here.
   // (A shape to count too; a shape to draw shows its dots to join in the hint.)
