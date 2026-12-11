@@ -33,7 +33,7 @@ const names = (b) => BANDS[b].levels.map((l) => l.name);
 const plain = (b) => BANDS[b].levels.map((l, i) => i).filter((i) => !/story problems/i.test(BANDS[b].levels[i].name));
 const at = (b, L) => pool(b).filter((p) => p.level === plain(b)[L]).map((p) => factOf(p.key, () => 0.9));
 assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Story problems", "10 and some more", "Make 10 and number bonds"]);
-assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Story problems", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
+assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Story problems", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Tens and ones", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
 assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Story problems", "Two-step story problems", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
   "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
 // The Tower in a 3rd grade class's order (2026-12-05): rounding first (with adding and subtracting
@@ -86,7 +86,7 @@ assert.ok(pool("third").some((p) => p.key === "÷0,5") && !pool("third").some((p
 // No two strata share a fact (but the Cellar's within 10, which the Hall builds on, isn't the Hall's),
 // except two-digit adding: taught in the Hall (moved from the Mines, DESIGN.md §4.3) and kept in
 // the Mines for 2nd grade's fluency within 100, the same keys.
-const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 8).map((p) => p.key));
+const owner = {}, movedToHall = new Set(pool("first").filter((p) => p.level >= 9).map((p) => p.key));
 assert.ok(movedToHall.size === 78 && [...movedToHall].every((k) => k[0] === "+"), "two-digit adding: 24 + 24 + 30");
 for (const b of ["kinder", "first", "second", "third"]) for (const p of pool(b)) { assert.ok(!owner[p.key] || (b === "second" && movedToHall.has(p.key)), `${p.key} in ${owner[p.key]} and ${b}`); owner[p.key] = owner[p.key] || b; }
 

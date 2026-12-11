@@ -6,6 +6,7 @@
 import { angleSvg, angleHint } from "./angles.js";
 import { rectSvg, STORIES } from "./third.js";
 import { UNITS, factorPairs, moneyText4 } from "./fourth.js";
+import { STORIES as WORD } from "./stories.js";
 
 const C = { a: "var(--gold)", b: "var(--coral)", line: "var(--hint-line)", ink: "var(--ink)", muted: "var(--muted)", empty: "var(--hint-empty)" };
 const SCALE = 1.5;
@@ -348,21 +349,95 @@ const compareRing = (x) => `<rect x="${x}" y="0" width="68" height="68" rx="6" f
 // underlined with what it makes under it, then the second step under that, "?" until answered.
 // Said: "First 3 × 7 = 21. Then 30 − 21 = ?": the first step done, the second left to do.
 const SG = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
-function twoStepHint(f, worked) {
-  const end = worked ? f.ans : "?", [x1, p1, y1] = f.step1, [x2, p2, y2] = f.step2;
-  const one = `${x1} ${SG[p1]} ${y1}`, two = `${x2} ${SG[p2]} ${y2}`, size = 17;
+// The drawing: the equation (line), its first step (one) underlined with what it makes (first)
+// under it, then the second step (two) under that, "= ?" until answered.
+function stepsSvg(line, one, first, two, end, worked) {
+  const size = 17;
   // Where the first step sits in the line, from its characters' widths, estimated (bold at 17: a
   // digit or sign about 9.6, a space 4.6).
   const wOf = (t) => [...t].reduce((w, ch) => w + (ch === " " ? 4.6 : 9.6), 0);
-  const line = f.eq, at = wOf(line.slice(0, line.indexOf(one))), W = Math.max(wOf(line), wOf(two) + 40) + 24, x0 = 12;
+  const at = wOf(line.slice(0, line.indexOf(one))), W = Math.max(wOf(line), wOf(two) + 40) + 24, x0 = 12;
   let s = txt(x0, 22, line, size, C.ink, "start");
   const ux = x0 + at, uw = wOf(one);
-  s += `<path d="M${f1(ux)} 30 h${f1(uw)}" stroke="${C.a}" stroke-width="3" stroke-linecap="round"/>` + txt(ux + uw / 2, 48, `${f.first}`, 15, C.a);
+  s += `<path d="M${f1(ux)} 30 h${f1(uw)}" stroke="${C.a}" stroke-width="3" stroke-linecap="round"/>` + txt(ux + uw / 2, 48, `${first}`, 15, C.a);
   s += txt(x0, 76, `${two} = ${end}`, size, worked ? C.b : C.ink, "start");
+  return svg(W, 84, s, "two steps, the first underlined");
+}
+function twoStepHint(f, worked) {
+  const end = worked ? f.ans : "?", [x1, p1, y1] = f.step1, [x2, p2, y2] = f.step2;
+  const one = `${x1} ${SG[p1]} ${y1}`, two = `${x2} ${SG[p2]} ${y2}`;
   const unit = f.story ? " " + STORIES[f.story].unit : "";
   const say = `${f.story ? `Write it: ${f.eq}. ` : ""}First ${one} = ${f.first}${f.story && p1 !== "÷" ? unit : ""}. Then ${two} = ${end}`;
-  return { model: svg(W, 84, s, "two steps, the first underlined"), say,
+  return { model: stepsSvg(f.eq, one, f.first, two, end, worked), say,
     grownups: "Two-step problems: find the first step (the multiplying or dividing, wherever it is, or else left to right), work it out, then use what it makes in the second step. A letter, n, stands for the number to find; a story is written as an equation first." };
+}
+/* ---------- word problems (stories.js, 4th grade) ----------
+   The guide's "Identify the steps needed to solve a problem": the story written as an equation
+   with a letter (n) for the number to find, then worked a step at a time, as 3rd grade's two-step
+   stories are (twoStepHint's drawing). Before answering, only the first step is worked:
+   - two steps: "Write it: 8 × 23 − 90 = n. First 8 × 23 = 184. Then 184 − 90 = ?";
+   - a measurement: the smaller unit first, "1 foot is 12 inches. 4 × 12 = 48 inches. Then
+     48 − 40 = ?" (the conversion table's first row, then the story's step);
+   - times as many: a bar model (the guide's "write and solve multiplicative comparison problems"):
+     one bar for the smaller amount, and the bigger as that bar so many times; "6 times as many:
+     6 groups of 22. 6 × 22 = ?";
+   - a remainder: equal groups ringed partway (remHint's drawing), and what the story does with
+     what's left: one more boat, only full bags, or the leftovers are the answer. Never the
+     quotient or the remainder before answering. */
+const WORD_WHY = {
+  two: "Word problems: kids find the steps the story needs, write it as an equation with a letter for the unknown (n), then work it one step at a time. Estimating first (about 8 × 20 = 160) checks the answer makes sense.",
+  conv: "Measurement problems: change the bigger unit to the smaller one first (1 foot is 12 inches, so 4 feet is 4 × 12 inches), then add or take away in the same unit.",
+  cmp: "Times as many (multiplicative comparison): a bar model shows the smaller amount as one bar and the bigger as that bar several times. Finding the bigger multiplies; finding the smaller, or how many times, divides.",
+  rem: "Remainders in a story: divide, then decide what the leftovers mean. Knights still need a boat (round up), a bag must be full (drop them), or the question is what's left over (the remainder is the answer)."
+};
+// Bars to compare (times as many): rows of [name, [label, dashed] × parts, total], each part one
+// small amount wide.
+function compareBars(rows, label) {
+  const parts = Math.max(...rows.map((r) => r[1].length)), name = 56, unit = Math.min(30, 200 / parts), H = 24, gap = 8;
+  let s = "";
+  rows.forEach(([who, segs, total], i) => {
+    const y = 4 + i * (H + gap);
+    s += txt(name - 6, y + H / 2 + 5, who, 12, C.ink, "end");
+    segs.forEach(([t, dashed], j) => {
+      s += `<rect x="${f1(name + j * unit)}" y="${y}" width="${f1(unit)}" height="${H}" rx="3" fill="${C.a}" fill-opacity="${dashed ? 0 : 0.35}" stroke="${dashed ? C.ink : C.line}" stroke-width="1.5"${dashed ? ' stroke-dasharray="4 3"' : ""}/>`;
+      if (t !== "") s += txt(name + (j + 0.5) * unit, y + H / 2 + 5, t, unit < 24 ? 10 : 12, C.ink);
+    });
+    if (total !== "") s += txt(name + segs.length * unit + 6, y + H / 2 + 5, total, 13, C.b, "start");
+  });
+  return svg(name + parts * unit + 50, 8 + rows.length * H + (rows.length - 1) * gap, s, label);
+}
+function wordHint(f, worked) {
+  const st = WORD[f.story], e = f.eq, end = worked ? f.ans : "?", unit = st.unit;
+  if (e.rem) {
+    const r = remHint({ op: "R", x: e.x, y: e.y, quo: e.quo, rem: e.r }, worked);
+    // Before answering, a leftover asked for has no counts beside the groups (one could be it).
+    const model = !worked && e.rem === "left" ? r.model.replace(/<text[^>]*>\d+<\/text>/g, "") : r.model;
+    const one = unit.replace(/s$/, "");
+    const what = { up: `The ${e.r} left ${e.r === 1 ? "needs" : "need"} a ${one} too: ${e.quo} + 1.`, down: `The ${e.r} left ${e.r === 1 ? "isn't" : "aren't"} enough for one more ${one}.`, left: `What's left is the answer.` }[e.rem];
+    const how = { up: `The ones left over need a ${one} too.`, down: "Only full groups count.", left: "The answer is what's left over." }[e.rem];
+    const cap = unit[0].toUpperCase() + unit.slice(1);
+    return { model, say: worked ? `${e.x} ÷ ${e.y} is ${e.quo} R ${e.r}. ${what} ${cap} = ${end}` : `Divide: ${e.x} ÷ ${e.y}. Ring groups of ${e.y}. ${how} ${cap} = ?`, grownups: WORD_WHY.rem };
+  }
+  if (e.cmp) {
+    const [small, big] = st.who, many = e.cmp === "times" ? e.x : e.cmp === "timesOf" ? e.y : worked ? f.ans : 2;
+    const one = e.cmp === "times" ? e.y : e.cmp === "timesOf" ? (worked ? f.ans : "?") : e.y;
+    const bigRow = [big, Array.from({ length: many }, (_, i) => [e.cmp === "howTimes" && !worked && i ? "" : one, e.cmp === "howTimes" && !worked && i > 0]), e.cmp === "times" ? end : e.cmp === "howTimes" && !worked ? "… " + e.x : e.x];
+    // The small amount first (the goblin, the troll), the big one under it, so many times.
+    const smallRow = [small, [[one, false]], ""];
+    const model = compareBars([smallRow, bigRow], `${small} and ${big} compared`);
+    const say = e.cmp === "times" ? `${e.x} times as many: ${e.x} groups of ${e.y}. ${e.x} × ${e.y} = ${end}`
+      : e.cmp === "timesOf" ? `${e.x} is ${e.y} equal parts. Find one part. ${e.x} ÷ ${e.y} = ${end}`
+      : `How many ${e.y}s make ${e.x}? ${e.x} ÷ ${e.y} = ${end}`;
+    return { model, say, grownups: WORD_WHY.cmp };
+  }
+  const [x1, p1, y1] = e.step1, [x2, p2, y2] = e.step2, one = `${x1} ${SG[p1]} ${y1}`, two = `${x2} ${SG[p2]} ${y2}`;
+  const line = f.q.replace(/ = □$/, "");
+  const model = stepsSvg(line, one, e.first, two, end, worked);
+  if (e.conv) {
+    const [b1] = st.big;
+    return { model, say: `1 ${b1} is ${st.per} ${st.small}. Change ${x1} ${st.big[1]}: ${one} = ${e.first}. Then ${two} = ${end}`, grownups: WORD_WHY.conv };
+  }
+  return { model, say: `Write it: ${line} = n. First ${one} = ${e.first}. Then ${two} = ${end}`, grownups: WORD_WHY.two };
 }
 function exprHint(f, worked) {
   if (f.grade3) return twoStepHint(f, worked);
@@ -481,6 +556,7 @@ function moneyHint(f, worked) {
 /* ---------- which of 4th grade's facts this module hints ---------- */
 export function isFourthHint(f) {
   if ("REFƒdu∠PD".includes(f.op)) return true;
+  if (f.op === "W") return f.grade === 4;
   if (f.op === "○") return !!(f.big || f.dec || (f.frac && f.frac === "eq" && f.sym !== "=" && !(f.l === "2/4" || f.r === "2/4")) || (f.frac && /\/(5|9|10|12)\b/.test(f.l + "," + f.r)));
   if (f.op === "/") return [5, 9, 10, 12, 100].includes(f.d) || [5, 9, 10, 12, 100].includes(f.b);
   if (f.op === "▭") return !"dPc".includes(f.kind) && (f.kind === "s" || f.kind === "q" || Math.max(f.w, f.h) > 9);
@@ -496,6 +572,7 @@ export function fourthHint(f, worked) {
   if (f.op === "P") return primeHint(f, worked);
   if (f.op === "D") return moneyHint(f, worked);
   if (f.op === "E") return exprHint(f, worked);
+  if (f.op === "W") return wordHint(f, worked);
   if (f.op === "F") return factorHint(f, worked);
   if (f.op === "ƒ") return fracOpHint(f, worked);
   if (f.op === "d") return decHint(f, worked);

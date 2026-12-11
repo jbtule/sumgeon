@@ -40,10 +40,10 @@ export const WINGS = [
   // The Fraction Forge (4th grade, DESIGN.md §4.4), under the Tower: its three new monsters
   // (Quarterjack's fractions, Dotty's decimals, Boomainder's remainders) and returning ones
   // visiting. Slimelipsis brings patterns from a rule (its strand, patF); Polly-Gon asks the band's
-  // angles and shapes, Tick-Tockus its measurement, Squaresquatch its area and perimeter, Chompers
+  // angles and shapes, Rulerpillar its measurement (Tick-Tockus the time), Squaresquatch its area and perimeter, Chompers
   // its < = > (big numbers, fractions, decimals), Margot-Rythm adding and subtracting to a million.
   { id: "forge", name: "The Fraction Forge", band: "fourth", after: "tower", strands: { Slimelipsis: "patF", Graphzilla: "chartsF" },
-    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" }
+    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -118,7 +118,9 @@ export const PATHS = {
     step("The equal sign", [["first", "The equal sign"]], ["Equal Twins", "Quizard"], 2, P),
     CHARTS("chartsH", ["Tally charts", "Picture charts"], 2, true),
     step("Compare with < = >", [["first", "Compare with < = >"]], ["Chompers"], 2, P),
-    step("Add and subtract tens", [["first", "Add and subtract tens"]], ["Haberhasher"], 2, P),
+    // Tens and ones first (1.NBT.A, "Understand place value of two-digit numbers"), then adding
+    // and subtracting tens with them (1.NBT.B).
+    step("Add and subtract tens", [["first", "Tens and ones"], ["first", "Add and subtract tens"]], ["Haberhasher"], 2, P),
     // Two-digit plus one-digit, then plus two-digit, with and without regrouping (moved from the
     // Mines' first levels; the same keys).
     step("Add two-digit numbers", [["first", "Add two-digit numbers"], ["first", "Add two-digit numbers, regrouping"]], ["Haberhasher", "Plusquito"], 2, P),
@@ -201,7 +203,9 @@ export const PATHS = {
     // Multi-step problems (4.RA.A.2, ★); then factors and multiples and prime or composite (4.RA.B,
     // not priority standards), as the guide's algebraic-thinking unit goes on. Squaresquatch asks
     // prime or composite: a number's squares make one rectangle, or more.
-    step("Multi-step problems", [["fourth", "Multi-step and variables"]], ["Divvy", "Timesaur"], 2, P),
+    // With them, the guide's word problems (the same topic, "Solve multi-step word problems
+    // including variables and remainders"): times as many, two steps, remainders to interpret.
+    step("Multi-step problems", [["fourth", "Multi-step and variables"], ["fourth", "Word problems"], ["fourth", "Remainder stories"]], ["Divvy", "Timesaur"], 2, P),
     step("Factors, prime or composite", [["fourth", "Factors and multiples"], ["fourth", "Prime or composite"]], ["Squaresquatch", "Divvy"], 3),
     step("Equivalent fractions", [["fourth", "Equivalent fractions"]], ["Quarterjack"], 3, P),
     step("Compare fractions", [["fourth", "Compare fractions"]], ["Quarterjack", "Chompers"], 3, P),
@@ -211,7 +215,8 @@ export const PATHS = {
     step("Angles and shapes", [["fourth", "Angles"], ["fourth", "Classify shapes"]], ["Polly-Gon"], 4, P),
     CHARTS("chartsF", ["Frequency tables", "Line plots: mode, range", "Graphs by 10s"], 5),
     step("Area and perimeter", [["fourth", "Area and perimeter"]], ["Squaresquatch"], 5, P),
-    step("Measurement", [["fourth", "Measurement"]], ["Tick-Tockus"], 5, P),
+    // Converting, then the four operations with measurements (4.GM.C.7): its word problems.
+    step("Measurement", [["fourth", "Measurement"], ["fourth", "Measurement stories"]], ["Rulerpillar", "Tick-Tockus"], 5, P),
     // Money with a decimal point (4.GM.C.7, ★: the four operations with money), Trollar's.
     step("Money", [["fourth", "Money with a decimal point"]], ["Trollar"], 5, P)
   ]

@@ -7,7 +7,7 @@ import { facts } from "../js/problems.js";
 import { hintFor } from "../js/hints.js";
 
 const fs = twoDigitFacts();
-assert.equal(fs.length, 368);
+assert.equal(fs.length, 384);
 assert.deepEqual(fs, twoDigitFacts(), "the sample never changes");
 assert.equal(new Set(fs.map(keyOf)).size, fs.length, "each fact once");
 const lv = (name) => fs.filter((f) => TWO_LEVELS[f.lv].name === name);
@@ -20,6 +20,7 @@ assert.ok(lv("Subtract and regroup").every((f) => f.x % 10 < f.y % 10), "subtrac
 assert.ok(lv("Add tens").concat(lv("Subtract tens")).every((f) => !(f.x % 10) && !(f.y % 10)), "tens only");
 assert.ok(lv("10 more").every((f) => f.x === 10 && f.y % 10) && lv("10 less").every((f) => f.y === 10 && f.x % 10), "10 more and 10 less");
 assert.ok(lv("Add tens to a number").every((f) => (f.x % 10 === 0) !== (f.y % 10 === 0) && f.ans < 100), "34 + 20");
+assert.ok(lv("Subtract tens from a number").length === 16 && lv("Subtract tens from a number").every((f) => f.op === "-" && f.y >= 20 && !(f.y % 10) && f.x % 10), "34 − 20 (1st grade)");
 // Within 1000 (2nd grade's 2.NBT.B.7, after place value; 3rd grade's fluency): three-digit
 // numbers, no whole hundreds, the answer within 1000; adding and subtracting, each without and
 // with regrouping (the ones, the tens, both; across a zero), with the school guides' examples.
@@ -59,7 +60,7 @@ assert.equal(big.length, 48);
 assert.ok(big.every((f) => { const n = f.op === "+" ? Math.max(f.x, f.y) : f.x, s = f.op === "+" ? Math.min(f.x, f.y) : f.y; return n >= 100 && n <= 999 && [10, 100].includes(s) && f.ans >= 100 && f.ans <= 999; }), "within 1000");
 // 1st grade's tens are a level of the Hall's; the Mines ask the rest, adding and subtracting mixed.
 const hall = pool("first").filter((f) => f.level === BANDS.first.levels.findIndex((l) => l.name === "Add and subtract tens") && "+-".includes(f.op));
-assert.equal(hall.length, lv("Add tens").length + lv("Subtract tens").length + lv("10 more").length + lv("10 less").length + lv("Add tens to a number").length);
+assert.equal(hall.length, lv("Add tens").length + lv("Subtract tens").length + lv("10 more").length + lv("10 less").length + lv("Add tens to a number").length + lv("Subtract tens from a number").length);
 // The Mines also ask place value (placevalue.js, 76 facts), in two levels of their own.
 assert.equal(pool("second").filter((f) => f.op !== "#" && f.op !== "W").length, fs.length - hall.length);
 // And story problems (stories.js), one step and two.

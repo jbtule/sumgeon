@@ -50,7 +50,10 @@ export const TWO_LEVELS = [
   { name: "Add within 1000", three: "add", n: 20, keep: [] },
   { name: "Add and regroup within 1000", three: "addR", n: 24, keep: [[287, 359]] },
   { name: "Subtract within 1000", three: "sub", n: 20, keep: [[821, 511]] },
-  { name: "Subtract and regroup within 1000", three: "subR", n: 24, keep: [[403, 158]] }
+  { name: "Subtract and regroup within 1000", three: "subR", n: 24, keep: [[403, 158]] },
+  // 1st grade (1.NBT.C.6, the guide's "34 + 20 or 34 − 20"): a multiple of 10 taken from a
+  // two-digit number, 20 or more (10 less has its own). Last, so the others' samples don't move.
+  { name: "Subtract tens from a number", op: "-", test: (x, y) => !ones(y) && y >= 20 && ones(x), n: 16 }
 ].map((l, i) => Object.assign(l, { has: (f) => f.lv === i }));
 // The levels by name, for the bands that ask them (learn.js BANDS).
 export const twoLevel = (...names) => (f) => names.some((n) => TWO_LEVELS[f.lv] && TWO_LEVELS[f.lv].name === n);

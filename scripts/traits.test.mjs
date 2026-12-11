@@ -1,6 +1,6 @@
 // Monster traits: each rule, and that every monster on a Wing has its badge (but Plusquito).
 import assert from "node:assert/strict";
-import { TRAITS, traitOf, charged, fourthDown, prefers, hitBy, atHalf } from "../js/traits.js";
+import { TRAITS, TRAITS_IN, traitOf, charged, fourthDown, prefers, hitBy, atHalf } from "../js/traits.js";
 import { MON } from "../js/monsters.js";
 import { WINGS, cursedMonster } from "../js/wings.js";
 import { choose, pool } from "../js/learn.js";
@@ -230,7 +230,19 @@ console.log("✓ new monsters' traits");
   assert.ok(q("/", "/3,4,8") && q("ƒ", "ƒ3/8+2/8") && q("○", "○2/3,3/4") && !q("ƒ", "ƒ3/10+4/100") && !q("○", "○0.5,0.45") && !q("×", "×6,243"));
   assert.ok(d("d", "d0.47/100") && d("ƒ", "ƒ3/10+4/100") && d("○", "○0.5,0.45") && !d("/", "/3,4,8"));
   assert.ok(b("R", "R29,4") && b("÷", "÷936,3") && !b("×", "×6,243"));
-  assert.ok(asks(by("Polly-Gon"))("∠", "∠r40") && asks(by("Tick-Tockus"))("u", "u3ft:in") && !asks(by("Timesaur"))("∠", "∠r40"));
+  assert.ok(asks(by("Polly-Gon"))("∠", "∠r40") && !asks(by("Timesaur"))("∠", "∠r40"));
+  // Measurement: every conversion and story has exactly one asker in the Forge (the boss
+  // doesn't either). Time is Tick-Tockus's, money Trollar's, the rest Rulerpillar's.
+  for (const f of pool("fourth").filter((p) => p.op === "u" || /^Wu/.test(p.key))) {
+    const fw = WINGS.find((x) => x.id === "forge"), who = fw.pool.concat([fw.boss]).filter((n) => asks(by(n))(f.op, f.key));
+    const want = /hr|min|day|wk|^Wub/.test(f.key) ? "Tick-Tockus" : /\$/.test(f.key) ? "Trollar" : "Rulerpillar";
+    assert.deepEqual(who, [want], f.key);
+  }
+  for (const [w, t] of Object.entries(TRAITS_IN)) for (const n of Object.keys(t)) {
+    assert.ok(WINGS.find((x) => x.id === w).pool.includes(n), `${n} visits ${w}`);
+    assert.ok(t[n].text.length <= 36 && t[n].name === traitOf(by(n)).name && traitOf(by(n), w) === t[n], `${n} in ${w}`);
+    assert.equal(!!t[n].tag, !!t[n].say);
+  }
   console.log("✓ the Forge's traits");
 }
 

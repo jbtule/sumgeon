@@ -261,7 +261,7 @@ MON.push(
   }).join(' ');
   const arch = `M${ARCH[0].join(' ')} C${ARCH.slice(1).map((p) => p.join(' ')).join(', ')}`;
   MON.push(
- {n:'Rulerpillar',op:'ℓ',sym:'📏',stratum:'cellar, hall, mines',c:'#8fd14f',hits:3,
+ {n:'Rulerpillar',op:'ℓ',sym:'📏',stratum:'cellar, hall, mines, forge',c:'#8fd14f',hits:3,
   quip:'inches away, one hump at a time.',
   d:c=>`${foot(30,194,15)}${foot(148,194,12)}${foot(178,194,12)}`
    +line(`<path d="${arch}"/>`,c,34)
@@ -278,7 +278,7 @@ MON.push(
 // tentacles, showing the time asked (m.at, set by app.js for each problem); the problem's slimes
 // are drawn by patterns.js, and Slimelipsis keeps its own drawing here.
 MON.push(
- {n:'Tick-Tockus',op:'⌚',sym:'🕒',stratum:'hall, mines, tower',c:TENTACLE,hits:3,
+ {n:'Tick-Tockus',op:'⌚',sym:'🕒',stratum:'hall, mines, tower, forge',c:TENTACLE,hits:3,
   quip:'runs out of time and wriggles away.',
   d:(c,m)=>clockMonster(c,m&&m.at)},
  {n:'Slimelipsis',op:'…',sym:'…',stratum:'cellar, hall, mines',c:'#3fd6d0',hits:3,

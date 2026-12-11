@@ -17,7 +17,7 @@ import { clockFacts, clockFactOf, TIME_LEVELS } from "./clock.js";
 import { patternFacts, patternFactOf, oddEvenFactOf, PATTERN_GAME_LEVELS } from "./patterns.js";
 import { tfFacts, tfFactOf } from "./truefalse.js";
 import { lineFacts, lineFactOf } from "./numberline.js";
-import { pvFacts, pvFactOf, PV_GAME_LEVELS } from "./placevalue.js";
+import { pvFacts, pvFacts1, pvFactOf, PV_GAME_LEVELS } from "./placevalue.js";
 import { dollarFacts, dollarFactOf, DOLLAR_GAME_LEVELS } from "./dollars.js";
 import { shapeFacts, shapeFactOf, SHAPE_STRANDS, isDrawKey } from "./shapes.js";
 import { flashFacts, flashFactOf, FLASH_LEVELS, COUNT_LEVELS } from "./flash.js";
@@ -76,7 +76,7 @@ export const BANDS = {
   // the equal sign, comparing, then tens.
   first: {
     label: "1st grade", grade: 1, hearts: 7, fluentMs: 4000,
-    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts(), storyFacts(1)),
+    facts: () => facts().concat(balanceFacts(), firstHidden(), twoDigitFacts(), tfFacts(), storyFacts(1), pvFacts1()),
     levels: [
       // Within 10 and 10 and some more (10 + 6, 16 − 6) are the Cellar's: here, the rest of the
       // teens (13 + 4, 17 − 5; a teen take away a teen, 17 − 12, is left out to keep the level short).
@@ -95,7 +95,10 @@ export const BANDS = {
       { name: "The equal sign", has: any(inSet("The other side"), inSet("Balance both sides"), inTF("tf10", "tf20", "fix10", "fix20")) },
       // Comparing with < = > (Chompers, 1.NBT.B.3): to 10, sums, then two-digit numbers.
       { name: "Compare with < = >", has: any(inSet("Compare to 10"), inSet("Compare sums"), inSet("Compare to 100")) },
-      { name: "Add and subtract tens", has: twoLevel("Add tens", "Subtract tens", "10 more", "10 less", "Add tens to a number") },
+      // Tens and ones (1.NBT.A, ★): a two-digit number from its blocks, and "34 is □ tens and □
+      // ones" (placevalue.js pvFacts1), before adding and subtracting with them.
+      { name: "Tens and ones", has: (f) => f.op === "#", fluentMs: 6000 },
+      { name: "Add and subtract tens", has: twoLevel("Add tens", "Subtract tens", "10 more", "10 less", "Add tens to a number", "Subtract tens from a number") },
       // Two-digit plus one-digit, then two-digit plus two-digit (1.NBT.C.4), without regrouping and
       // then with it: moved here from the Mines' first levels (DESIGN.md §4.3, the Hall's step 9).
       // The same facts and keys, so what's learned here counts in the Mines, which keeps them for
@@ -179,14 +182,23 @@ export const BANDS = {
   fourth: {
     label: "4th grade", grade: 4, hearts: 5, fluentMs: 8000,
     facts: () => bigCompareFacts().concat(roundFacts4(), addSub4(), times10s(), timesOne(), timesTwo(), divideOne(), remFacts(), exprFacts(), factorFacts(),
-      equivFacts4(), fracCompare4(), fracOpFacts(), fracTimesFacts(), decimalFacts(), decCompareFacts(), angleFacts(), shapeAngleFacts(), rect4Facts(), unitFacts(), primeFacts(), moneyFacts()),
+      equivFacts4(), fracCompare4(), fracOpFacts(), fracTimesFacts(), decimalFacts(), decCompareFacts(), angleFacts(), shapeAngleFacts(), rect4Facts(), unitFacts(), primeFacts(), moneyFacts(), storyFacts(4)),
     levels: [
       ["Compare to a million", "cmp1m"], ["Round to any place", "round4"], ["Add and subtract to a million", "addsub4", 16000],
       ["× 10, 100 and 1000", "x10"], ["Multiply by one digit", "x1", 16000, 3], ["Two-digit × two-digit", "x2", 27000],
-      ["Divide by one digit", "div1", 18000, 3], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000], ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
+      ["Divide by one digit", "div1", 18000, 3], ["Remainders", "rem", 18000], ["Multi-step and variables", "expr", 15000],
+      // Word problems (stories.js, read aloud; 4.RA.A.1–3, the guide's "Solve multi-step word
+      // problems including variables and remainders"): times as many and two steps with the four
+      // operations, then a remainder to interpret. A story is heard first, then worked a step at
+      // a time on paper.
+      ["Word problems", "story4", 24000], ["Remainder stories", "storyR", 18000],
+      ["Factors and multiples", "factors"], ["Prime or composite", "prime"],
       ["Equivalent fractions", "equiv4"], ["Compare fractions", "cmpfrac"], ["Add and subtract fractions", "fracops", 12000], ["A fraction times a whole", "fractimes"],
       ["Tenths and hundredths", "dec"], ["Compare decimals", "cmpdec"],
-      ["Angles", "angles"], ["Classify shapes", "classify"], ["Area and perimeter", "rect4", 12000], ["Measurement", "units"], ["Money with a decimal point", "money4", 15000]
+      ["Angles", "angles"], ["Classify shapes", "classify"], ["Area and perimeter", "rect4", 12000], ["Measurement", "units"],
+      // Measurement word problems (4.GM.C.7, ★): change to the smaller unit, then add or take away
+      // (3 ft − 20 in = □ in).
+      ["Measurement stories", "storyU", 20000], ["Money with a decimal point", "money4", 15000]
     ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
@@ -348,8 +360,9 @@ export function scratchable(p, band) {
   if (p.key && scratchCache.has(p.key)) return true;
   // 3rd grade's two steps with n (third.js): written down, a step at a time.
   if (p.op === "E") return true;
-  // 2nd grade's story problems (stories.js), worked in two-digit numbers.
-  if (p.op === "W") return p.grade === 2;
+  // 2nd grade's story problems (stories.js), worked in two-digit numbers, and 4th grade's word
+  // problems, written as an equation and worked a step at a time.
+  if (p.op === "W") return p.grade === 2 || p.grade === 4;
   if (p.op === "Σ") return Array.isArray(p.nums) && p.nums.length > 1 && p.nums.every((n) => n >= 10);
   if (p.op === "ℓ") return p.kind === "addsub" && Math.max(p.a, p.b) >= 20;
   if (p.op === "▭") return "dPc".includes(p.kind);

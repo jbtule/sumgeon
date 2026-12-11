@@ -654,6 +654,7 @@ h1 b{color:var(--coral);font-weight:400}
 .pad.tfpad .len.two{background:#3f2f55}.pad.tfpad .len.two b{color:#c9a8ff}
 .prob .pvline{font-size:.5em}
 .prob .pvline .blank{font-size:1.5em}
+.prob .pvline .tslot{font-size:1.3em;margin:0 .14em}
 /* Shapes (Polly-Gon): the shape to count over its line ("Sides = □"), short enough to leave the
    monster room; and the shape to draw, in words over the drawing pad. */
 .game.find .prob svg.shape{display:block;width:auto;height:min(20dvh,180px);max-width:min(70vw,300px);overflow:visible}
@@ -1810,6 +1811,13 @@ body.on-scene>.top,body.on-scene>.who,body.on-scene>.game,body.on-scene>.badges{
   .game.slimes .probrow.badged,.game.pic .probrow.badged{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto}
   .game.slimes .probrow.badged > .supercharge,.game.pic .probrow.badged > .supercharge{grid-column:1;grid-row:3}
   .game.slimes .probrow.badged > .prob,.game.pic .probrow.badged > .prob{grid-column:2;grid-row:1/4}
+}
+/* On an iPad a story with a Super Charge badge has four in that column: 🔊, 💡, ✏️, then the badge
+   (it took their rows, and pushed them down under the story). */
+@media (min-width: 760px){
+  .game.find .probrow.scratchy.badged{grid-template-rows:auto auto auto auto}
+  .game.find .probrow.scratchy.badged > .supercharge{grid-column:1;grid-row:4}
+  .game.find .probrow.scratchy.badged > .prob{grid-column:2;grid-row:1/5}
 }
 
 /* Monsters & Heroes → 🗺 Map (app.js mapTab, js/map.js): the surface, then the strata in two

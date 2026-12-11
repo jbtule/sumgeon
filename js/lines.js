@@ -18,14 +18,14 @@ import { clockFacts, TIME_LEVELS } from "./clock.js";
 import { patternFacts, PATTERN_GAME_LEVELS } from "./patterns.js";
 import { tfFacts } from "./truefalse.js";
 import { lineFacts } from "./numberline.js";
-import { pvFacts } from "./placevalue.js";
+import { pvFacts, pvFacts1 } from "./placevalue.js";
 import { dollarFacts } from "./dollars.js";
 import { shapeFacts, squawkLine } from "./shapes.js";
 import { fillAskLine } from "./compose.js";
 import { flashFacts, flashFactOf, FLASH_ASKS, COUNT_ASKS, asksOf } from "./flash.js";
 import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
-import { traitOf } from "./traits.js";
+import { traitOf, TRAITS_IN } from "./traits.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, exprFacts, factorFacts, equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, decimalFacts, decCompareFacts, unitFacts, rect4Facts, primeFacts, moneyFacts } from "./fourth.js";
 import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
@@ -58,6 +58,7 @@ export var PHRASE = {
   nowMinutes: "Now the minutes!",
   // Bills and coins (Trollar) are typed the same way: the dollars, then the cents.
   nowCents: "Now the cents!",
+  nowOnes: "Now the ones!",
   // 4th grade (the Fraction Forge) the same way: a remainder after the quotient, a mixed
   // number's numerator after its whole (fourth.js).
   nowRemainder: "Now the remainder!",
@@ -262,6 +263,8 @@ export var TRAIT_LINE = {
   "Leftovers": "Leftovers! The remainder hits too.",
   "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!"
 };
+// The ones that differ in a stratum (traits.js TRAITS_IN).
+var TRAIT_LINES_IN = Object.values(TRAITS_IN).flatMap(function (w) { return Object.values(w); }).map(function (t) { return t.say; }).filter(Boolean);
 // A mega boss's second trait (traits.js mega), said after its name the first times you meet it.
 export var TRAIT2_LINE = {
   "Make-Ten Golem": "Halfway down, it armors up for three hits!",
@@ -278,10 +281,10 @@ export function squawk(p) { return squawkLine(p); }
 export function fillAsk(p) { return fillAskLine(p); }
 export function luckyLine(d) { return "Answers with " + aDigit(d) + " hit double!"; }
 // The line for monster m's trait, or null (Plusquito has none).
-export function traitLine(m) {
-  var t = traitOf(m);
+export function traitLine(m, stratum) {
+  var t = traitOf(m, stratum);
   if (!t) return null;
-  return m.cursed != null ? luckyLine(m.cursed) : TRAIT_LINE[t.name];
+  return m.cursed != null ? luckyLine(m.cursed) : t.say || TRAIT_LINE[t.name];
 }
 // What the voice says to ask a problem: "three plus what is seven" for a missing number, or the
 // problem itself (problems.js spokenProblem).
@@ -523,6 +526,7 @@ export var HINT_TALK = {
   byFives: "Count on by fives. What comes next?",
   byTens: "Count on by tens. What comes next?",
   countBack: "Count back. What comes next?",
+  rods: "Each rod is a ten. Count the rods, then the cubes.",
   nextTen: "After a nine comes the next ten.",
   beforeTen: "What comes just before the ten?",
   oClock: "The short hand shows the hour. The long hand points straight up.",
@@ -620,6 +624,7 @@ var TALK_RULES = [
   ["¢", /^A (quarter|dime|nickel|penny) is .*Look for both sides/, function (m) { return "find" + COIN[m[1]]; }],
   ["¢", /^This is an? (quarter|dime|nickel|penny)\./, function (m) { return "is" + COIN[m[1]]; }],
   ["Σ", /^Find two that make 10/, "three"],
+  ["#", /^Each rod is 1 ten/, "rods"],
   ["…", /^Count on by (\d+)s/, function (m) { return BY[m[1]]; }],
   ["…", /comes just before it/, "beforeTen"],
   ["…", /comes the next ten/, "nextTen"],
@@ -682,7 +687,7 @@ export function hintTalk(f, h) {
 
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
@@ -718,6 +723,7 @@ export function spokenLines() {
     add("p", luckyLine(h.d), "Phrases");
   });
   Object.keys(TRAIT_LINE).forEach(function (k) { add("p", TRAIT_LINE[k], "Phrases"); });
+  TRAIT_LINES_IN.forEach(function (t) { add("p", t, "Phrases"); });
   Object.keys(TRAIT2_LINE).forEach(function (k) { add("p", TRAIT2_LINE[k], "Phrases"); });
   Object.keys(BARK).forEach(function (k) { add("p", BARK[k], "Phrases"); });
   for (var d = 2; d <= DEPTH_MAX_SPOKEN; d++) add("p", depthLine(d), "Phrases", "depths");
@@ -771,7 +777,7 @@ export function spokenLines() {
   // Batch 2: true or false and fix it (the Equal Twins), place value (Haberhasher), dollars
   // (Trollar) and the fraction number line (Halfling), asked and answered. Their sprites go by
   // band and level (spriteFor), like every problem's.
-  [[tfFacts, "True or false"], [pvFacts, "Place value"], [dollarFacts, "Dollars"], [lineFacts, "Number line"]].forEach(function (set) {
+  [[tfFacts, "True or false"], [pvFacts, "Place value"], [pvFacts1, "Place value"], [dollarFacts, "Dollars"], [lineFacts, "Number line"]].forEach(function (set) {
     set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
   });
   // Batch 3: reading charts (Graphzilla), asked and answered: the ones a stratum's strand asks (5th
@@ -813,7 +819,8 @@ export function spokenLines() {
   var turn = function (f) { return (f.op === "+" || f.op === "×") && f.x !== f.y ? [f, { op: f.op, x: f.y, y: f.x, ans: f.ans }] : [f]; };
   [[bigCompareFacts, "Big numbers"], [roundFacts4, "Rounding"], [addSub4, "Big numbers"], [times10s, "Big × and ÷"], [timesOne, "Big × and ÷"], [timesTwo, "Big × and ÷"], [divideOne, "Big × and ÷"],
     [remFacts, "Remainders"], [exprFacts, "Steps & factors"], [factorFacts, "Steps & factors"], [equivFacts4, "Fractions"], [fracCompare4, "Compare fractions"], [fracOpFacts, "Fraction work"],
-    [fracTimesFacts, "Fraction work"], [decimalFacts, "Decimals"], [decCompareFacts, "Decimals"], [angleFacts, "Angles & shapes"], [shapeAngleFacts, "Angles & shapes"], [rect4Facts, "Area & perimeter"], [unitFacts, "Measurement"], [primeFacts, "Prime or composite"], [moneyFacts, "Money"]].forEach(function (set) {
+    [fracTimesFacts, "Fraction work"], [decimalFacts, "Decimals"], [decCompareFacts, "Decimals"], [angleFacts, "Angles & shapes"], [shapeAngleFacts, "Angles & shapes"], [rect4Facts, "Area & perimeter"], [unitFacts, "Measurement"], [primeFacts, "Prime or composite"], [moneyFacts, "Money"],
+    [function () { return storyFacts(4); }, "Word problems"]].forEach(function (set) {
     set[0]().forEach(function (f) { turn(f).forEach(function (g) { add("q", spokenProblem(g), set[1]); add("q", spokenFact(g), set[1]); }); });
   });
   // Hero Moments (moments.js): every hero's quips, and the two for the big moments.
@@ -884,7 +891,7 @@ function index() {
   [PHRASE.enter, PHRASE.pickGrade, PHRASE.pickHero, PHRASE.keepGoing, PHRASE.heroFirst, PHRASE.stratumFirst, PHRASE.deeper, PHRASE.exitSure, PHRASE.unlocked, PHRASE.win, PHRASE.legend, PHRASE.legendNotYet, PHRASE.legendTrial3, PHRASE.legendTrial5, PHRASE.rift, PHRASE.riftBest]
     .concat(WINGS.map(wingCleared), WINGS.map(wingOpened), WINGS.map(wingEnter)).forEach(function (t) { phrases[t] = "phrases-start"; });
   [PHRASE.hitHow, PHRASE.cmpHow, PHRASE.cmpSame, PHRASE.spellHow, PHRASE.paused, PHRASE.tfHow, PHRASE.longerHow, PHRASE.yesNoHow, PHRASE.moreFewerHow, PHRASE.drawHow, PHRASE.flashHow, PHRASE.hintNudge, PHRASE.scratchHow, PHRASE.tenFrameHow, PHRASE.fillHow, PHRASE.makeHow, PHRASE.diceHow, PHRASE.onesFirst, PHRASE.carryHow, PHRASE.regroupHow, PHRASE.regroupEmpty, PHRASE.chargeHow, PHRASE.guarded, PHRASE.legendExam, PHRASE.legendNoHints]
-    .concat(Object.values(TRAIT_LINE), Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
+    .concat(Object.values(TRAIT_LINE), TRAIT_LINES_IN, Object.values(TRAIT2_LINE), HEROES.map(function (h) { return luckyLine(h.d); }), REVERSIBLE.map(reversedLine), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(howToWriteLine))
     .forEach(function (t) { phrases[t] = "phrases-explain"; });
   // Problems: every line a band can say, found from its facts the way the game asks them (both
   // turnarounds; a number hidden for the facts that can hide one), in the first band and level
