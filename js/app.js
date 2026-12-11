@@ -14,14 +14,14 @@ import { SOLID_IDS } from "./solids.js";
 import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
-import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, fillAsk, trait2Line, newMonsterLine, chargeLine } from "./lines.js";
+import { PHRASE, monsterName, monsterArrives, isKaiju, monsterCleared, monsterWon, heroName, heroJoins, heroCursed, heroRescue, heroAlmost, heroHelps, traitLine, BARK, wingCleared, wingOpened, wingEnter, depthLine, DEPTH_MAX_SPOKEN, reversedLine, howToWriteLine, quipLine, squawk, fillAsk, trait2Line, newMonsterLine, chargeLine, DICE_ASKS, diceAsk } from "./lines.js";
 import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings, toOpen, floorStars, wingStars, depthScale, depthHP, deepest, MAP_DEPTHS, GRADES, gradeLabel, gradeName, withGrade, bandOf, gradeBand, OLD_BANDS, PATHS, chapterOf, stepsOpen, convertWings, markPath, bossStage, isMega, BOSS_HP, MEGA_EVERY, megasOf, stepMonsters, newMonsters, legendDue, openLegend, beatLegend, legendBeaten, legendProgress, LEGEND_HP, LEGEND_AT, LEGEND_PASS, legendAt, legendHere, legendTrial, failLegend, trialFor, riftOf, riftScore } from "./wings.js";
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
-import { flashSvg, FLASH_DOTS_MS } from "./flash.js";
+import { flashSvg, FLASH_DOTS_MS, asksOf, nextAsk } from "./flash.js";
 import { clockSvg, clockFactLine, clockFactHint, clockAnswer, elapsedSvg, clockGuide, judgeHands, handSegments, digital } from "./clock.js";
 import { patternSvg, oddEvenSvg, patternFactHint } from "./patterns.js";
 import { tfSvg, tiltOf, fixParts } from "./truefalse.js";
@@ -367,6 +367,18 @@ function saveSettings() { store.player(PID).set("settings", st); }
 // The share symbol Apple uses (a box open at the top, an arrow rising out of it), drawn in
 // currentColor, in place of the 📤 emoji, which reads as an inbox tray.
 const SHARE_ICON = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5H6.8a1.8 1.8 0 0 0-1.8 1.8v8.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-8.4a1.8 1.8 0 0 0-1.8-1.8h-1.7"/><path d="M12 14.5V2.8M8.2 6.4 12 2.6l3.8 3.8"/></svg>';
+// Pipsqueak's questions ("How many dots?", "How many?", "How many dots in all?") are each said in
+// a few short ways (flash.js FLASH_ASKS, COUNT_ASKS; lines.js DICE_ASKS), so a fast player doesn't
+// hear the same line over and over: each problem picks one (p.way, kept with it for 🔊 and a saved
+// run), never the last one of its kind.
+const lastAsk = {};
+function pickAsk(p) {
+  if (!p || p.way != null) return;
+  const kind = p.dice ? "dice" : p.op === "⁙" ? (p.count ? "count" : "dots") : null;
+  if (!kind) return;
+  const n = kind === "dice" ? DICE_ASKS.length : asksOf(p).length;
+  p.way = lastAsk[kind] = nextAsk(n, lastAsk[kind]);
+}
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 // A QR code as an outline glyph (the start screen's share button, by the title): three corner
 // eyes and a few dots.
@@ -376,7 +388,7 @@ $("sayProb").innerHTML = SPEAKER;
 $("sayProb").onclick = () => {
   if (!G.cur) return;
   // Pipsqueak's dice are read as dots to count, not as the sum they stand for.
-  if (G.cur.dice) say("p", PHRASE.diceAll, true);
+  if (G.cur.dice) say("p", diceAsk(G.cur), true);
   else if (G.cur.fact) say("q", spokenMissing(G.cur), true);
   else say("q", spokenProblem(G.cur), true);
   // A spell or a shape to draw: what to do, every time it's asked for.
@@ -1376,10 +1388,12 @@ function presentProblem(key, flipped, restored, elapsed) {
   // Batch 2's too: an equation to judge, a number line, blocks, and money are read out; and
   // shapes ("Draw a triangle!", "How many sides?").
   // The dot flash: "How many dots?", and the first time "Look quick! How many dots?".
+  // Pipsqueak's questions come in a few ways, never the same twice running (pickAsk).
+  pickAsk(G.cur);
   if (G.cur.op === "⁙" && !G.cur.count && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
   else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓ".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
-  if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", PHRASE.diceAll, false, asked(G.cur)); }
+  if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", diceAsk(G.cur), false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
   if (G.cur.op === "⌚" && G.cur.draw) { setMsg(`Draw the hands for ${digital(G.cur.h, G.cur.m)}!`, "good"); if (once("hands", 3)) say("p", PHRASE.handsHow, false, asked(G.cur)); }
   else if ((G.cur.kind === "cut")) { setMsg(`Cut the ${G.cur.whole} into ${CUT_WORD[G.cur.n]}!`, "good"); if (once("cut", 3)) say("p", PHRASE.cutHow, false, asked(G.cur)); }

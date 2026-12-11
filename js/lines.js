@@ -21,7 +21,7 @@ import { pvFacts } from "./placevalue.js";
 import { dollarFacts } from "./dollars.js";
 import { shapeFacts, squawkLine } from "./shapes.js";
 import { fillAskLine } from "./compose.js";
-import { flashFacts, spokenFlash, flashFactOf } from "./flash.js";
+import { flashFacts, flashFactOf, FLASH_ASKS, COUNT_ASKS, asksOf } from "./flash.js";
 import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
 import { traitOf } from "./traits.js";
@@ -100,6 +100,10 @@ export var PHRASE = {
   // Pipsqueak's dice sums: read as they appear and by 🔊 (a pre-reader can't read the dots as
   // "3 + 5"); the first 2 times, how.
   diceAll: "How many dots in all?",
+  // …and its other ways (DICE_ASKS, below), so it isn't the same line each time.
+  diceAll2: "How many dots on both dice?",
+  diceAll3: "How many dots altogether?",
+  diceAll4: "Both dice! How many dots?",
   diceHow: "Count the dots on both dice!",
   deeper: "Go deeper for tougher monsters!",
   paused: "Paused. Tap the big button to keep fighting.",
@@ -163,6 +167,9 @@ export var PHRASE = {
   riftBest: "A new best!",
   win: "You cleared the Sumgeon!"
 };
+// Pipsqueak's dice question, in its ways: app.js picks one, never the same twice in a row.
+export var DICE_ASKS = [PHRASE.diceAll, PHRASE.diceAll2, PHRASE.diceAll3, PHRASE.diceAll4];
+export function diceAsk(p) { return DICE_ASKS[((p && p.way) | 0) % DICE_ASKS.length]; }
 // Names spelled the way the voice should say them. The screen keeps the real spelling.
 //   "Twodini" (a Houdini pun) is too-DEE-nee; Kokoro reads it TOO-dih-nee, and "Toodini" comes
 //   out right (checked with its espeak phonemes).
@@ -557,8 +564,8 @@ export function spokenLines() {
   // shape is or how many after a miss; and its squawks, in its monster sprite ("names").
   shapeFacts().forEach(function (f) { add("q", spokenProblem(f), "Shapes"); add("q", spokenFact(f), "Shapes"); add("m", squawk(f), "Shapes", "names"); if (f.kind === "fill") add("m", fillAsk(f), "Shapes", "names"); });
   // The dot flash (Pipsqueak in the Cellar): "How many dots?", and "Two and two make four."
-  add("q", spokenFlash(), "Dot flash");
-  add("q", spokenFlash(flashFactOf("⁙t7")), "Dot flash"); // counting a set: "How many?"
+  FLASH_ASKS.forEach(function (t) { add("q", t, "Dot flash"); });
+  COUNT_ASKS.forEach(function (t) { add("q", t, "Dot flash"); }); // counting a set: "How many?"
   flashFacts().forEach(function (f) { add("q", spokenFact(f), "Dot flash"); });
   // Coins (Trollar): "two dimes and three pennies. How many cents?", and the answer.
   coinFacts().forEach(function (f) { add("q", spokenProblem(f), "Coins"); add("q", spokenFact(f), "Coins"); });
@@ -680,6 +687,8 @@ function problemLines(key) {
     if (seen[v.q]) return;
     seen[v.q] = true;
     out.push([askLine(v), false], [spokenFact(v.fact || v), false]);
+    // The dot flash's question is said in a few ways (FLASH_ASKS, COUNT_ASKS): all in its sprite.
+    if (v.op === "⁙") asksOf(v).forEach(function (t) { out.push([t, false]); });
     if (!v.blank && "+-×÷".includes(v.op) && canHide(v)) ["x", "y"].forEach(function (b) { out.push([spokenMissing(missingOf(v, b)), true]); });
   });
   return out;
