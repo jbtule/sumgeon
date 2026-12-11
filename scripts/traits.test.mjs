@@ -1,7 +1,7 @@
 // Monster traits: each rule, and that every monster on a Wing has its badge (but Plusquito).
 import assert from "node:assert/strict";
 import { TRAITS, TRAITS_IN, traitOf, charged, fourthDown, prefers, hitBy, atHalf } from "../js/traits.js";
-import { MON } from "../js/monsters.js";
+import { MON, bossForm } from "../js/monsters.js";
 import { WINGS, cursedMonster } from "../js/wings.js";
 import { choose, pool } from "../js/learn.js";
 
@@ -303,4 +303,27 @@ console.log("✓ new monsters' traits");
 // Hits: Divvy 4 (its split adds no HP), Sigma Rex 6 like the other bosses, the Equal Twins 3 (their
 // hidden numbers are small).
 assert.deepEqual(["Divvy", "Sigma Rex", "Equal Twins"].map((n) => mon(n).hits), [4, 6, 3]);
+// The Parenthesis Pyramid (5th grade): Shoutandcomma unwraps at half HP (its legend form stays
+// gold), then asks place value most; the Megamummy's sandstorm is a charge every 4th problem.
+{
+  const sc = mon("Shoutandcomma"), mega = bossForm(sc, "mega"), gold = bossForm(sc, "legend");
+  assert.equal(traitOf(sc).name, "Unwrap");
+  assert.equal(atHalf(sc).unwrap, true);
+  assert.equal(atHalf(mega).unwrap, true);
+  assert.equal(atHalf(gold).unwrap, false);
+  assert.equal(prefers(sc, false), null);
+  assert.ok(prefers(sc, true)("N0.4,0.04") && !prefers(sc, true)("Vc3,2,2"));
+  assert.ok(!charged(sc, 3) && charged(mega, 3) && charged(gold, 3) && !charged(mega, 2));
+  // Who asks chapter 1's facts: Squaresquatch volume, Dotty a fraction as a decimal, Quarterjack
+  // a decimal as a fraction, both the fraction-and-decimal comparisons, Haberhasher place value.
+  assert.ok(asks(mon("Squaresquatch"))("V", "Vc3,2,2"));
+  assert.ok(asks(mon("Dotty"))("Q", "Qd3/4") && !asks(mon("Dotty"))("Q", "Qf0.6"));
+  assert.ok(asks(mon("Quarterjack"))("Q", "Qf0.6") && !asks(mon("Quarterjack"))("Q", "Qd3/4"));
+  assert.ok(asks(mon("Dotty"))("○", "○3/4,0.7") && asks(mon("Quarterjack"))("○", "○3/4,0.7"));
+  assert.ok(asks(mon("Haberhasher"))("N", "Nw4.025"));
+  assert.equal(traitOf(mon("Squaresquatch"), "pyramid").text, "Stack the squares: count the cubes");
+  // Every monster of the Pyramid's chapter 1 has something to ask there.
+  const fifth = pool("fifth");
+  for (const n of ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Shoutandcomma"]) assert.ok(fifth.some((f) => asks(mon(n))(f.op, f.key)), n);
+}
 console.log("✓ traits: shown numbers, armor every 3rd, countdowns");

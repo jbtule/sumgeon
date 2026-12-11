@@ -102,7 +102,9 @@ export const MASTERY = [
 
 /* ---------- the stratum ones (§14.2) ---------- */
 // Champion: the mega boss that opens the stratum's last chapter beaten (megas, wings.js chapterOf).
-export const megasNeeded = (wingId) => chaptersOf(PATHS[wingId]) - 1;
+// At least one: a path still being built (the Pyramid's, one chapter so far) mustn't crown a
+// Champion who hasn't beaten a mega boss.
+export const megasNeeded = (wingId) => Math.max(1, chaptersOf(PATHS[wingId]) - 1);
 const STRATUM = WINGS.flatMap((w) => [
   { id: "champion:" + w.id, wing: w.id, kind: "champion", icon: "🏆", title: SHORT[w.id] + " Champion", say: SHORT[w.id] + " Champion!",
     detail: `Beat the mega boss that opens the ${SHORT[w.id]}'s last chapter`, sayDetail: "You beat its mightiest mega boss!",

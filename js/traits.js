@@ -41,7 +41,10 @@ export const TRAITS = {
   "Quarterjack": { icon: "🏈", name: "Fourth Down", text: "4th down: a touchdown hits double" },
   "Dotty": { icon: "🔍", name: "On the Dot", text: "Answers ending in 0 hit double" },
   "Boomainder": { icon: "👻", name: "Leftovers", text: "The remainder hits too" },
-  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "1,000 or more in the problem: double" }
+  "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "1,000 or more in the problem: double" },
+  // The Parenthesis Pyramid's boss (5th grade, DESIGN.md §4.7): from half HP it's drawn unwrapped
+  // (atHalf) and asks place value most (prefers), shown before it comes.
+  "Shoutandcomma": { icon: "🏺", name: "Unwrap", text: "Half HP: it unwraps, then place value" }
   // Polly-Gon (shapes) has none: it only squawks the shape it wants (app.js pollySquawk).
 };
 
@@ -52,6 +55,12 @@ export const TRAITS_IN = {
   forge: {
     "Tick-Tockus": { icon: "🕒", name: "Tick Tock", text: "Change hours to minutes", tag: "Tick Tock: forge", say: "Change the time! Hours to minutes, weeks to days." },
     "Rulerpillar": { icon: "📏", name: "Inch by Inch", text: "Change the units: feet to inches", tag: "Inch by Inch: forge", say: "Change the units! Feet to inches, pounds to ounces." }
+  },
+  // The Parenthesis Pyramid (5th grade): Squaresquatch's squares stack into cubes (volume), and
+  // Haberhasher's place value runs from billions to thousandths.
+  pyramid: {
+    "Squaresquatch": { icon: "🧊", name: "Arrays", text: "Stack the squares: count the cubes", tag: "Arrays: pyramid", say: "Count the cubes! Layer by layer." },
+    "Haberhasher": { icon: "🔢", name: "Tens and ones", text: "Billions to thousandths", tag: "Tens and ones: pyramid", say: "Big and small numbers! Think place value." }
   }
 };
 
@@ -111,8 +120,10 @@ export function asks(m) {
   // The Fraction Forge's (4th grade): Quarterjack fractions (equivalent, compared, added and
   // subtracted, times a whole), Dotty decimals (tenths and hundredths, 3/10 + 4/100, compared),
   // Boomainder division, with and without remainders.
-  if (k === "Quarterjack") return (op, key) => op === "/" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/"));
-  if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes("."));
+  // In the Pyramid (5th grade, fifth.js), Dotty changes a fraction into a decimal (Qd3/4), and
+  // Quarterjack a decimal into a fraction (Qf0.6); both compare a fraction with a decimal.
+  if (k === "Quarterjack") return (op, key) => op === "/" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/")) || (op === "Q" && /^Qf/.test(String(key)));
+  if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes(".")) || (op === "Q" && /^Qd/.test(String(key)));
   // Boomainder asks the remainder stories too (stories.js, "Wr…").
   if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || (op === "W" && /^Wr/.test(String(key)));
   // True or false and fix it are the Equal Twins' (and Judo Judy's, who asks the Hall's whole mix).
@@ -120,7 +131,8 @@ export function asks(m) {
   // Prime or composite is Squaresquatch's (its rectangles of squares), and money with a decimal
   // point Trollar's.
   if (k === "Trollar") return (op, key) => op === "¢" || op === "$" || op === "D" || (op === "u" && isMoneyUnits(key));
-  if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P";
+  // In the Pyramid its squares stack into cubes: volume (fifth.js, V).
+  if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P" || op === "V";
   // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
   if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#".includes(op);
   // Nor the measurement stories: measuring is Rulerpillar's and time Tick-Tockus's, in every stratum.
@@ -177,7 +189,8 @@ export function dieSvg(n) {
 // Whether this problem is charged (Minustaur; Mega Judy's big throw, ⚡ Black Belt): every 4th on
 // the floor, a miss costing 2 hearts. n counts from 0.
 // The Megaminator's ⚡ Overload is the same rule.
-export function charged(m, n) { return (kind(m) === "Minustaur" || ((kind(m) === "Judo Judy" || kind(m) === "The Denominator") && mega(m))) && n % 4 === 3; }
+// The Megamummy's 🌪️ Sandstorm too.
+export function charged(m, n) { return (kind(m) === "Minustaur" || ((kind(m) === "Judo Judy" || kind(m) === "The Denominator" || kind(m) === "Shoutandcomma") && mega(m))) && n % 4 === 3; }
 // Whether this problem is armored (Timesaur, 🛡️ Armor): every 3rd on the floor, shown 🛡️ by the
 // problem before it's answered; a right answer on it hits for half (hitBy, p.armored). n counts
 // from 0. Until 2026-11-29 every hit under 10 was halved, which a kid can't see coming or choose.
@@ -187,7 +200,10 @@ export function armoredAt(m, n) { return kind(m) === "Timesaur" && n % 3 === 2; 
 export function fourthDown(m, n) { return kind(m) === "Quarterjack" && n % 4 === 3; }
 
 // Facts a monster asks more often (Starbot: anything with a 5 or 10), as a test on a fact key.
-export function prefers(m) {
+// Shoutandcomma, unwrapped (halved: past half HP, 🏺 Unwrap), asks place value (fifth.js, N; the
+// powers of 10 join it with chapter 2).
+export function prefers(m, halved) {
+  if (kind(m) === "Shoutandcomma") return halved ? (key) => /^N/.test(String(key)) : null;
   if (kind(m) !== "Starbot") return null;
   return (key) => { const [a, b] = key.slice(1).split(",").map(Number); return [a, b].some((n) => n === 5 || n === 10); };
 }
@@ -267,6 +283,9 @@ export function hitBy(m, ans, typed, shielded, p) {
 // curls, and a countdown to start ({ kind, left }: COUNTDOWN right hits at half damage).
 export function atHalf(m) {
   if (kind(m) === "Divvy") return { note: m.n + " splits in two!", split: true };
+  // Shoutandcomma unwraps (🏺 Unwrap): drawn unwrapped from here (monsters.js, its "unwrapped"
+  // form; its golden Legend form stays wrapped in gold), asking place value most (prefers).
+  if (kind(m) === "Shoutandcomma") return { note: "Shoutandcomma unwraps!", split: false, unwrap: m.form !== "legend" };
   if (kind(m) === "Sigma Rex" || (kind(m) === "Make-Ten Golem" && mega(m))) return { note: m.n + " gets a second wind! Armor up for three hits.", split: false, countdown: { kind: "armor", left: COUNTDOWN } };
   if (kind(m) === "The Centipede" && mega(m)) return { note: m.n + " curls up! The next three hits do half damage.", split: false, curl: true, countdown: { kind: "curl", left: COUNTDOWN } };
   return null;

@@ -131,6 +131,9 @@ const STATE_WORD = { done: "cleared ✓", now: "you're on it", plain: "not yet",
 export function mapLayout({ progress = {}, recs = {}, open = [], current = null, seen = {}, rescue = true, run = null } = {}) {
   const byWing = {};
   for (const { wing, m } of roster()) if (!m.boss) (byWing[wing.id] = byWing[wing.id] || []).push({ n: m.n, met: !!seen[m.n] });
+  // A stratum with no monsters of its own yet (the Parenthesis Pyramid's chapter 1 is all visitors)
+  // scatters its visitors instead.
+  for (const w of WINGS) if (!byWing[w.id]) byWing[w.id] = w.pool.map((n) => ({ n, met: !!seen[n] }));
   return WINGS.map((w, i) => stratum(w, { progress, recs, open, current, rescue, run, monsters: byWing[w.id] || [], next: WINGS[i + 1] }));
 }
 

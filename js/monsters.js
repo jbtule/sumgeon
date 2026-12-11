@@ -435,7 +435,8 @@ MON.push(
   d:(c,m)=>graphzilla(c,m&&m.plates)});
 
 /* ---------- the Parenthesis Pyramid's monsters (5th grade, DESIGN.md §4.7) ----------
-   Drawn, not in the game yet: NEW_MON, for the gallery. Parenthesaurus (order of operations) and the boss, Shoutandcomma, a mummy whose body is the ! and its dot. */
+   Parenthesaurus (order of operations, chapter 5) is drawn, not in the game yet: NEW_MON, for the gallery. The boss,
+   Shoutandcomma, a mummy whose body is the ! and its dot, is in MON. */
 const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * .5 : 0))))).map((v) => v.toString(16).padStart(2, '0')).join('');
 // Parenthesaurus: a friendly long-necked dinosaur, side on, facing right; its ribs are three pairs
 // of brackets ( ) down its body, and small [ ] plates run along its back.
@@ -521,11 +522,11 @@ function shoutandcomma(c, eyes, open) {
 NEW_MON.push(
  {n:'Parenthesaurus',op:'( )',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
   trait:{icon:'🦴',name:'Grouped',text:'A problem with parentheses hits double'},
-  quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)},
- {n:'Shoutandcomma',op:'mix',sym:'!',stratum:'pyramid',c:'#efe2c4',hits:6,boss:1,
-  trait:{icon:'🏺',name:'Unwrap',text:'At half HP it unwraps: powers of 10 and place value'},
-  quip:'unravels into a heap of bandages.',d:(c)=>shoutandcomma(c)}
+  quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)}
 );
+// The boss is in the game (the Parenthesis Pyramid's, wings.js); its trait, 🏺 Unwrap, is traits.js's.
+MON.push({n:'Shoutandcomma',op:'mix',sym:'!',stratum:'pyramid',c:'#efe2c4',hits:6,boss:1,
+  quip:'unravels into a heap of bandages.',d:(c)=>shoutandcomma(c)});
 // The mega form, The Megamummy: a pharaoh. Powering up: a gold and teal collar, then the striped
 // headdress and angry brows; then a crown, glowing gold eyes and a gold-banded dot.
 const TEAL = '#1f9e95';
@@ -816,13 +817,13 @@ export const BOSS_FORMS = {
     legend: { n: 'Golden Sigma Rex', quip: 'bows to the new ruler of the Tower.',
       d: () => legend(rexArt('url(#bf-gold)'), [[20, 100, 10], [176, 100, 8], [180, 196, 7], [30, 192, 6], [186, 12, 7]]) }
   },
-  // The Parenthesis Pyramid's boss (NEW_MON, 5th grade, not in the game yet).
+  // The Parenthesis Pyramid's boss (5th grade).
   Shoutandcomma: {
     mega: { n: 'The Megamummy',
       trait2: { icon: '🌪️', name: 'Sandstorm', text: 'Every 4th problem is a sandstorm: a miss costs 2 hearts' },
       quip: 'sinks back into its sarcophagus with a grumble.',
       d: (c) => megamummy(c, 3), power: (c, k) => megamummy(c, k) },
-    // From half HP it unwraps (🏺 Unwrap; app.js will swap the art when it's in the game).
+    // From half HP it unwraps (🏺 Unwrap: traits.js atHalf, app.js swaps the art).
     unwrapped: { n: 'Shoutandcomma', c: '#f4ecd8', quip: 'unravels into a heap of bandages.',
       d: (c) => shoutandcomma(c, null, true) },
     legend: { n: 'Golden Shoutandcomma', quip: 'bows, shining like a pharaoh, to a true math master.',

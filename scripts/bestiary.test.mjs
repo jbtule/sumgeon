@@ -7,7 +7,7 @@ import { WINGS, cursedMonster } from "../js/wings.js";
 const r = roster();
 assert.deepEqual(r.map((x) => x.m.n), ["Plusquito", "Minustaur", "Pipsqueak", "Chompers", "Trollar", "Slimelipsis", "Polly-Gon", "Rulerpillar", "Make-Ten Golem", "Quizard", "Equal Twins", "Doublet", "Triceraplus", "Haberhasher", "Tick-Tockus", "Graphzilla", "Judo Judy",
   "Margot-Rythm", "Squaresquatch", "The Centipede", "Timesaur", "Divvy", "Starbot", "Halfling", "Sigma Rex",
-  "Boomainder", "Quarterjack", "Dotty", "The Denominator"]);
+  "Boomainder", "Quarterjack", "Dotty", "The Denominator", "Shoutandcomma"]);
 assert.ok(r.every((x) => x.m && x.wing));
 assert.equal(new Set(r.map((x) => x.m.n)).size, r.length, "a monster in two strata is listed once, in the first");
 

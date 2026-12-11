@@ -41,7 +41,7 @@ import { roster, mastery, meet, beat, renamed, RENAMED } from "./bestiary.js";
 import { HEROES, CHALK, heroSvg, freePick, pickHero, curseCaptain, crackCurse, CURSE_HITS, resetTeam } from "./heroes.js";
 import * as sfx from "./sfx.js";
 import { say, stopSpeech, setVoice, speaking, cutOff, needSprites, spriteStatus, saveVoice, offlineStatus, onTalk, isTalking } from "./speech.js";
-import { start as startMusic, DEFAULT_LEVEL as MUSIC_LEVEL, STYLES as MUSIC_STYLES, MUSIC_CHOICES, musicChoice, tuneSeed, introSeconds, PREVIEW_MS } from "./music2.js";
+import { start as startMusic, DEFAULT_LEVEL as MUSIC_LEVEL, STYLES as MUSIC_STYLES, MUSIC_CHOICES, musicChoice, tuneSeed, introSeconds, PREVIEW_MS, IDS as MUSIC_IDS } from "./music2.js";
 import { byLevel, offlineLine } from "./offline.js";
 import { freshState as freshMoments, freshRun, decide as decideMoment, joined, heardOf, nameLine } from "./moments.js";
 import { playMoment } from "./slowmo.js";
@@ -226,6 +226,8 @@ const wingFor = (b) => WINGS.find((w) => w.band === b) || WINGS[0];
 const wing = () => wingFor(st.band);
 // A floor's art: a cursed digit is its hero, darkened (DESIGN.md §6.6).
 const cracksOf = (d) => (team.cracks || {})[d] || 0;
+// Shoutandcomma from half HP (🏺 Unwrap): its unwrapped form, in whatever form it fought (monsters.js).
+const unwrapped = (m) => bossForm(m, "unwrapped") || m;
 const monsterArt = (m, cls) => (m.cursed != null ? heroSvg(HEROES[m.cursed], { cursed: true, cls, cracks: cracksOf(m.cursed) }) : svg(m, cls));
 // The dungeon's version (DUNGEON_VERSION, its history and what it resets) lives in store.js, so
 // merge.js can tell a record from before a bump.
@@ -292,6 +294,9 @@ function loadPlayer() {
   // their start is raised so the Forge is open to them, but where they're playing (band), their
   // depths, stars, chapters and facts stay: they keep playing the Tower until they pick the Forge.
   if (st.grade >= 4 && st.start === "third") { st.start = "fourth"; saveSettings(); }
+  // The Parenthesis Pyramid (5th grade) the same way: a grade 5 player's start is raised to it, so
+  // it opens, and they keep playing where they are until they pick it.
+  if (st.grade >= 5 && st.start === "fourth") { st.start = "fifth"; saveSettings(); }
   if (!openWings(progress, recs, st.start).includes(wingFor(st.band).id)) { st.band = WINGS[0].band; saveSettings(); }
   sfx.setSfx(st.sfx);
   setVoice(st.voice);
@@ -1194,7 +1199,7 @@ function loadMonster(i, quiet) {
   // there's room (styles.css hides it on phones); a tap on the badge says both (traitTap).
   if (t) { badge.innerHTML = t2 ? `<span class="ti">${t.icon}${t2.icon}</span><span class="tn"> ${esc(t2.name)}</span>` : `${t.icon} ${esc(t.name)}`; badge.title = t2 ? `${t.text}. ${t2.text}` : t.text; }
   badge.classList.toggle("two", !!t2);
-  G.onFloor = 0; G.halved = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {}; G.cd = null; cdUI();
+  G.onFloor = 0; G.halved = false; G.unwrapNext = false; G.floorLost = 0; G.floorStreak = 0; G.floorSlow = false; G.barked = {}; G.cd = null; cdUI();
   if (!quiet) setMsg(m.form === "legend" ? `🌟 A legend awaits! Every kind of problem: ${t.icon} ${t.name} and ${t2.icon} ${t2.name}.` : t2 ? `👑 Mega boss! ${t2.icon} ${t2.name}: ${t2.text}` : m.form === "power" ? `${m.n} is getting stronger!` : t ? `${t.icon} ${t.name}: ${t.text}` : "Your answer is your attack.");
   $("mon").classList.toggle("mega", !!t2 && m.form !== "legend");
   $("mon").classList.toggle("legend", m.form === "legend");
@@ -1266,7 +1271,10 @@ function newProblem() {
   // Graphzilla's floor waits for one that asks charts, not the Quizard Queen, who'd hide nothing
   // in it. (Not one asked on any floor of this run waits until the run ends; its record keeps it.)
   const askable = (r) => { const f = factOf(r.key); return !!f && asks(m)(f.op, r.key); };
-  const due = G.retry.find((r) => r.after <= 0 && askable(r));
+  // Just unwrapped (Shoutandcomma, 🏺 Unwrap): the next problem is place value, as its line says
+  // ("Now, place value."), so a retry, spell, probe or borrowed review waits one problem.
+  const pvNow = !!G.unwrapNext; G.unwrapNext = false;
+  const due = !pvNow && G.retry.find((r) => r.after <= 0 && askable(r));
   if (due) G.retry.splice(G.retry.indexOf(due), 1);
   // Skipping ahead: while you answer fluently, each problem is a probe from a tier above.
   // And not the same kind of problem with the same answer as the last two, when there's a choice.
@@ -1278,13 +1286,14 @@ function newProblem() {
   const exam = G.exam ? examKey(PATHS[wing().id], recs, { used: G.exam.used, steps: G.exam.steps }) : null;
   if (exam) { G.exam.used.push(exam.key); G.exam.steps.push(exam.step); }
   G.examBand = exam ? exam.band : null;
-  const bk = exam ? exam.band : strandOf(m), f = flowOf(bk), avoidAns = G.recentAns || [], op = m.op === "mix" || bk !== st.band ? null : m.op, kinds = drawable(asks(m));
+  const bk = exam ? exam.band : strandOf(m), f = flowOf(bk), avoidAns = G.recentAns || [], op = m.op === "mix" || bk !== st.band ? null : m.op, kinds0 = drawable(asks(m)),
+    kinds = pvNow ? (o, key) => kinds0(o, key) && /^N/.test(String(key)) : kinds0;
   // What's open (the path's window, DESIGN.md §4.3): this band's levels in the open steps.
   const lv = levelsFor(bk);
   // Spell casting: about 1 problem in 6 is drawn as a sigil instead of typed (touch screens;
   // ?spells for every one): a fact already learned with a one-digit answer. It's picked before
   // probing, since a fluent player is probing nearly every problem and would never get one.
-  const spellTurn = !exam && !due && !m.blank && canSpell() && (SPELLS_ALWAYS || Math.random() < SPELL_SHARE);
+  const spellTurn = !exam && !due && !pvNow && !m.blank && canSpell() && (SPELLS_ALWAYS || Math.random() < SPELL_SHARE);
   const spell = spellTurn ? spellKey(bk, recs, { recent: G.recent, spells: G.spells, avoidAns, op, asks: kinds, open: lv.levels, review: lv.review }) : null;
   // The last few spells, across runs while the game is open, so the same one isn't cast fight after fight.
   if (spell) G.spells = [spell].concat(G.spells || []).slice(0, SPELL_MEMORY);
@@ -1304,12 +1313,12 @@ function newProblem() {
   // monster asking the stratum's band borrows BORROW_SHARE of its problems from the priority steps
   // it never asks (borrowFacts), asked and recorded in their own band (G.examBand, curBand).
   const reviewTime = reviewTimeOf(PATHS[wing().id], stepsNow().open, recs);
-  const borrowed = reviewTime && !forced && !exam && !due && !spell && !probe && !endless && bk === wing().band && m.form !== "legend" && Math.random() < BORROW_SHARE
+  const borrowed = reviewTime && !pvNow && !forced && !exam && !due && !spell && !probe && !endless && bk === wing().band && m.form !== "legend" && Math.random() < BORROW_SHARE
     ? borrowKey(borrowFacts(PATHS[wing().id], recs, m, Date.now(), stepsNow().open), G.recent, avoidAns) : null;
   if (borrowed) G.examBand = borrowed.band;
   const key = forced || (exam && exam.key) || spell || probe || (borrowed && borrowed.key)
-    || (endless && endlessKey(PATHS[wing().id], bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, asks: kinds, like: prefers(m), avoidAns }, lean)))
-    || choose(bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, op, asks: kinds, like: prefers(m), depth: G.depth, avoidAns, open: lv.levels, review: lv.review, steps: lv.steps, reviews, reviewTime }, lean));
+    || (endless && endlessKey(PATHS[wing().id], bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, asks: kinds, like: prefers(m, G.halved), avoidAns }, lean)))
+    || choose(bk, recs, Object.assign({ now: Date.now(), recent: G.recent, retry: due ? due.key : null, op, asks: kinds, like: prefers(m, G.halved), depth: G.depth, avoidAns, open: lv.levels, review: lv.review, steps: lv.steps, reviews, reviewTime }, lean));
   // Fourth down (Quarterjack): every 4th problem on the floor, counted as a charge is; a right
   // answer on it is a touchdown (traits.js hitBy, from the problem's down).
   const down = fourthDown(m, G.onFloor);
@@ -1320,7 +1329,14 @@ function newProblem() {
   G.charged = charged(m, G.onFloor++);
   $("charge").hidden = !G.charged;
   // Mega Judy's big throw (⚡ Black Belt) is charged the same way.
-  if (G.charged) { sfx.charge(); if (mega(m) && (m.base || m.n) === "Judo Judy") say("p", PHRASE.bigThrow, false, () => G.charged && !G.busy); else say("p", PHRASE.charged, false, () => G.charged && !G.busy); }
+  // The Megamummy's is a sandstorm (🌪️ Sandstorm).
+  if (G.charged) {
+    sfx.charge();
+    const live = () => G.charged && !G.busy, who = mega(m) && (m.base || m.n);
+    if (who === "Judo Judy") say("p", PHRASE.bigThrow, false, live);
+    else if (who === "Shoutandcomma") say("p", PHRASE.sandstorm, false, live);
+    else say("p", PHRASE.charged, false, live);
+  }
   G.cur = factOf(key);
   // A shape to draw hits for its strand's typical answer (learn.js drawHit). Without a touch screen
   // (a missed one coming back, or ?fact=), a counting problem about it instead.
@@ -1928,6 +1944,7 @@ function submit() {
       if (half) {
         setMsg(half.note, "good");
         if (half.split) { $("mon").innerHTML = `<div class="split">${monsterArt(m)}${monsterArt(m)}</div>`; }
+        if (half.unwrap) { $("mon").innerHTML = monsterArt(unwrapped(m)); say("p", PHRASE.unwrapped); G.unwrapNext = true; } // Shoutandcomma's bandages fall (🏺 Unwrap)
         if (half.curl) $("mon").classList.add("curled"); // the Megapede curls into a ring (🐛 Curl Up)
         if (half.countdown) { G.cd = half.countdown; cdUI(); if (half.curl) say("p", PHRASE.curled); else say("p", PHRASE.armorUp); }
       }
@@ -1980,6 +1997,7 @@ function miss(why) {
   const said = G.cur.fact || G.cur;
   say("q", spokenFact(said));
   if (cost > 1 && mega(G.floors[G.floor]) && (G.floors[G.floor].base || G.floors[G.floor].n) === "Judo Judy") say("p", PHRASE.bigThrowMiss);
+  else if (cost > 1 && mega(G.floors[G.floor]) && (G.floors[G.floor].base || G.floors[G.floor].n) === "Shoutandcomma") say("p", PHRASE.sandstormMiss);
   else if (cost > 1) say("p", PHRASE.chargedMiss);
   if (G.hearts > 0) saveRun("next"); else clearRun(); // a lost run can't be picked up again
   if (blocked) setTimeout(() => { G.next = true; openWorked(); }, 600);
@@ -2835,7 +2853,7 @@ function musicWanted() {
 }
 function musicNow(fadeMs) {
   const ctx = sfx.audioContext(), want = musicWanted() && ctx && ctx.state !== "closed";
-  const style = musicStyle(), id = wing().id, seed = tuneSeed(id, G.depth);
+  const style = musicStyle(), id = musicId(), seed = tuneSeed(id, G.depth);
   // Playing on a context that's gone (sfx remade it), or another style, stratum or depth's tune:
   // let it go at once.
   if (music && (musicCtx !== ctx || music.style !== style || music.id !== id || music.seed !== seed)) stopMusic(0);
@@ -2869,13 +2887,15 @@ function playPreview(style) {
   if (!ctx || ctx.state === "closed" || musicChoice(style) === "off") return;
   stopMusic(200);
   try {
-    const id = wing().id;
+    const id = musicId();
     preview = startMusic(ctx, style, id, ctx.destination, { seed: tuneSeed(id, G.depth || 1), level: MUSIC_LEVEL, fadeIn: 250, from: introSeconds(style, id), sprinkles: true });
     if (isTalking()) preview.duck(true);
   } catch (e) { preview = null; return; }
   previewTimer = setTimeout(() => stopPreview(), PREVIEW_MS);
   musicPickUI();
 }
+// The stratum's music: the Parenthesis Pyramid has none of its own yet, so it plays the Forge's.
+function musicId() { const id = wing().id; return MUSIC_IDS.includes(id) ? id : "forge"; }
 function stopPreview(fadeMs) {
   clearTimeout(previewTimer);
   const p = preview;
@@ -3106,6 +3126,7 @@ function keepGoing(R) {
     barked: s.barked && typeof s.barked === "object" ? s.barked : {}, exam: s.exam || null, examBand: s.examBand || null });
   const m = G.floors[G.floor], half = G.halved && G.hp > 0 ? atHalf(m) : null;
   if (half && half.split) $("mon").innerHTML = `<div class="split">${monsterArt(m)}${monsterArt(m)}</div>`;
+  if (half && half.unwrap) $("mon").innerHTML = monsterArt(unwrapped(m));
   // A countdown that was on (saved before 2026-11-29: none, so nothing to restore).
   G.cd = countdownFrom(s.cd, half); cdUI();
   if (G.cd && G.cd.kind === "curl") $("mon").classList.add("curled");
