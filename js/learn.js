@@ -9,7 +9,7 @@ import { facts } from "./problems.js";
 import { coinFacts, coinFactOf, COIN_LEVELS, makeFacts, MAKE_LEVELS } from "./coins.js";
 import { twoDigitFacts, twoLevel } from "./twodigit.js";
 import { balanceFacts, balanceFactOf, inSet, moreFacts, lessFacts, moreFactOf, MORE_LEVELS, compare1000Facts } from "./balance.js";
-import { hiddenFactOf, kinderHidden, firstHidden, canHide } from "./missing.js";
+import { hiddenFactOf, kinderHidden, firstHidden, secondHidden, canHide } from "./missing.js";
 import { timesTens, fractionFacts, fractionFactOf, roundFacts, roundFactOf, rectFacts, rectFactOf, fracCompareFacts, twoStepFacts } from "./third.js";
 import { threeFacts, threeFactOf, sumFacts, SUM_LEVELS } from "./three.js";
 import { arrayFacts, arrayFactOf, ARRAY_LEVELS } from "./arrays.js";
@@ -113,10 +113,12 @@ export const BANDS = {
   // then with it, then subtracting the same way): the school's order (two-digit work, then
   // three-digit numbers, then three-digit work).
   second: {
-    label: "2nd grade", grade: 2, hearts: 5, fluentMs: 6000, facts: () => twoDigitFacts().concat(pvFacts(), storyFacts(2)),
+    label: "2nd grade", grade: 2, hearts: 5, fluentMs: 6000, facts: () => twoDigitFacts().concat(secondHidden(), pvFacts(), storyFacts(2)),
     levels: [
       { name: "Add and subtract, no regrouping", has: twoLevel("Add ones", "Add tens and ones", "Subtract, no regrouping") },
       { name: "Add and subtract, regrouping", has: twoLevel("Add and regroup", "Subtract and regroup") },
+      // Missing addends (2.NBT.B.9, ★; missing.js secondHidden): 38 + □ = 62, counted up.
+      { name: "Missing addends within 100", has: (f) => f.set === "miss100", fluentMs: 8000 },
       // Story problems within 100, one step and then two (2.OA.A.1, taught in September with the
       // two-digit work): in the path's Two-digit add and subtract step.
       { name: "Story problems", has: (f) => f.op === "W" && f.set === "story", fluentMs: 12000 },
@@ -127,7 +129,9 @@ export const BANDS = {
       { name: "Add within 1000", has: twoLevel("Add within 1000"), fluentMs: 8000 },
       { name: "Add within 1000, regrouping", has: twoLevel("Add and regroup within 1000"), fluentMs: 10000 },
       { name: "Subtract within 1000", has: twoLevel("Subtract within 1000"), fluentMs: 8000 },
-      { name: "Subtract within 1000, regrouping", has: twoLevel("Subtract and regroup within 1000"), fluentMs: 10000 }
+      { name: "Subtract within 1000, regrouping", has: twoLevel("Subtract and regroup within 1000"), fluentMs: 10000 },
+      // The same standard past 100 (456 + □ = 800, 403 − □ = 245), after taking away.
+      { name: "Missing addends within 1000", has: (f) => f.set === "miss1000", fluentMs: 10000 }
     ]
   },
   // The Tables Tower, in a 3rd grade class's order (2026-12-05), as its path goes: rounding (with

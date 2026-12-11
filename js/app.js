@@ -683,6 +683,8 @@ function probUI() {
   // Fractions (the Tower) stacked, as the Tower shows them: 3/8 ○ 5/8. Big numbers (the Forge)
   // with commas, a little smaller.
   else if (p.sym && p.op === "○") box.innerHTML = `<span class="${p.big ? "cmp4" : ""}">${side("l", p.frac ? stacked(esc(p.l)) : esc(bigText(p.l)))} ${BLANK} ${side("r", p.frac ? stacked(esc(p.r)) : esc(bigText(p.r)))}</span>`;
+  // A missing addend within 1000 (456 + □ = 800), a little smaller, as a three-digit sum is.
+  else if (p.blank && p.fact && Math.max(p.x, p.fact.ans) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q).replace("□", BLANK)}</span>`;
   else if (p.blank || p.sym || p.op === "=") box.innerHTML = esc(p.q).replace("□", BLANK);
   // "7 or 4": which is more (K). The voice asks it; the answer box is the answer.
   else if (p.op === "more" || p.op === "less") box.innerHTML = `${side("l", p.x)} <small class="or">or</small> ${side("r", p.y)}`;

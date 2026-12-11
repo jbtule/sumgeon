@@ -40,7 +40,7 @@ assert.ok(lv("Subtract tens from a number").length === 16 && lv("Subtract tens f
   assert.ok(lv("Add within 1000").some((f) => f.y < 100) && lv("Subtract within 1000").some((f) => f.y < 100), "a two-digit number now and then");
   // The Mines' last four levels, in the school's order, after 10 and 100 more or less.
   const names = BANDS.second.levels.map((l) => l.name);
-  assert.deepEqual(names.slice(-5), ["10 and 100 more or less", "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
+  assert.deepEqual(names.slice(-6), ["10 and 100 more or less", "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping", "Missing addends within 1000"]);
   // Margot-Rythm's strand in the Tower: the same facts (the same keys), adding then subtracting.
   assert.equal(pool("addT").length, 88);
   assert.deepEqual(pool("addT").map((f) => f.op === "+" ? 0 : 1), pool("addT").map((f) => f.level));
@@ -62,7 +62,7 @@ assert.ok(big.every((f) => { const n = f.op === "+" ? Math.max(f.x, f.y) : f.x, 
 const hall = pool("first").filter((f) => f.level === BANDS.first.levels.findIndex((l) => l.name === "Add and subtract tens") && "+-".includes(f.op));
 assert.equal(hall.length, lv("Add tens").length + lv("Subtract tens").length + lv("10 more").length + lv("10 less").length + lv("Add tens to a number").length + lv("Subtract tens from a number").length);
 // The Mines also ask place value (placevalue.js, 76 facts), in two levels of their own.
-assert.equal(pool("second").filter((f) => f.op !== "#" && f.op !== "W").length, fs.length - hall.length);
+assert.equal(pool("second").filter((f) => f.op !== "#" && f.op !== "W" && !f.key.startsWith("□")).length, fs.length - hall.length);
 // And story problems (stories.js), one step and two.
 assert.equal(pool("second").filter((f) => f.op === "W").length, 18);
 assert.equal(pool("second").filter((f) => f.op === "#").length, 76);
@@ -83,7 +83,7 @@ assert.equal(hintFor({ op: "-", x: 405, y: 10, ans: 395 }, true).say, "10 less: 
 // strategy, not carrying); always on Margot-Rythm's floor, about a quarter of the time elsewhere.
 {
   const { stackable, stackOf, STACK_SHARE } = await import("../js/twodigit.js");
-  for (const p of pool("second").filter((f) => "+-".includes(f.op))) {
+  for (const p of pool("second").filter((f) => "+-".includes(f.op) && !f.key.startsWith("□"))) {
     const f = factOf(p.key, () => 0.9), s = stackOf(f, true);
     assert.ok(stackable(f) && s.stacked, p.key);
     assert.deepEqual([keyOf(s), s.ans, s.q], [keyOf(f), f.ans, f.q], "the same fact");

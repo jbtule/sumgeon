@@ -81,3 +81,40 @@ export function firstHidden() {
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
   return all.slice(0, 24);
 }
+// 2nd grade (2.NBT.B.9, ★: "use the relationship between addition and subtraction", missing addends
+// and fact families, to 1000): fixed samples with the second number hidden, each tagged `set`.
+// "miss100", 12 within 100 (38 + □ = 62, 74 − □ = 28); "miss1000", 24 within 1000 (456 + □ = 800,
+// 403 − □ = 245). Some reach a whole ten or hundred, the rest don't. The hidden number is always
+// 11 or more and never a whole hundred, so it's worked out, not seen. The guide's own sums come
+// back the other way round (287 + 359 = 646, 403 − 158 = 245).
+export const MISS_SETS = { miss100: [["+", "whole", 4], ["+", "any", 5], ["-", "any", 3]], miss1000: [["+", "whole", 5], ["+", "any", 11], ["-", "any", 8]] };
+const KEEP = { miss100: [], miss1000: [["+", "any", 287, 359], ["-", "any", 403, 158]] };
+let secondCache = null;
+export function secondHidden() {
+  if (secondCache) return secondCache;
+  const out = [];
+  Object.entries(MISS_SETS).forEach(([set, quotas], n) => {
+    let s = 4621 + n * 7919;
+    const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const pick = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+    const big = set === "miss1000", unit = big ? 100 : 10, used = new Set();
+    for (const [op, kind, count] of quotas) {
+      const got = KEEP[set].filter((k) => k[0] === op && k[1] === kind).map(([, , x, y]) => hiddenFact(op, x, y));
+      got.forEach((f) => { used.add(f.x); });
+      while (got.length < count) {
+        // known: the number shown that's counted up from; whole: the number counted up to.
+        const known = big ? pick(112, 780) : pick(13, 68), whole = kind === "whole" ? unit * pick(big ? 3 : 5, 10) : big ? pick(250, 989) : pick(41, 98), gap = whole - known;
+        if (gap < 11 || gap % 100 === 0 || known % 10 === 0 || (kind === "any" && whole % 10 === 0)) continue;
+        // Counting up crosses a hundred (a ten, within 100): otherwise it's a smaller problem.
+        if (Math.floor(known / unit) === Math.floor((whole - 1) / unit) || (big && gap < 40)) continue;
+        // Not both numbers already there: one problem a starting number.
+        const x = op === "+" ? known : whole;
+        if (used.has(x)) continue;
+        used.add(x);
+        got.push(hiddenFact(op, x, gap));
+      }
+      out.push(...got.map((f) => Object.assign(f, { set })));
+    }
+  });
+  return (secondCache = out);
+}
