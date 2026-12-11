@@ -133,6 +133,13 @@ for (const band of Object.keys(BANDS)) {
       assert.ok(after.say.includes(f.op === "R" ? `${f.quo} R ${f.rem}` : `${f.whole} and ${f.num}/${f.d}`), `${p.key}: ${after.say}`);
       continue;
     }
+    // 5th grade's three-key answers (Bigger, Smaller, Same than 1): a question before, never the
+    // word; the word after.
+    if (f.choices) {
+      assert.ok(before.say.endsWith("?") && !/bigger|smaller|exactly|the same as 1/i.test(before.say), `${p.key}: ${before.say}`);
+      assert.ok(after.say.endsWith(`is ${f.sym === "B" ? "bigger than 1" : f.sym === "S" ? "smaller than 1" : "exactly 1"}.`), `${p.key}: ${after.say}`);
+      continue;
+    }
     // A comparison's answer is its symbol: "3 + 4 ? 8" before, "3 + 4 < 8" after. A pattern asks
     // "What comes next?" (counting, as the guides teach it), not "5 + 1 = ?".
     assert.ok(f.op === "…" ? before.say.endsWith("?") && !/= \?$/.test(before.say) : before.say.endsWith(f.sym ? f.l + " ? " + f.r : "= ?"), `${p.key}: ${before.say}`);
@@ -179,7 +186,9 @@ function checkEquations(say, label, f) {
   say = say.replace(/\d+\/\d+/g, "F");
   // And so is a decimal (0.7 = 0.70), compared, not two numbers.
   say = say.replace(/\d*\.\d+/g, "F");
-  const filled = f && !f.sym ? say.replace(/□|(?<=^|[\s(])\?(?=$|[\s.,)])/g, String(f.ans)) : say.replace(/[?□]/g, "X");
+  // (A decimal or fraction answer, 5th grade's 4.7 or 5/6, fills in as one number too.)
+  const ans = /^\d*\.\d+$|\//.test(String(f && f.ans)) ? "F" : String(f && f.ans);
+  const filled = f && !f.sym ? say.replace(/□|(?<=^|[\s(])\?(?=$|[\s.,)])/g, ans) : say.replace(/[?□]/g, "X");
   for (const m of filled.matchAll(chain)) {
     const parts = m[0].split(" = ").filter((p) => !p.includes("X")).map(value);
     assert.ok(parts.every((v) => v === parts[0]), `${label}: ${m[0]} in "${say}"`);
@@ -229,7 +238,8 @@ let quiet = 0;
 for (const band of Object.keys(BANDS)) {
   for (const [f, key] of problems(band)) {
     // (A shape to draw has no number to give away: its ans is what the drawing hits for.)
-    if (f.op === "≈" || (f.op === "¢" && f.q === String(f.ans)) || f.draw) continue;
+    // (Rounding's number line shows the two places it's between, the Tower's and the Pyramid's.)
+    if (f.op === "≈" || (f.op === "Q" && f.kind === "r") || (f.op === "¢" && f.q === String(f.ans)) || f.draw) continue;
     // The hour is on the clock's face for everyone to see (it's reading it that's asked), and odd
     // and even's rule names the even digits (0, 2, 4, 6 and 8); patterns.test checks its count.
     if (f.op === "◐" || (f.op === "⌚" && (f.kind === "hour" || (f.kind === "time" && !f.m)))) continue;

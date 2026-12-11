@@ -568,7 +568,8 @@ function givenAnswer(p) {
     if (p.op === "R") return `${a} R ${b}`;
     if (p.op === "#") return `${a || "?"} tens and ${b || "?"} ones`;
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
-    if (p.op === "↔" || p.op === "Q") return `${a || "?"}/${b || "?"}`;
+    if (p.op === "↔" || p.op === "Q" || (p.op === "S" && p.frac)) return `${a || "?"}/${b || "?"}`;
+    if (p.op === "S") return `${a} ${b}/${p.D}`;
     return [a, b].filter(Boolean).join(" ");
   }
   if (G.input === "") return "";
@@ -578,6 +579,7 @@ function givenAnswer(p) {
     if (p.op === "P") return G.input === "P" ? "prime" : "composite";
     if (p.op === "ℓ") return keyWord(p, G.input);
     if (isYesNo(p)) return G.input === "Y" ? "Yes" : "No";
+    if (p.choices) return (keys3(p.choices).find(([k]) => k === G.input) || [, G.input])[1];
     return G.input;
   }
   return bigText(G.input);
@@ -688,9 +690,12 @@ function probUI() {
   // 5th grade (fifth.js): a box of cubes over its line ("V = □ cubic cm"), its hint drawn on it;
   // a decimal changed to a fraction typed whole, the top then the bottom ("0.6 = □/□").
   else if (p.op === "V") box.innerHTML = volumeSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
-  else if (p.op === "Q" && p.slots) box.innerHTML = `<span class="fline">${esc(p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
+  else if ((p.op === "Q" || p.op === "S") && p.slots && p.frac) box.innerHTML = `<span class="fline${p.lhs ? " wide4" : ""}">${esc(p.lhs || p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
+  // Bigger or smaller than 1? (5th grade's unlike fractions): the sum over its question; the
+  // Bigger, Smaller and Same keys answer (padUI "tri:").
+  else if (p.choices) box.innerHTML = `<span class="fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
   // A two-step story (3rd grade, third.js): the story over its line, "n = □" (the voice reads it).
-  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : p.story ? `<span class="story">${esc(p.text)}</span>` : "") + `<span class="${p.op === "∠" || p.story ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>`;
+  else if (p.parts) box.innerHTML = (p.op === "∠" ? angleSvg(p, { hint: G.hinted }) : p.story ? `<span class="story">${esc(p.text)}</span>` : "") + `<span class="${p.op === "∠" || p.story ? "find " : ""}fline${p.parts.join("").length > 15 ? " wide4" : ""}">${partsHTML(p)}</span>` + (p.under ? `<small class="to">${esc(p.under)}</small>` : "");
   // A comparison: each side in its own box, so Chompers can eat the bigger one (chompAct).
   // Fractions (the Tower) stacked, as the Tower shows them: 3/8 ○ 5/8. Big numbers (the Forge)
   // with commas, a little smaller.
@@ -731,7 +736,7 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQ".includes(p.op));
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQAS".includes(p.op));
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
@@ -760,7 +765,8 @@ const slotHTML = (i, p) => (p.slots ? `<span class="blank tslot${i ? " wait" : "
 function partsHTML(p) {
   let k = 0;
   // n (a letter for a number) and units (ft, in, kg) in Nunito: Bungee has only capitals.
-  const words = (t) => (p.op === "E" ? t.replace(/\bn\b/g, '<i class="var">n</i>') : p.op === "u" ? t.replace(/\b([a-zA-Z]+)\b/g, '<span class="unit">$1</span>') : t);
+  // A power of 10 (5th grade, "10^3") with its exponent raised.
+  const words = (t) => (p.op === "E" ? t.replace(/\bn\b/g, '<i class="var">n</i>') : p.op === "u" || p.units ? t.replace(/\b([a-zA-Z]+)\b/g, '<span class="unit">$1</span>') : t).replace(/\^(\d)/g, "<sup>$1</sup>");
   const out = p.parts.map((x) => (x === null ? slotHTML(k++, p) : words(esc(bigText(x)))));
   return out.map((x, i) => (p.parts[i] === null || !p.parts[i] ? x : stacked(x))).join("")
     .replace(/(<span class="blank[^"]*"[^>]*>\?<\/span>)\/(\d+)/g, '<span class="frac"><span>$1</span><span>$2</span></span>');
@@ -1007,7 +1013,10 @@ function shownFact(p, ans) {
     return `${SHAPE_LINE[p.kind]} = ${b(p.ans)}`;
   }
   // 4th grade's: "29 ÷ 4 = 7 R 1", "2 1/8 + 3/8 = 2 4/8", "Angle = 40°".
-  if (p.parts) return fourthLine(p, (v) => (bold ? `<b>${v}</b>` : String(v))).map((x, i) => (p.parts[i] === null ? x : esc(bigText(x)))).join("");
+  // 5th grade's: "1/2 + 3/4 is bigger than 1", "0.6 = 3/5", "1/2 + 1/3 = 5/6", "10³ = 1000".
+  if (p.choices) return `${esc(p.expr)} is ${b(p.sym === "B" ? "bigger than 1" : p.sym === "S" ? "smaller than 1" : "exactly 1")}`;
+  if ((p.op === "Q" || p.op === "S") && p.frac) return `${esc(p.lhs || p.num)} = ${b(p.ans)}`;
+  if (p.parts) return fourthLine(p, (v) => (bold ? `<b>${v}</b>` : String(v))).map((x, i) => (p.parts[i] === null ? x : esc(bigText(x)).replace(/\^(\d)/g, "<sup>$1</sup>"))).join("");
   if (p.sym) return bigText(p.q).replace("□", typeof ans === "string" && ans.startsWith("<b>") ? `<b>${esc(p.sym)}</b>` : p.sym);
   if (p.blank || p.op === "=" || p.op === "/" || p.op === "≈" || p.op === "▦") return filled(p, ans);
   // A side to find (4th grade): "Area 48, sides 6 and 8".
@@ -2360,6 +2369,7 @@ function lockHTML(p) {
   if (t.includes("□")) t = t.replace("□", B);
   else t += (p.op === "more" || p.op === "less" ? "<br>" : " = ") + B;
   if (p.op === "≈") t += `<small class="to">nearest ${bigText(p.to)}</small>`;
+  if (p.under) t += `<small class="to">${esc(p.under)}</small>`;
   return t;
 }
 const CHEST_TITLE = { locked: "A treasure chest!", open: "It's open!", shut: "Still locked" };
