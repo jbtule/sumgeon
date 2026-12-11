@@ -135,7 +135,7 @@ export const PATHS = {
   mines: [
     // Fluency within 20 (2nd grade's priority, i-Ready lessons 1–2): the Hall's facts as reviews.
     step("Review: within 20", [["first", "Within 20, not crossing 10"], ["first", "Crossing 10"], ["first", "Doubles and near doubles"]], ["Haberhasher", "Margot-Rythm"], 1, { review: true }),
-    step("Two-digit add and subtract", [["second", "Add and subtract, no regrouping"], ["second", "Add and subtract, regrouping"], ["second", "Story problems"], ["second", "Two-step story problems"]], ["Haberhasher", "Margot-Rythm"], 1, P),
+    step("Two-digit add and subtract", [["second", "Add and subtract, no regrouping"], ["second", "Add and subtract, regrouping"], ["second", "Missing addends within 100"], ["second", "Story problems"], ["second", "Two-step story problems"]], ["Haberhasher", "Margot-Rythm"], 1, P),
     // Counting coins and bills (2.GM.D.12), then making an amount with coins (2.GM.D.13), both
     // priority standards in the 2nd grade guide.
     step("Money", [["coins", "Pennies"], ["coins", "Nickels and pennies"], ["coins", "Dimes"], ["coins", "Quarters"], ["coins", "Dollar bills"], ["coins", "Bills and coins"],
@@ -145,7 +145,7 @@ export const PATHS = {
     step("Compare three-digit numbers", [["cmpM", "Compare three-digit numbers"]], ["Chompers"], 2, P),
     // Not a priority standard in the 2nd grade guide (2.NBT.B.10 is supporting).
     step("10 and 100 more or less", [["second", "10 and 100 more or less"]], ["Haberhasher"], 2),
-    step("Add and subtract within 1000", [["second", "Add within 1000"], ["second", "Add within 1000, regrouping"], ["second", "Subtract within 1000"], ["second", "Subtract within 1000, regrouping"]], ["Margot-Rythm", "Haberhasher"], 2, P),
+    step("Add and subtract within 1000", [["second", "Add within 1000"], ["second", "Add within 1000, regrouping"], ["second", "Subtract within 1000"], ["second", "Subtract within 1000, regrouping"], ["second", "Missing addends within 1000"]], ["Margot-Rythm", "Haberhasher"], 2, P),
     step("Up to four numbers", [["sumsM", "Three two-digit numbers"], ["sumsM", "Four two-digit numbers"]], ["Triceraplus"], 2),
     LENGTH("Measure with rulers", "lengthM", ["Inches on a ruler", "Centimeters on a ruler", "Feet and meters", "Not from 0", "More or fewer units?", "About how long?", "How much longer?", "Add and subtract lengths", "Add and subtract lengths to 100"], 3, true),
     CHARTS("chartsM", ["Picture graphs", "Bar graphs", "Line plots", "Line plots: the most"], 3),

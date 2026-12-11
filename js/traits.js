@@ -92,8 +92,8 @@ export function asks(m) {
   // Halfling: fractions, on the number line too, and comparing them (the Tower's only comparisons).
   if (k === "Halfling") return (op) => op === "/" || op === "↔" || op === "○";
   // Margot-Rythm (Carry the One, always stacked) asks only the Mines' sums and differences, not
-  // its place value.
-  if (k === "Margot-Rythm") return (op) => op === "+" || op === "-";
+  // its place value, nor its missing addends (456 + □ = 800 can't be stacked).
+  if (k === "Margot-Rythm") return (op, key) => (op === "+" || op === "-") && !String(key).startsWith("□");
   // Tick-Tockus tells time, Slimelipsis counts in patterns (and odd and even): their strands'.
   // In the Forge, Tick-Tockus converts time too (hours to minutes, weeks to days, and the stories
   // of hours and minutes, "Wub"), Rulerpillar every other measurement (below), and Polly-Gon asks

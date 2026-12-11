@@ -150,7 +150,7 @@ import { lookOf, LOOKS } from "../js/monsters.js";
   assert.equal(hitBy(mon("Haberhasher"), 42, "42", false, P("+", 27, 15)).mult, 1, "only Margot-Rythm");
   assert.equal(hitBy(mg, 42, "42", false).mult, 1, "no problem, no double");
   // It asks the Mines' + and −, and the regrouping level has both kinds.
-  assert.ok(asked("Margot-Rythm", "second").length === poolOf("second").filter((f) => f.op !== "#" && f.op !== "W").length, "not place value or stories");
+  assert.ok(asked("Margot-Rythm", "second").length === poolOf("second").filter((f) => f.op !== "#" && f.op !== "W" && !f.key.startsWith("□")).length, "not place value, stories or missing addends");
   const regroupLevel = poolOf("second").filter((f) => f.level === 1).map((f) => factOf(f.key, () => 0.9));
   assert.ok(regroupLevel.every(regroups), "every fact in the regrouping level regroups");
 

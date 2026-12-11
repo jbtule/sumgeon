@@ -28,14 +28,15 @@ for (const band of Object.keys(BANDS)) {
 }
 // Each stratum asks only its grade's facts (DESIGN.md §4.1), its levels in the school's order.
 const names = (b) => BANDS[b].levels.map((l) => l.name);
-// L counts the levels other than story problems (stories.js), as they were before them, so these
-// checks keep their numbers; the stories are checked in stories.test.mjs.
-const plain = (b) => BANDS[b].levels.map((l, i) => i).filter((i) => !/story problems/i.test(BANDS[b].levels[i].name));
+// L counts the levels other than story problems (stories.js) and 2nd grade's missing addends, as
+// they were before them, so these checks keep their numbers; those are checked in stories.test.mjs
+// and missing1000.test.mjs.
+const plain = (b) => BANDS[b].levels.map((l, i) => i).filter((i) => !/story problems|missing addends/i.test(BANDS[b].levels[i].name));
 const at = (b, L) => pool(b).filter((p) => p.level === plain(b)[L]).map((p) => factOf(p.key, () => 0.9));
 assert.deepEqual(names("kinder"), ["Within 5, with zero", "Within 10", "Story problems", "10 and some more", "Make 10 and number bonds"]);
 assert.deepEqual(names("first"), ["Within 20, not crossing 10", "Crossing 10", "Unknown addends", "Story problems", "Doubles and near doubles", "The equal sign", "Compare with < = >", "Tens and ones", "Add and subtract tens", "Add two-digit numbers", "Add two-digit numbers, regrouping"]);
-assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Story problems", "Two-step story problems", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
-  "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping"]);
+assert.deepEqual(names("second"), ["Add and subtract, no regrouping", "Add and subtract, regrouping", "Missing addends within 100", "Story problems", "Two-step story problems", "Hundreds, tens and ones", "Tens in a number", "10 and 100 more or less",
+  "Add within 1000", "Add within 1000, regrouping", "Subtract within 1000", "Subtract within 1000, regrouping", "Missing addends within 1000"]);
 // The Tower in a 3rd grade class's order (2026-12-05): rounding first (with adding and subtracting
 // within 1000, the addT strand), all of × before ÷, × tens, area and perimeter, then fractions.
 assert.deepEqual(names("third"), ["Rounding", "× 0, 1, 2, 5 and 10", "× 3, 4 and 6", "× 7, 8 and 9", "÷ 1, 2, 5 and 10", "÷ 3, 4 and 6", "÷ 7, 8 and 9", "Two steps with n", "Two-step stories", "× tens", "Area and perimeter", "More area and perimeter", "Fractions of a shape", "Fractions on a number line", "Equal fractions", "Compare fractions"]);

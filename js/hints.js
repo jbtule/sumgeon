@@ -430,6 +430,7 @@ function hiddenHint(f, worked) {
       say: worked ? `${whole} is a full ten and ${known} more. ${line}` : `${whole} is a full frame and ${known} more. How many in the full frame? ${line}`,
       grownups: "Teen numbers as 10 and some more: 14 is a full ten and 4, so □ + 4 = 14 asks for the ten." };
   }
+  if ((f.op === "+" || f.op === "-") && f.blank === "y" && Math.max(f.fact.x, f.fact.ans) > 20) return missingBigHint(f, worked);
   if (f.op === "+") {
     const crosses = known < 10 && whole > 10;
     // Before answering, the first hop (to 10) only: the rest, and adding the hops, are the kid's.
@@ -439,6 +440,19 @@ function hiddenHint(f, worked) {
   }
   const inv = f.inverse, h = hintFor(inv, worked);
   return { model: h.model, say: `${f.q} → ${inv.x} ${SYM[inv.op]} ${inv.y} = ${end}`, grownups: h.grownups };
+}
+
+// 2nd grade's missing addends (2.NBT.B.9): 456 + □ = 800 counts up from the number shown, to the
+// next ten, the next hundred, by hundreds, then the rest, on an open number line; 403 − □ = 245 is
+// the same family, 245 + □ = 403. Before answering, only the first jump is worked.
+function missingBigHint(f, worked) {
+  const add = f.op === "+", from = add ? f.fact.x : f.fact.ans, to = add ? f.fact.ans : f.fact.x, unit = to - from >= 100 || Math.floor(from / 100) !== Math.floor((to - 1) / 100) ? 100 : 10;
+  const ten = Math.ceil(from / 10) * 10, next = Math.ceil(from / unit) * unit, base = Math.floor(to / unit) * unit;
+  const stops = [from, ten, next, base, to].filter((v, i, a) => a.indexOf(v) === i && v >= from && v <= to).sort((a, b) => a - b);
+  const jumps = stops.slice(1).map((v, i) => v - stops[i]), family = add ? "" : `Think addition: ${from} + □ = ${to}. `;
+  const count = jumps.length < 2 ? `Count up from ${from} to ${to}.` : worked ? `Count up from ${from}: ${jumps.join(" + ")} = ${f.ans}.` : `Count up from ${from}: +${jumps[0]} to ${stops[1]}, then on to ${to}. Add your jumps.`;
+  return { model: hops(from, to, stops.slice(1, -1), worked, 1), say: `${family}${count} □ = ${worked ? f.ans : "?"}`,
+    grownups: "Missing addends: 456 + □ = 800 asks how far it is from 456 to 800, so kids count up on an open number line, to the next ten, the next hundred, then by hundreds, and add up the jumps. 403 − □ = 245 is the same fact family: 245 + □ = 403." };
 }
 
 // Zero and one (K and 3rd grade).
@@ -1139,6 +1153,7 @@ export const STRATEGIES = [
   { title: "Make 10 partners", grade: "K", f: hiddenFact("+", 7, 3) },
   { title: "Number bonds", grade: "K", f: hiddenFact("+", 4, 2) },
   { title: "The missing number", grade: "1st", f: hiddenFact("+", 7, 8) },
+  { title: "Missing addends", grade: "2nd", f: hiddenFact("+", 456, 344) },
   { title: "Draw and cross out", grade: "K", f: { op: "-", x: 9, y: 4 } },
   { title: "10 and some more", grade: "K–1st", f: { op: "+", x: 10, y: 4 } },
   { title: "Make 10", grade: "1st", f: { op: "+", x: 8, y: 5 } },
