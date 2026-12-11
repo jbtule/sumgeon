@@ -709,6 +709,26 @@ h1 b{color:var(--coral);font-weight:400}
 .prob .pnum{font-size:1.6em;line-height:1}
 .pad.tfpad .pressed{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 var(--dark);filter:brightness(1.3)}
 .pad.locked{pointer-events:none}
+/* The Parenthesis Pyramid's pads (5th grade, js/keypads.js). The . key: the digits, . and delete in
+   three columns, Hit! a tall key beside them, so the pad stays four rows. */
+.pad.decpad{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.9fr);grid-auto-flow:row}
+.pad.decpad .go{grid-column:4;grid-row:1/5}
+.pad.decpad .dot{font-size:34px;line-height:.6}
+
+/* Three keys (Bigger, Smaller, Same; Always, Sometimes, Never): three big keys across, four rows tall. */
+.pad.tfpad.tripad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad.tripad .tfk{font-size:clamp(14px,4.2vw,22px)}
+.pad .k3.yes{background:#2b4f3a}.pad .k3.yes b{color:#7fdc8a}
+.pad .k3.no{background:#4f2b2f}.pad .k3.no b{color:#ff8a7f}
+.pad .k3.same{background:#3f3a24}.pad .k3.same b{color:var(--gold)}
+.pad .k3.up{background:#1f4a4a}.pad .k3.up b{color:#5fe0d4}
+.pad .k3.down{background:#3a2f55}.pad .k3.down b{color:#c9a8ff}
+/* The coordinate plane: the plane where the keys were, Clear and Hit! beside it (the spell pad's way). */
+.pad.gridpad{grid-template-columns:minmax(0,1fr) clamp(72px,19%,104px);grid-template-rows:repeat(4,var(--key))}
+.pad.gridpad .planebox{grid-column:1;grid-row:1/-1;height:calc(var(--key) * 4 + var(--gap) * 3);border-radius:16px;background:var(--dark);display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:crosshair}
+.pad.gridpad .planebox svg{height:100%;width:auto;max-width:100%;display:block}
+.pad.gridpad .del{grid-column:2;grid-row:1/3;min-height:0;font:900 16px Nunito,sans-serif}
+.pad.gridpad .go{grid-column:2;grid-row:3/5;min-height:0}
 /* Typed ones first (a stacked problem, app.js probUI): delete takes back the leftmost digit, so it points right. */
 .pad.rtl .del svg{transform:scaleX(-1)}
 /* A two- or three-digit sum stacked in columns (app.js stackHTML): the sign in its own column,

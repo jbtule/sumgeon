@@ -11,6 +11,7 @@ import { findSvg, FIND_KINDS } from "./findshapes.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
 import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
+import { typeDecimal, decimalRight, fracRight, keys3, key3Of, snapPoint, gridSvg, pointRight, DEC_KEYS, GRID_BOX } from "./keypads.js";
 import { solidView } from "./solidgl.js";
 import { hintFor, STRATEGIES } from "./hints.js";
 import { openStore, displayName, DUNGEON_VERSION, DUNGEON_KEYS, LEARNING_RESETS } from "./store.js";
@@ -521,7 +522,7 @@ function ansUI() {
   $("ans").textContent = shown; fitAns($("ans"), shown);
   // A whole time in two slots (Tick-Tockus): the one being typed glows, the one to come waits,
   // and Hit! says which: "Hour ✓", then "Minutes!".
-  const go = $("pad").dataset.mode === "num" ? $("pad").querySelector('[data-k="go"]') : null;
+  const go = $("pad").dataset.mode === "num" || $("pad").dataset.mode === "dec" ? $("pad").querySelector('[data-k="go"]') : null;
   if (G.cur && G.cur.slots && G.slot) {
     G.slot.vals.forEach((v, i) => {
       const b = $("blank" + i);
@@ -531,9 +532,10 @@ function ansUI() {
     });
     // Dollars and cents (Trollar) the same way: "Dollars ✓", then "Cents!".
     // 4th grade's problems name their own slots (fourth.js): "Quotient ✓", then "Remainder!"; "Whole ✓", then "Numerator!".
-    const own = G.cur.slotNames, [first, last] = own ? [own[0] + " ✓", own[1] + "!"] : G.cur.op === "$" ? ["Dollars ✓", "Cents!"] : ["Hour ✓", "Minutes!"];
-    const what = own ? own.map((w) => w.toLowerCase()) : G.cur.op === "$" ? ["dollars", "cents"] : ["hour", "minutes"];
-    if (go) { go.textContent = G.slot.at ? last : first; go.classList.add("longkey"); go.setAttribute("aria-label", G.slot.at ? `Attack with the ${what[1]}` : `The ${what[0]} ${"$#".includes(G.cur.op) ? "are" : "is"} done`); }
+    // A mixed number has three ("Whole ✓", "Top ✓", "Bottom!"): each but the last says it's done.
+    const own = G.cur.slotNames, names = own || (G.cur.op === "$" ? ["Dollars", "Cents"] : ["Hour", "Minutes"]), at = G.slot.at, end = at === G.slot.vals.length - 1;
+    const what = names.map((w) => w.toLowerCase());
+    if (go) { go.textContent = end ? names[at] + "!" : names[at] + " ✓"; go.classList.add("longkey"); go.setAttribute("aria-label", end ? `Attack with the ${what[at]}` : `The ${what[at]} ${G.cur.op === "$" && !own ? "are" : "is"} done`); }
   } else if (go && go.textContent !== "Hit!") { go.textContent = "Hit!"; go.classList.remove("longkey"); go.setAttribute("aria-label", "Attack"); }
   // The slimes (Slimelipsis): the □ slime fills as you type.
   if (G.cur && G.cur.op === "…") $("prob").innerHTML = slimeRow(G.cur);
@@ -720,7 +722,7 @@ function probUI() {
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
   document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓW".includes(p.op));
-  padUI(p.spell ? "spell" : p.draw ? "draw" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
+  padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
@@ -1367,6 +1369,7 @@ function presentProblem(key, flipped, restored, elapsed) {
   G.input = ""; G.busy = false; G.hinted = false; G.t0 = performance.now() - (elapsed || 0);
   G.marks = { carry: [], gives: [] }; // regrouping marks clear with each problem
   G.slot = G.cur.slots ? { at: 0, vals: G.cur.slots.map(() => "") } : null;
+  G.point = null; // the dot placed on the coordinate plane (the Pyramid's, keypads.js)
   G.tfDone = false;
   // The dot flash: shown, then hidden after FLASH_DOTS_MS (flashHide).
   G.flash = G.cur.op === "⁙" ? { shown: true, peeked: false, grouped: false } : null;
@@ -1800,8 +1803,9 @@ function submit() {
   // A comparison's answer is its symbol (<, = or >); everything else is a number.
   // A drawn shape was judged as it was cast (castShape).
   // An estimate (length) is right within its near: 1 inch, or 2 centimeters.
-  const right = G.cur.draw ? G.drawn === "right" : G.cur.near != null ? G.input !== "" && Math.abs(Number(G.input) - G.cur.ans) <= G.cur.near : G.cur.slots ? G.slot.vals.every((v, i) => v !== "" && Number(v) === G.cur.slots[i] && (!G.cur.slotDigits || !G.cur.slotDigits[i] || v.length === G.cur.slotDigits[i])) : G.cur.sym ? G.input === G.cur.sym : Number(G.input) === G.cur.ans;
+  const right = G.cur.grid ? pointRight(G.point, G.cur.point) : G.cur.frac && G.cur.slots ? fracRight(G.slot.vals, G.cur.frac, { simplest: G.cur.simplest }) : G.cur.dec ? decimalRight(G.input, G.cur.ans) : G.cur.draw ? G.drawn === "right" : G.cur.near != null ? G.input !== "" && Math.abs(Number(G.input) - G.cur.ans) <= G.cur.near : G.cur.slots ? G.slot.vals.every((v, i) => v !== "" && Number(v) === G.cur.slots[i] && (!G.cur.slotDigits || !G.cur.slotDigits[i] || v.length === G.cur.slotDigits[i])) : G.cur.sym ? G.input === G.cur.sym : Number(G.input) === G.cur.ans;
   if (right && G.fix) { G.fix.done = true; probUI(); ansUI(); }
+  if (G.cur.grid) planeUI(true); // the plane shows the right point once answered
   if (right) {
     G.busy = true; G.solved++;
     if (!G.hinted) G.streak++;
@@ -5175,8 +5179,18 @@ function press(k) {
     if (k === "clear" || k === "del") { sfx.tick(); sigilReset(); }
     return; // digits wait for the number pad
   }
+  // The coordinate plane (the Pyramid's): Clear takes the dot away, Hit! answers once there is one.
+  if (G.cur && G.cur.grid) {
+    if (k === "go") return G.point ? submit() : undefined;
+    if (k === "clear" || k === "del") { sfx.tick(); G.point = null; G.input = ""; planeUI(); }
+    return;
+  }
   if (G.cur && G.cur.slots && G.slot) return slotPress(k);
   if (G.cur && G.cur.make && G.make) return makeTap(k);
+  // Three keys (Bigger, Smaller, Same; Always, Sometimes, Never): a tap answers, as True or False.
+  if (G.cur && G.cur.choices) return tfPress(key3Of(G.cur.choices, k) || k);
+  // A decimal (the Pyramid's . key): one point, to the thousandths (keypads.js typeDecimal).
+  if (G.cur && G.cur.dec && k !== "go") { if (!/^[0-9.]$/.test(k) && k !== "del") return; sfx.tick(); G.input = typeDecimal(G.input, k); return ansUI(); }
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
   if (G.cur && (G.cur.op === "✓" || G.cur.op === "P" || (G.cur.op === "ℓ" && G.cur.sym) || (G.cur.op === "◇" && (G.cur.kind === "which" || G.cur.kind === "is")))) return tfPress(k);
   if (G.fix && !G.fix.swapped && k !== "go") fixSwap();
@@ -5200,7 +5214,7 @@ const TF_PRESS_MS = 160;
 function tfPress(k) {
   // A 3D shape: a tile, or 1 to 4 on a keyboard (the tiles in order).
   if (G.cur.op === "◇" && G.cur.kind === "which" && /^[1-4]$/.test(k)) k = pickOrder(G.cur)[Number(k) - 1];
-  const keys = G.cur.op === "◇" && G.cur.kind === "which" ? SOLID_IDS : [...(isYesNo(G.cur) ? "YN" : G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
+  const keys = G.cur.choices ? keys3(G.cur.choices).map((x) => x[0]) : G.cur.op === "◇" && G.cur.kind === "which" ? SOLID_IDS : [...(isYesNo(G.cur) ? "YN" : G.cur.op === "P" ? "PC" : G.cur.op === "ℓ" ? lengthKeys(G.cur).map((x) => x[0]).join("") : "TF")];
   if (!keys.includes(k)) return;
   sfx.tick();
   G.input = k; G.busy = true;
@@ -5253,9 +5267,10 @@ function fixSwap() { G.fix.swapped = true; probUI(); ansUI(); }
 function slotPress(k) {
   const s = G.slot, cur = s.vals[s.at];
   if (k === "go") {
-    if (s.at === 1) return submit();
+    if (s.at === s.vals.length - 1) return submit();
     if (!cur) return;
-    sfx.tick(); s.at = 1; ansUI();
+    sfx.tick(); s.at++; ansUI();
+    if (s.at > 1) return; // a mixed number's third slot: said once, by its first
     if (G.cur.slotSay === "nowRemainder") { if (once("remainder", 2)) say("p", PHRASE.nowRemainder, false, asked(G.cur)); }
     else if (G.cur.slotSay === "nowDenominator") { if (once("denominator", 2)) say("p", PHRASE.nowDenominator, false, asked(G.cur)); }
     else if (G.cur.slotSay === "nowOnes") { if (once("nowOnes", 2)) say("p", PHRASE.nowOnes, false, asked(G.cur)); }
@@ -5845,7 +5860,26 @@ const KEY_LABEL = { del: [DEL_ICON, "Delete"], go: ["Hit!", "Attack"], "<": ["<"
 function padUI(mode) {
   const pad = $("pad"), cmp = mode === "cmp", drawn = mode === "spell" || mode === "draw";
   if (pad.dataset.mode === mode) { if (drawn) sigilReset(); return; }
-  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc"); pad.classList.remove("pickpad", "makepad");
+  pad.dataset.mode = mode; pad.classList.toggle("cmp", cmp); pad.classList.toggle("spell", drawn); pad.classList.toggle("tfpad", mode === "tf"); pad.classList.toggle("pcpad", mode === "pc"); pad.classList.remove("pickpad", "makepad", "decpad", "tripad", "gridpad");
+  // The Pyramid's (5th grade, keypads.js): the number pad with a . key, Hit! a tall key beside it.
+  if (mode === "dec") {
+    pad.classList.add("decpad");
+    pad.innerHTML = DEC_KEYS.map((k) => { const [t, a] = KEY_LABEL[k] || (k === "." ? [".", "Point"] : [k, k]); return `<button type="button" data-k="${k}" class="${k === "go" ? "go" : k === "del" ? "del" : k === "." ? "dot" : ""}" aria-label="${a}">${t}</button>`; }).join("");
+    return;
+  }
+  // Three big keys, each a mark over its word, as True and False's two.
+  if (mode.startsWith("tri:")) {
+    pad.classList.add("tfpad", "tripad");
+    pad.innerHTML = keys3(mode.slice(4)).map(([k, word, mark, tone]) => `<button type="button" data-k="${k}" class="tfk k3 ${tone}" aria-label="${word}"><b>${mark}</b>${word}</button>`).join("");
+    return;
+  }
+  // The coordinate plane: tap where the point goes (the nearest crossing), Clear, Hit!.
+  if (mode.startsWith("grid:")) {
+    pad.classList.add("gridpad");
+    pad.innerHTML = `<div class="planebox" id="plane"></div><button type="button" data-k="clear" class="del" aria-label="Clear the point">Clear</button><button type="button" data-k="go" class="go" aria-label="Attack">Hit!</button>`;
+    planeUI();
+    return;
+  }
   if (mode === "tf") {
     pad.innerHTML = `<button type="button" data-k="T" class="tfk yes" aria-label="True"><b>✓</b>True</button><button type="button" data-k="F" class="tfk no" aria-label="False"><b>✗</b>False</button>`;
     return;
@@ -5898,6 +5932,21 @@ function padKeysHTML(mode, goLabel) {
 }
 padUI("num");
 $("pad").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
+// The coordinate plane in the pad (keypads.js gridSvg): the dot placed, and once answered the right
+// point too. A tap on it puts the dot on the nearest crossing.
+function planeUI(answered) {
+  const el = $("plane");
+  if (!el || !G.cur || !G.cur.grid) return;
+  el.innerHTML = gridSvg(G.cur.grid, { point: G.point, answer: answered ? G.cur.point : null, label: G.point ? `The point (${G.point.x}, ${G.point.y})` : "The coordinate plane: tap where the point goes" });
+}
+$("pad").addEventListener("pointerdown", (e) => {
+  const svgEl = e.target.closest && e.target.closest("#plane svg");
+  if (!svgEl || !G.cur || !G.cur.grid || G.busy) return;
+  const r = svgEl.getBoundingClientRect(), k = GRID_BOX / Math.min(r.width, r.height);
+  const pt = snapPoint(G.cur.grid, (e.clientX - r.left - (r.width - Math.min(r.width, r.height)) / 2) * k, (e.clientY - r.top - (r.height - Math.min(r.width, r.height)) / 2) * k);
+  if (!pt) return;
+  e.preventDefault(); sfx.tick(); G.point = pt; G.input = `${pt.x},${pt.y}`; planeUI();
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { if (G.paused) { if ($("resume")) resume(); } else if ($("ov").hidden) pause(); return; }
   // A chest's lock takes the keyboard while its pad is up.
@@ -5910,7 +5959,7 @@ document.addEventListener("keydown", (e) => {
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if ("<=>".includes(e.key) && e.key) press(e.key);
   else if (e.key === ",") press("<");
-  else if (e.key === ".") press(">");
+  else if (e.key === ".") press(G.cur && G.cur.dec ? "." : ">");
   else if (e.key === "Backspace") press("del");
   else if (e.key === "Enter") { e.preventDefault(); press("go"); }
   // Length's two keys on a keyboard: L and S, Y and N, M and F.
