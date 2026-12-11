@@ -69,6 +69,14 @@
   textarea{width:100%;min-height:64px;border-radius:10px;border:2px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;padding:8px}
   .formbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   .g-forms{display:grid;gap:14px}
+  .py-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+  .py-fight{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:14px;background-size:cover;background-position:center}
+  .py-box{position:relative;border-radius:12px;background:radial-gradient(ellipse 60% 45% at 50% 70%,#ffd9a033,#0000 70%),var(--wall-pyramid);padding:28px 8px 8px;box-shadow:inset 0 0 0 2px #0c171c}
+  .py-box svg{width:100%;height:auto}.py-name{position:absolute;top:6px;left:8px;right:8px;display:flex;gap:6px;align-items:center;font-size:12px}.py-name i{flex:1;height:8px;border-radius:4px;background:#ff5a4e;box-shadow:0 0 0 2px #0c171c}
+  .py-side{border:2px solid;border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;backdrop-filter:blur(10px)}
+  .py-prob{font-family:Bungee,sans-serif;font-size:18px;text-align:center}.py-prob span{display:inline-block;min-width:34px;border:2px dashed;border-radius:8px}
+  .py-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.py-pad span{font-family:Bungee,sans-serif;text-align:center;padding:6px 0;border-radius:8px;border:2px solid}
+  .py-tile{height:140px;margin-top:10px}.py-map{max-width:360px;border-radius:10px;overflow:hidden}.py-map svg{display:block;width:100%;height:auto}.py-far{max-width:240px;height:520px;overflow:hidden;border-radius:10px}.py-far svg{width:100%;height:auto}
   .g-looks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.g-looks span{display:flex;flex-direction:column;align-items:center;width:76px;font-size:11px;text-align:center}.g-looks svg{width:64px;height:64px}.g-looks i{font-style:normal;opacity:.8}
   .g-formrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
   .g-form .g-title b{font-size:.8em;overflow-wrap:anywhere}
@@ -136,7 +144,7 @@
   <div class="bar">
     <span class="seglabel">Wall</span>
     <span class="seg" role="group" aria-label="Wall" id="walls">
-      <button type="button" data-wall="home" aria-pressed="true">Its stratum</button><button type="button" data-wall="plain" aria-pressed="false">Plain</button><button type="button" data-wall="cellar" aria-pressed="false">Cellar</button><button type="button" data-wall="hall" aria-pressed="false">Hall</button><button type="button" data-wall="mines" aria-pressed="false">Mines</button><button type="button" data-wall="tower" aria-pressed="false">Tower</button><button type="button" data-wall="forge" aria-pressed="false">Forge</button><button type="button" data-wall="all" aria-pressed="false">All five</button>
+      <button type="button" data-wall="home" aria-pressed="true">Its stratum</button><button type="button" data-wall="plain" aria-pressed="false">Plain</button><button type="button" data-wall="cellar" aria-pressed="false">Cellar</button><button type="button" data-wall="hall" aria-pressed="false">Hall</button><button type="button" data-wall="mines" aria-pressed="false">Mines</button><button type="button" data-wall="tower" aria-pressed="false">Tower</button><button type="button" data-wall="forge" aria-pressed="false">Forge</button><button type="button" data-wall="pyramid" aria-pressed="false">Pyramid</button><button type="button" data-wall="all" aria-pressed="false">All six</button>
     </span>
   </div>
   <div class="bar">
@@ -154,6 +162,9 @@
   <h2>Boss forms</h2>
   <p class="g-meta">Each boss across a chapter's five depths: the boss (depths 1 and 2), powering up (depths 3 and 4), its mega form (every 5th depth: crowned, with a second trait), then its Legend form (in gold, with the mega trait too, once its stratum's priority facts are all mastered).</p>
   <div class="g-forms" id="formsGrid"></div>
+  <h2>The Parenthesis Pyramid</h2>
+  <p class="g-meta">5th grade's stratum, drawn ahead of the game (DESIGN.md §4.7): its fight and its pieces of the map, from made-up progress.</p>
+  <div id="pyramidGrid"></div>
   <h2>Heroes</h2>
   <div class="g-grid" id="heroGrid"></div>
   <h2>Clothing</h2>
