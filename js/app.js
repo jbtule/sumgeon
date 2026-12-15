@@ -9,7 +9,7 @@ import * as TF from "./tenframe.js";
 import { picSvg, fillSvg } from "./compose.js";
 import { findSvg, FIND_KINDS } from "./findshapes.js";
 import { chargeFor, chargeIn, chargeAtIn, chargedHit, chargeBadge, chargePop, problemScale, oneHit, effortTag } from "./charge.js";
-import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD } from "./shapes.js";
+import { countSvg, readShape, judgeShape, cleanFor, isDrawKey, SHAPE_LINE, SHAPE_CODE, article, cutGuide, judgeCut, cutSegment, standardCut, CUT_WORD, categorySvg } from "./shapes.js";
 import { SOLID_IDS } from "./solids.js";
 import { typeDecimal, decimalRight, fracRight, keys3, key3Of, snapPoint, gridSvg, pointRight, DEC_KEYS, GRID_BOX } from "./keypads.js";
 import { solidView } from "./solidgl.js";
@@ -20,7 +20,7 @@ import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings,
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
-import { volumeSvg } from "./fifth.js";
+import { volumeSvg, solidSvg } from "./fifth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
 import { flashSvg, FLASH_DOTS_MS, asksOf, nextAsk } from "./flash.js";
@@ -691,6 +691,11 @@ function probUI() {
   // a decimal changed to a fraction typed whole, the top then the bottom ("0.6 = □/□").
   else if (p.op === "V") box.innerHTML = volumeSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
   else if ("QSTU".includes(p.op) && p.slots && p.frac) box.innerHTML = `<span class="fline${p.lhs ? " wide4" : ""}">${esc(p.lhs || p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
+  // Shapes in a hierarchy (5th grade, Polly-Gon): the two shapes over the statement and "Always,
+  // sometimes or never?" (the three keys answer); a prism or a pyramid over "Faces = □". Their
+  // hints are drawn on the picture.
+  else if (p.op === "H" && p.choices) box.innerHTML = categorySvg({ kind: "is", subj: p.subj, cat: p.cat }, { hint: G.hinted }) + `<span class="find fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
+  else if (p.op === "H") box.innerHTML = solidSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
   // Bigger or smaller than 1? (5th grade's unlike fractions): the sum over its question; the
   // Bigger, Smaller and Same keys answer (padUI "tri:").
   else if (p.choices) box.innerHTML = `<span class="fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
@@ -736,18 +741,18 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQASXYTU".includes(p.op));
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQASXYTUCH".includes(p.op));
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find && !p.make);
-  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓV".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓVH".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
-  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓV".includes(p.op));
+  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓVH".includes(p.op));
   document.querySelector(".game").classList.toggle("chart", p.op === "▥");
   document.querySelector(".game").classList.toggle("slimes", p.op === "…" || p.op === "◐");
   document.querySelector(".game").classList.toggle("hinted", !!G.hinted); // a hint drawn on the picture (iPad keeps it short)
@@ -1014,6 +1019,7 @@ function shownFact(p, ans) {
   }
   // 4th grade's: "29 ÷ 4 = 7 R 1", "2 1/8 + 3/8 = 2 4/8", "Angle = 40°".
   // 5th grade's: "1/2 + 3/4 is bigger than 1", "0.6 = 3/5", "1/2 + 1/3 = 5/6", "10³ = 1000".
+  if (p.choices === "ASN") return esc(p.expr).replace(" is ", ` is ${b({ A: "always", S: "sometimes", N: "never" }[p.sym])} `);
   if (p.choices) { const t = p.than ?? 1; return `${esc(p.expr)} is ${b(p.sym === "B" ? `bigger than ${t}` : p.sym === "S" ? `smaller than ${t}` : t === 1 ? "exactly 1" : `the same as ${t}`)}`; }
   if ("QSTU".includes(p.op) && p.frac) return `${esc(p.lhs || p.num)} = ${b(p.ans)}`;
   if (p.parts) return fourthLine(p, (v) => (bold ? `<b>${v}</b>` : String(v))).map((x, i) => (p.parts[i] === null ? x : esc(bigText(x)).replace(/\^(\d)/g, "<sup>$1</sup>"))).join("");
@@ -1724,7 +1730,7 @@ function openHint() {
   // Which 3D shape: words only, what to look for (lighting the tiles' flat faces made the cube
   // all gold, which pointed at it).
   // A shape to draw: words only too (its dots to join gave the drawing away).
-  const inline = "⌚…◐✓✎↔#$⁙▥ℓ".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
+  const inline = "⌚…◐✓✎↔#$⁙▥ℓH".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
   if (G.fill && !G.fill.n) { G.fill.n = 1; G.fill.pop = true; } // building with shapes: the first piece goes in
   // Redrawing the problem resets a drawing pad: what's drawn so far is kept.

@@ -28,7 +28,7 @@ import { storyFacts, storyFactOf } from "./stories.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, remFactOf, exprFacts, exprFact, factorFacts, factorFactOf,
   equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, fracOpFact, decimalFacts, decFact, decCompareFacts, unitFacts, unitFact, rect4Facts,
   primeFacts, primeFactOf, moneyFacts, moneyFact } from "./fourth.js";
-import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, chapter3Facts, volFact, pvFact, fdFact, decOpFact, fracSumFact, mulFact, divFact, fracMulFact, fracDivFact } from "./fifth.js";
+import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, chapter3Facts, chapter4Facts, convFactOf, hierFactOf, volFact, pvFact, fdFact, decOpFact, fracSumFact, mulFact, divFact, fracMulFact, fracDivFact } from "./fifth.js";
 import { angleFacts, shapeAngleFacts, angleFact } from "./angles.js";
 
 // One band per grade, K to 3rd (DESIGN.md §2, §4.1), each the facts of one stratum, with its
@@ -213,7 +213,7 @@ export const BANDS = {
   // Parenthesis Pyramid (wings.js), its path's chapter 1.
   fifth: {
     label: "5th grade", grade: 5, hearts: 5, fluentMs: 8000,
-    facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts(), chapter2Facts(), chapter3Facts()),
+    facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts(), chapter2Facts(), chapter3Facts(), chapter4Facts()),
     levels: [
       ["Volume with cubes", "volcubes"], ["Volume formulas", "volformula", 12000],
       ["Place value to billions and thousandths", "pv5", 12000], ["Fractions and decimals", "fracdec", 10000],
@@ -225,7 +225,12 @@ export const BANDS = {
       // (written work, as the Forge's two-digit × two-digit), then multiplying fractions and
       // dividing unit fractions.
       ["Multiply whole numbers and decimals", "mul5", 27000, 3], ["Divide by two digits and decimals", "div5", 27000, 3],
-      ["Multiply fractions", "fracmul", 15000], ["Divide unit fractions", "fracdiv", 12000]
+      ["Multiply fractions", "fracmul", 15000], ["Divide unit fractions", "fracdiv", 12000],
+      // Chapter 4 (5.GM.D.8–9, 5.GM.A.3): converting units both ways and the multi-step stories,
+      // then shapes in a hierarchy (always, sometimes or never) and prisms and pyramids counted.
+      // Its line plots (5.DS.A.2) are Graphzilla's strand, chartsP.
+      ["Convert units", "conv5", 12000], ["Conversion stories", "convstory5", 25000, 2],
+      ["Shapes in a hierarchy", "hier5"], ["Prisms and pyramids", "solids5", 10000]
     ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
@@ -302,6 +307,9 @@ export const BANDS = {
   chartsM: { label: "Charts: bar graphs", strand: true, hearts: 5, fluentMs: 7000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "mines") },
   chartsT: { label: "Charts: scaled graphs, line plots", strand: true, hearts: 5, fluentMs: 8000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "tower") },
   chartsF: { label: "Charts: line plots", strand: true, hearts: 5, fluentMs: 9000, facts: chartFacts, levels: levelsOf(CHART_LEVELS, "forge") },
+  // The Pyramid's (5th grade): line plots in halves and fourths of an inch, the median and the
+  // outlier (5.DS.A.2, ★, chapter 4). Its line graphs come with chapter 5.
+  chartsP: { label: "Charts: line plots", strand: true, hearts: 5, fluentMs: 9000, facts: chartFacts, levels: levelsOf(CHART_LEVELS.filter((l) => l.id !== "line5"), "pyramid") },
   // Measuring length (Rulerpillar, js/length.js, batch 3), a strand in each stratum of its grade:
   // longer or shorter in the Cellar (K); the longest and shortest, a string, cubes and paper clips,
   // measured right? in the Hall (1st, a priority standard); rulers and tapes, not from 0, more or
@@ -390,7 +398,7 @@ export function scratchable(p, band) {
   // 5th grade's decimal sums (lined up at the point) and unlike fractions (a common bottom found).
   if ((p.op === "A" && p.kind === "s") || (p.op === "S" && (p.kind === "u" || p.kind === "m"))) return true;
   // and its multiplying and dividing (an area model, partial quotients, tenths worked out).
-  if (p.op === "X" || p.op === "Y") return true;
+  if (p.op === "X" || p.op === "Y" || (p.op === "C" && p.kind === "s")) return true;
   // 2nd grade's story problems (stories.js), worked in two-digit numbers, and 4th grade's word
   // problems, written as an equation and worked a step at a time.
   if (p.op === "W") return p.grade === 2 || p.grade === 4;
@@ -455,7 +463,7 @@ export function scratchFrame(p) {
 export function factOf(key, rnd) {
   const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "L": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
     "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact, "W": storyFactOf,
-    "V": volFact, "N": pvFact, "Q": fdFact, "A": decOpFact, "S": fracSumFact, "X": mulFact, "Y": divFact, "T": fracMulFact, "U": fracDivFact }[key[0]];
+    "V": volFact, "N": pvFact, "Q": fdFact, "A": decOpFact, "S": fracSumFact, "X": mulFact, "Y": divFact, "T": fracMulFact, "U": fracDivFact, "C": convFactOf, "H": hierFactOf }[key[0]];
   if (own) return own(key, rnd);
   const op = key[0], [a, b] = key.slice(1).split(",").map(Number);
   const flip = (op === "+" || op === "×") && (rnd || Math.random)() < 0.5;
@@ -816,7 +824,7 @@ export function helpFor(rec) {
 // the user: "some things that are slow don't need time to be learned"). Not the math facts (their
 // fluency is the point), a two-choice answer (< = >, True/False, Longer/Shorter: a lucky guess) or
 // a drawn shape.
-const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uREWVNXY";
+const UNTIMED = "¢$⌚#▥ℓ◇▦Σ↔▭D∠uREWVNXYCH";
 export function untimed(bandKey, key, fact) {
   if (!key || (fact && (fact.sym || fact.slots && fact.op === "ℓ")) || isDrawKey(key)) return false;
   if (UNTIMED.includes(String(key)[0])) return true;
