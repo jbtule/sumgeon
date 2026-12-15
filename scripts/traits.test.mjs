@@ -240,7 +240,7 @@ console.log("✓ new monsters' traits");
   }
   for (const [w, t] of Object.entries(TRAITS_IN)) for (const n of Object.keys(t)) {
     assert.ok(WINGS.find((x) => x.id === w).pool.includes(n), `${n} visits ${w}`);
-    assert.ok(t[n].text.length <= 36 && t[n].name === traitOf(by(n)).name && traitOf(by(n), w) === t[n], `${n} in ${w}`);
+    assert.ok(t[n].text.length <= 36 && (t[n].own || t[n].name === traitOf(by(n)).name) && traitOf(by(n), w) === t[n], `${n} in ${w}`);
     assert.equal(!!t[n].tag, !!t[n].say);
   }
   console.log("✓ the Forge's traits");

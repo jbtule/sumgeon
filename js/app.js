@@ -36,7 +36,7 @@ import { coinsSvg, pileOf, coinOf, COINS, MAKE_MAX, worth } from "./coins.js";
 import { stackOf, markable, toggleCarry, regroup, regroupMove, regroupView } from "./twodigit.js";
 import { read as readSigil, judge as judgeSigil, offEdge } from "./sigil.js";
 import { HANDWRITING } from "./handwriting.js";
-import { traitOf, charged, fourthDown, armoredAt, prefers, hitBy, atHalf, countDown, countdownBadge, countdownFrom, asks, flipOf, flashOf, dieSvg, mega } from "./traits.js";
+import { traitOf, charged, fourthDown, scaleAt, armoredAt, prefers, hitBy, atHalf, countDown, countdownBadge, countdownFrom, asks, flipOf, flashOf, dieSvg, mega } from "./traits.js";
 import { roster, mastery, meet, beat, renamed, RENAMED } from "./bestiary.js";
 import { HEROES, CHALK, heroSvg, freePick, pickHero, curseCaptain, crackCurse, CURSE_HITS, resetTeam } from "./heroes.js";
 import * as sfx from "./sfx.js";
@@ -568,7 +568,7 @@ function givenAnswer(p) {
     if (p.op === "R") return `${a} R ${b}`;
     if (p.op === "#") return `${a || "?"} tens and ${b || "?"} ones`;
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
-    if (p.op === "↔" || p.op === "Q" || (p.op === "S" && p.frac)) return `${a || "?"}/${b || "?"}`;
+    if (p.op === "↔" || p.op === "Q" || p.frac) return `${a || "?"}/${b || "?"}`;
     if (p.op === "S") return `${a} ${b}/${p.D}`;
     return [a, b].filter(Boolean).join(" ");
   }
@@ -690,7 +690,7 @@ function probUI() {
   // 5th grade (fifth.js): a box of cubes over its line ("V = □ cubic cm"), its hint drawn on it;
   // a decimal changed to a fraction typed whole, the top then the bottom ("0.6 = □/□").
   else if (p.op === "V") box.innerHTML = volumeSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
-  else if ((p.op === "Q" || p.op === "S") && p.slots && p.frac) box.innerHTML = `<span class="fline${p.lhs ? " wide4" : ""}">${esc(p.lhs || p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
+  else if ("QSTU".includes(p.op) && p.slots && p.frac) box.innerHTML = `<span class="fline${p.lhs ? " wide4" : ""}">${esc(p.lhs || p.num)} = <span class="frac fslots"><span>${slotHTML(0, p)}</span><span>${slotHTML(1, p)}</span></span></span>`;
   // Bigger or smaller than 1? (5th grade's unlike fractions): the sum over its question; the
   // Bigger, Smaller and Same keys answer (padUI "tri:").
   else if (p.choices) box.innerHTML = `<span class="fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
@@ -736,7 +736,7 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQAS".includes(p.op));
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQASXYTU".includes(p.op));
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
@@ -1014,8 +1014,8 @@ function shownFact(p, ans) {
   }
   // 4th grade's: "29 ÷ 4 = 7 R 1", "2 1/8 + 3/8 = 2 4/8", "Angle = 40°".
   // 5th grade's: "1/2 + 3/4 is bigger than 1", "0.6 = 3/5", "1/2 + 1/3 = 5/6", "10³ = 1000".
-  if (p.choices) return `${esc(p.expr)} is ${b(p.sym === "B" ? "bigger than 1" : p.sym === "S" ? "smaller than 1" : "exactly 1")}`;
-  if ((p.op === "Q" || p.op === "S") && p.frac) return `${esc(p.lhs || p.num)} = ${b(p.ans)}`;
+  if (p.choices) { const t = p.than ?? 1; return `${esc(p.expr)} is ${b(p.sym === "B" ? `bigger than ${t}` : p.sym === "S" ? `smaller than ${t}` : t === 1 ? "exactly 1" : `the same as ${t}`)}`; }
+  if ("QSTU".includes(p.op) && p.frac) return `${esc(p.lhs || p.num)} = ${b(p.ans)}`;
   if (p.parts) return fourthLine(p, (v) => (bold ? `<b>${v}</b>` : String(v))).map((x, i) => (p.parts[i] === null ? x : esc(bigText(x)).replace(/\^(\d)/g, "<sup>$1</sup>"))).join("");
   if (p.sym) return bigText(p.q).replace("□", typeof ans === "string" && ans.startsWith("<b>") ? `<b>${esc(p.sym)}</b>` : p.sym);
   if (p.blank || p.op === "=" || p.op === "/" || p.op === "≈" || p.op === "▦") return filled(p, ans);
@@ -1282,7 +1282,10 @@ function newProblem() {
   const askable = (r) => { const f = factOf(r.key); return !!f && asks(m)(f.op, r.key); };
   // Just unwrapped (Shoutandcomma, 🏺 Unwrap): the next problem is place value, as its line says
   // ("Now, place value."), so a retry, spell, probe or borrowed review waits one problem.
-  const pvNow = !!G.unwrapNext; G.unwrapNext = false;
+  // Halfling in the Pyramid (✂️ Scale it): every 3rd problem is a scaling question, "5 × 3/4:
+  // bigger or smaller than 5?" (traits.js scaleAt), so nothing else takes its turn either.
+  const scaleNow = scaleAt(m, G.onFloor, wing().id) && !G.exam;
+  const pvNow = !!G.unwrapNext || scaleNow; G.unwrapNext = false;
   const due = !pvNow && G.retry.find((r) => r.after <= 0 && askable(r));
   if (due) G.retry.splice(G.retry.indexOf(due), 1);
   // Skipping ahead: while you answer fluently, each problem is a probe from a tier above.
@@ -1296,7 +1299,7 @@ function newProblem() {
   if (exam) { G.exam.used.push(exam.key); G.exam.steps.push(exam.step); }
   G.examBand = exam ? exam.band : null;
   const bk = exam ? exam.band : strandOf(m), f = flowOf(bk), avoidAns = G.recentAns || [], op = m.op === "mix" || bk !== st.band ? null : m.op, kinds0 = drawable(asks(m)),
-    kinds = pvNow ? (o, key) => kinds0(o, key) && /^N/.test(String(key)) : kinds0;
+    kinds = scaleNow ? (o, key) => kinds0(o, key) && /^Ts/.test(String(key)) : pvNow ? (o, key) => kinds0(o, key) && /^N/.test(String(key)) : kinds0;
   // What's open (the path's window, DESIGN.md §4.3): this band's levels in the open steps.
   const lv = levelsFor(bk);
   // Spell casting: about 1 problem in 6 is drawn as a sigil instead of typed (touch screens;
@@ -1379,6 +1382,7 @@ function newProblem() {
   // stackShare), always on Margot-Rythm's floor. The same fact and record, only laid out differently.
   G.cur = stackOf(G.cur, STACK_ALWAYS || (m.base || m.n) === "Margot-Rythm");
   if (down) { G.cur.down = true; say("p", PHRASE.fourthDown, false, () => G.cur && G.cur.down && !G.busy); }
+  if (scaleNow && G.cur.choices) say("p", PHRASE.scaleIt, false, () => G.cur && G.cur.choices && !G.busy);
   if (armor) { G.cur.armored = true; say("p", PHRASE.armored, false, () => G.cur && G.cur.armored && !G.busy); }
   $("armor").hidden = !armor;
   $("down").hidden = !down;

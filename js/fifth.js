@@ -330,6 +330,76 @@ export function chapter2Facts() {
       UNLIKE.map((t) => tag(fracSumFact("Su" + t), "unlike")), MIXED.map((t) => tag(fracSumFact("Sm" + t), "unlikemix"))));
 }
 
+/* ---------- chapter 3: multiplying and dividing (5.NBT.B.5–7, 5.NF.B.4–7) ---------- */
+// Multiplying (5.NBT.B.5, 5.NBT.B.7): "Xw324,26" a whole number by a two-digit one (the area
+// model, worked on paper); "Xd0.3,4" a decimal by a whole number; "Xt0.3,0.4" a decimal by a
+// decimal (tenths by tenths, on a hundred grid). Decimals typed with the . key.
+export function mulFact(key) {
+  const kind = key[1], [a, b] = key.slice(2).split(","), x = Number(a), y = Number(b), ans = r3(x * y);
+  return { op: "X", kind, key, a, b, x, y, ans, dec: kind !== "w", hit: hitOf(ans), q: `${shown(a)} × ${shown(b)} = □`, parts: [`${shown(a)} × ${shown(b)} = `, null] };
+}
+// Dividing (5.NBT.B.6–7): "Yw864,24" by a two-digit number (partial quotients), "Yd4.8,4" a decimal
+// by a whole number, "Yu6,0.5" by a decimal (how many 0.5s in 6?). Never a remainder.
+export function divFact(key) {
+  const kind = key[1], [a, b] = key.slice(2).split(","), x = Number(a), y = Number(b), ans = r3(x / y);
+  return { op: "Y", kind, key, a, b, x, y, ans, dec: kind !== "w", hit: hitOf(ans), q: `${shown(a)} ÷ ${shown(b)} = □`, parts: [`${shown(a)} ÷ ${shown(b)} = `, null] };
+}
+const MUL_WHOLE = [[324, 26], [156, 43], [408, 35], [527, 18], [263, 47], [719, 24], [1205, 32], [2316, 14], [1047, 63], [3125, 28]];
+const MUL_DEC = [["0.3", 4], ["0.6", 7], ["1.2", 3], ["2.5", 4], ["0.08", 6], ["3.4", 5], ["0.25", 8], ["4.6", 2]];
+const MUL_TENTHS = [["0.3", "0.4"], ["0.5", "0.7"], ["0.2", "0.6"], ["0.8", "0.9"], ["1.5", "0.3"], ["2.4", "0.5"], ["0.06", "0.4"], ["1.2", "1.1"]];
+const DIV_WHOLE = [[864, 24], [672, 32], [945, 45], [1088, 34], [736, 23], [1625, 25], [2142, 42], [918, 27], [1296, 36], [3744, 52]];
+const DIV_DEC = [["4.8", 4], ["6.3", 3], ["7.5", 5], ["0.84", 2], ["9.6", 6], ["2.45", 5], ["5.6", 7], ["3.24", 4]];
+const DIV_BY = [[6, "0.5"], [3, "0.1"], [2, "0.25"], [4, "0.2"], ["1.2", "0.3"], ["1.5", "0.5"]];
+
+// Multiplying fractions (5.NF.B.4–5, ★): "Ts5,3/4" scaling, is 5 × 3/4 bigger or smaller than 5?
+// (the Bigger, Smaller and Same keys, before any multiplying); "Tw4,2/3" a whole times a fraction,
+// typed whole (any equivalent); "To2/3,12" a fraction of a whole number; "Tf1/2,3/4" a fraction
+// times a fraction, typed whole, on the guide's area model.
+const readFr = (t) => { const [n, d] = t.split("/").map(Number); return { n, d }; };
+export function fracMulFact(key) {
+  const kind = key[1], [p, q] = key.slice(2).split(",");
+  if (kind === "s") {
+    const w = Number(p), F = readFr(q), v = (w * F.n) / F.d, expr = `${w} × ${q}`;
+    return { op: "T", kind, key, w, F, expr, than: w, sym: F.n > F.d ? "B" : F.n < F.d ? "S" : "E", choices: "BSE", ans: hitD(v), hit: hitD(v), q: `${expr} ○ ${w}`, ask: `Bigger or smaller than ${w}?` };
+  }
+  if (kind === "o") {
+    const F = readFr(p), w = Number(q), ans = (w * F.n) / F.d;
+    return { op: "T", kind, key, w, F, ans, dec: false, hit: hitOf(ans), q: `${p} of ${w} = □`, parts: [`${p} of ${w} = `, null] };
+  }
+  // A whole times a fraction, or a fraction times a fraction: the product typed whole, the Oops card
+  // showing it simplest.
+  const A = kind === "w" ? { n: Number(p), d: 1 } : readFr(p), B = readFr(q), n = A.n * B.n, d = A.d * B.d, g = gcd(n, d), lhs = `${p} × ${q}`;
+  return { op: "T", kind, key, A, B, lhs, frac: { n, d }, slots: [n / g, d / g], slotNames: ["Top", "Bottom"], slotMax: [2, 2], slotSay: "nowDenominator",
+    ans: `${n / g}/${d / g}`, hit: hitD(n / d), q: `${lhs} = □/□` };
+}
+const SCALE = [[5, "3/4"], [8, "5/4"], [6, "2/3"], [4, "3/2"], [10, "4/4"], [9, "1/3"], [7, "6/5"], [12, "3/3"]];
+const WHOLE_TIMES = [[4, "2/3"], [3, "3/4"], [2, "5/6"], [6, "3/8"], [5, "3/4"], [3, "2/5"], [7, "1/3"], [4, "5/8"]];
+const OF = [["2/3", 12], ["3/4", 20], ["2/5", 15], ["5/6", 18], ["3/8", 24], ["5/8", 16], ["4/5", 25], ["3/10", 40]];
+const FRAC_TIMES = [["1/2", "3/4"], ["2/3", "1/4"], ["3/5", "1/2"], ["2/3", "3/4"], ["1/3", "2/5"], ["3/4", "4/5"], ["5/6", "1/2"], ["3/8", "2/3"], ["2/5", "3/4"], ["4/5", "1/2"]];
+
+// Dividing unit fractions (5.NF.B.7): "Uw4,3" a whole by a unit fraction (4 ÷ 1/3: how many 1/3s
+// in 4?); "Uf1/2,4" a unit fraction shared by a whole (1/2 ÷ 4), typed whole.
+export function fracDivFact(key) {
+  const kind = key[1], [p, q] = key.slice(2).split(",");
+  if (kind === "w") { const w = Number(p), d = Number(q), ans = w * d; return { op: "U", kind, key, w, d, ans, dec: false, hit: hitOf(ans), q: `${w} ÷ 1/${d} = □`, parts: [`${w} ÷ 1/${d} = `, null] }; }
+  const F = readFr(p), k = Number(q), lhs = `${p} ÷ ${k}`;
+  return { op: "U", kind, key, F, k, lhs, frac: { n: 1, d: F.d * k }, slots: [1, F.d * k], slotNames: ["Top", "Bottom"], slotMax: [2, 2], slotSay: "nowDenominator",
+    ans: `1/${F.d * k}`, hit: hitD(1 / (F.d * k)), q: `${lhs} = □/□` };
+}
+const HOW_MANY = [[4, 3], [2, 5], [3, 4], [5, 2], [6, 3], [2, 8], [3, 6], [4, 5], [5, 3], [3, 8]];
+const SHARED = [["1/2", 4], ["1/3", 2], ["1/4", 2], ["1/5", 2], ["1/2", 3], ["1/3", 4], ["1/4", 5], ["1/2", 6], ["1/5", 3], ["1/6", 2]];
+
+let ch3Cache = null;
+export function chapter3Facts() {
+  if (ch3Cache) return ch3Cache;
+  return (ch3Cache = MUL_WHOLE.map(([a, b]) => tag(mulFact(`Xw${a},${b}`), "mul5"))
+    .concat(MUL_DEC.map(([a, b]) => tag(mulFact(`Xd${a},${b}`), "mul5")), MUL_TENTHS.map(([a, b]) => tag(mulFact(`Xt${a},${b}`), "mul5")),
+      DIV_WHOLE.map(([a, b]) => tag(divFact(`Yw${a},${b}`), "div5")), DIV_DEC.map(([a, b]) => tag(divFact(`Yd${a},${b}`), "div5")), DIV_BY.map(([a, b]) => tag(divFact(`Yu${a},${b}`), "div5")),
+      SCALE.map(([w, f]) => tag(fracMulFact(`Ts${w},${f}`), "fracmul")), WHOLE_TIMES.map(([w, f]) => tag(fracMulFact(`Tw${w},${f}`), "fracmul")),
+      OF.map(([f, w]) => tag(fracMulFact(`To${f},${w}`), "fracmul")), FRAC_TIMES.map(([a, b]) => tag(fracMulFact(`Tf${a},${b}`), "fracmul")),
+      HOW_MANY.map(([w, d]) => tag(fracDivFact(`Uw${w},${d}`), "fracdiv")), SHARED.map(([f, k]) => tag(fracDivFact(`Uf${f},${k}`), "fracdiv"))));
+}
+
 /* ---------- spoken ---------- */
 // The decimals in place-value names (the guide's number names), numbers in words.
 const CMPW = { "<": "is less than", ">": "is greater than", "=": "is equal to" };
@@ -363,6 +433,13 @@ export function spokenFifth(p) {
     if (p.kind === "g") return `${cap(e)} equals how many ${UNITS[p.D][1]}?`;
     return `What is ${e}?`;
   }
+  if (p.op === "X" || p.op === "Y") return `What is ${numName(p.a)} ${p.op === "X" ? "times" : "divided by"} ${numName(p.b)}?`;
+  if (p.op === "T") {
+    if (p.kind === "s") return `Is ${spoken(p.w)} times ${fracName(p.F.n, p.F.d)} bigger or smaller than ${spoken(p.w)}?`;
+    if (p.kind === "o") return `What is ${fracName(p.F.n, p.F.d)} of ${spoken(p.w)}?`;
+    return `What is ${p.kind === "w" ? spoken(p.A.n) : fracName(p.A.n, p.A.d)} times ${fracName(p.B.n, p.B.d)}?`;
+  }
+  if (p.op === "U") return p.kind === "w" ? `How many ${UNITS[p.d][1]} are in ${spoken(p.w)}?` : `${cap(fracName(1, p.F.d))} is shared equally by ${spoken(p.k)}. What fraction does each get?`;
   return null;
 }
 export function spokenFifthAnswer(p) {
@@ -391,5 +468,12 @@ export function spokenFifthAnswer(p) {
     if (p.kind === "m") return `${cap(e)} is ${fSay({ w: p.whole, n: p.num, d: p.D })}.`;
     return `${cap(e)} is ${fracNameOf(p.ans)}.`;
   }
+  if (p.op === "X" || p.op === "Y") return `${cap(numName(p.a))} ${p.op === "X" ? "times" : "divided by"} ${numName(p.b)} is ${numName(p.ans)}.`;
+  if (p.op === "T") {
+    if (p.kind === "s") return `${cap(spoken(p.w))} times ${fracName(p.F.n, p.F.d)} is ${p.sym === "B" ? "bigger than" : p.sym === "S" ? "smaller than" : "the same as"} ${spoken(p.w)}.`;
+    if (p.kind === "o") return `${cap(fracName(p.F.n, p.F.d))} of ${spoken(p.w)} is ${spoken(p.ans)}.`;
+    return `${cap(p.kind === "w" ? spoken(p.A.n) : fracName(p.A.n, p.A.d))} times ${fracName(p.B.n, p.B.d)} is ${fracNameOf(p.ans)}.`;
+  }
+  if (p.op === "U") return p.kind === "w" ? `There are ${spoken(p.ans)} ${UNITS[p.d][1]} in ${spoken(p.w)}.` : `Each gets ${fracNameOf(p.ans)}.`;
   return null;
 }
