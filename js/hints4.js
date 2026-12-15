@@ -351,7 +351,7 @@ const compareRing = (x) => `<rect x="${x}" y="0" width="68" height="68" rx="6" f
 const SG = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
 // The drawing: the equation (line), its first step (one) underlined with what it makes (first)
 // under it, then the second step (two) under that, "= ?" until answered.
-function stepsSvg(line, one, first, two, end, worked) {
+export function stepsSvg(line, one, first, two, end, worked) {
   const size = 17;
   // Where the first step sits in the line, from its characters' widths, estimated (bold at 17: a
   // digit or sign about 9.6, a space 4.6).

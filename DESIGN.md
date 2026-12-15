@@ -671,6 +671,8 @@ The boss, Shoutandcomma, asks the whole mix. Depth 1 without a path: Squaresquat
 
 **Build order** (stacked PRs, each with its tests and a balance-sim run): (1) this plan; (2) a `review/proto/` page for the new kinds (volume, the . key, typed fractions, the three-key answers, the grid); (3) the new input; (4) the stratum shell (band, wall, palette, Shoutandcomma, path skeleton, grade 5 start); (5) chapters 1 and 2; (6) chapter 3 (Halfling's multiplying fractions); (7) chapter 4; (8) chapter 5 and the story problems. New code in new files (`fifth.js`, `hints5.js`); shared files only gain additions.
 
+**Built so far** (2026-12-15): all five chapters (PRs #325 to #329 and chapter 5's), the stratum's `building` mark taken out with chapter 5 so its Legend comes. Chapter 5 is patterns from two rules (a table of A and B), order of operations (parentheses, brackets, no parentheses, and an expression from words; Parenthesaurus, 🦴 Grouped) and the first quadrant of the coordinate plane (a point read in two slots, or plotted by a tap), with Graphzilla's line graphs. Still to come: the story problems (volume, money, recipes, multi-step with a letter).
+
 **To check with a teacher or the textbook**: whether 5th grade expects the standard algorithm for multiplying; whether dividing by a decimal (6 ÷ 0.5) is taught; the topics' order inside each unit (the guide gives units, not weeks).
 
 ## 5. The learning engine (how the game teaches)

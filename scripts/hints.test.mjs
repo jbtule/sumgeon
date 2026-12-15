@@ -137,6 +137,12 @@ for (const band of Object.keys(BANDS)) {
     // word; the word after.
     // Always, sometimes or never (5th grade's shapes in a hierarchy): the attribute to check
     // before, never the word; the word and why after.
+    // The coordinate plane (5th grade): the way there before (across, then up), never the pair;
+    // the point after.
+    if (f.op === "G") {
+      assert.ok(/\?$/.test(before.say) && !before.say.includes(`(${f.x}, ${f.y})`) && after.say.endsWith(`the point is (${f.x}, ${f.y}).`.replace(/^t/, f.kind === "t" ? "t" : "T")), `${p.key}: ${before.say} / ${after.say}`);
+      continue;
+    }
     if (f.choices === "ASN") {
       assert.ok(before.say.endsWith("?") && !/always|sometimes|never/i.test(before.say) && after.say.startsWith({ A: "Always. ", S: "Sometimes. ", N: "Never. " }[f.sym]), `${p.key}: ${before.say} / ${after.say}`);
       continue;
@@ -182,8 +188,11 @@ assert.match(hintFor({ op: "÷", x: 2, y: 2, ans: 1 }, false).model, /aria-label
 // Every fact in every band, before and after answering: × 10, 11 and 12 never break apart at 5,
 // doubles get the doubles strategy, nothing adds a 0, and every worked equation is true.
 const sym = { "+": "+", "−": "-", "×": "*", "÷": "/" };
-const value = (e) => Function(`return (${e.replace(/[+−×÷]/g, (c) => sym[c])})`)();
-const chain = /[\dX]+(?: [+−×÷] [\dX]+)*(?: = [\dX]+(?: [+−×÷] [\dX]+)*)+/g;
+const value = (e) => Function(`return (${e.replace(/[+−×÷]/g, (c) => sym[c]).replace(/\[/g, "(").replace(/\]/g, ")")})`)();
+// (A number may open or close a group: 5th grade's order of operations, "10 × (5 − 2) = ?". A part
+// whose parentheses don't balance, cut out of a longer expression, is skipped.)
+const chain = /[([]*[\dX]+[)\]]*(?: [+−×÷] [([]*[\dX]+[)\]]*)*(?: = [([]*[\dX]+[)\]]*(?: [+−×÷] [([]*[\dX]+[)\]]*)*)+/g;
+const balanced = (p) => { let d = 0; for (const c of p) { d += "([".includes(c) ? 1 : ")]".includes(c) ? -1 : 0; if (d < 0) return false; } return d === 0; };
 // Each "a = b = c" in the words must be true. The □ (and a "?" standing alone, before answering)
 // is the answer, so it's filled in: a hint that states a false equation, like "3 + □ = 7" for
 // □ + 4 = 7, fails. A comparison's "?" is its symbol, so its chains just skip it.
@@ -198,7 +207,7 @@ function checkEquations(say, label, f) {
   const ans = /^\d*\.\d+$|\//.test(String(f && f.ans)) ? "F" : String(f && f.ans);
   const filled = f && !f.sym ? say.replace(/□|(?<=^|[\s(])\?(?=$|[\s.,)])/g, ans) : say.replace(/[?□]/g, "X");
   for (const m of filled.matchAll(chain)) {
-    const parts = m[0].split(" = ").filter((p) => !p.includes("X")).map(value);
+    const parts = m[0].split(" = ").filter((p) => !p.includes("X") && balanced(p)).map(value);
     assert.ok(parts.every((v) => v === parts[0]), `${label}: ${m[0]} in "${say}"`);
   }
 }

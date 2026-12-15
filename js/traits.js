@@ -44,7 +44,10 @@ export const TRAITS = {
   "The Denominator": { icon: "🔨", name: "Heavy Metal", text: "1,000 or more in the problem: double" },
   // The Parenthesis Pyramid's boss (5th grade, DESIGN.md §4.7): from half HP it's drawn unwrapped
   // (atHalf) and asks place value most (prefers), shown before it comes.
-  "Shoutandcomma": { icon: "🏺", name: "Unwrap", text: "Half HP: it unwraps, then place value" }
+  "Shoutandcomma": { icon: "🏺", name: "Unwrap", text: "Half HP: it unwraps, then place value" },
+  // Parenthesaurus (order of operations, the Pyramid's chapter 5): a problem with parentheses or
+  // brackets, shown before it's answered, hits double.
+  "Parenthesaurus": { icon: "🦴", name: "Grouped", text: "Parentheses in it? Double hit" }
   // Polly-Gon (shapes) has none: it only squawks the shape it wants (app.js pollySquawk).
 };
 
@@ -66,6 +69,7 @@ export const TRAITS_IN = {
     // Converting both ways, and the stories (fifth.js, C), as in the Forge.
     "Tick-Tockus": { icon: "🕒", name: "Tick Tock", text: "Minutes to hours, and back", tag: "Tick Tock: pyramid", say: "Change the time! Minutes to hours, and back." },
     "Rulerpillar": { icon: "📏", name: "Inch by Inch", text: "Inches to feet, and back", tag: "Inch by Inch: pyramid", say: "Change the units! Inches to feet, and back." },
+    "Slimelipsis": { icon: "🫧", name: "What's Next", text: "Two rules, two patterns", tag: "What's Next: pyramid", say: "Two rules! Line up the pairs." },
     "Halfling": { own: true, icon: "✂️", name: "Scale it", text: "Every 3rd: bigger or smaller?", tag: "Scale it: pyramid", say: "Every third problem: bigger or smaller?" }
   }
 };
@@ -118,7 +122,10 @@ export function asks(m) {
   // its angles and classifying shapes.
   // In the Pyramid (fifth.js, C) both convert both ways, with multi-step stories.
   if (k === "Tick-Tockus") return (op, key) => op === "⌚" || ((op === "u" || op === "C" || isMeasureStory(op, key)) && isTimeUnits(key));
-  if (k === "Slimelipsis") return (op) => op === "…" || op === "◐";
+  // In the Pyramid, patterns from two rules (fifth.js, B) and their pairs on the coordinate plane (G).
+  if (k === "Slimelipsis") return (op) => op === "…" || op === "◐" || op === "B" || op === "G";
+  // Parenthesaurus: order of operations (fifth.js, O), and nothing else.
+  if (k === "Parenthesaurus") return (op) => op === "O";
   // Graphzilla reads charts (its strand in each stratum of its grade), and no one else does.
   if (k === "Graphzilla") return (op) => op === "▥";
   // Rulerpillar measures: length (its strand in the Cellar, the Hall and the Mines), and in the
@@ -127,7 +134,8 @@ export function asks(m) {
   if (k === "Rulerpillar") return (op, key) => op === "ℓ" || ((op === "u" || op === "C" || isMeasureStory(op, key)) && !isTimeUnits(key) && !isMoneyUnits(key));
   // Polly-Gon: shapes, drawn and counted (its strand in each stratum). In the Pyramid, shapes in a
   // hierarchy and prisms and pyramids (fifth.js, H).
-  if (k === "Polly-Gon") return (op) => op === "◇" || op === "∠" || op === "H";
+  // And the coordinate plane (G), a grid of lines.
+  if (k === "Polly-Gon") return (op) => op === "◇" || op === "∠" || op === "H" || op === "G";
   // The Fraction Forge's (4th grade): Quarterjack fractions (equivalent, compared, added and
   // subtracted, times a whole), Dotty decimals (tenths and hundredths, 3/10 + 4/100, compared),
   // Boomainder division, with and without remainders.
@@ -148,9 +156,9 @@ export function asks(m) {
   // In the Pyramid its squares stack into cubes: volume (fifth.js, V).
   if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P" || op === "V";
   // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
-  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#CH".includes(op);
+  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#CHBGO".includes(op);
   // Nor the measurement stories: measuring is Rulerpillar's and time Tick-Tockus's, in every stratum.
-  return (op, key) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓCH".includes(op) && !isMeasureStory(op, key);
+  return (op, key) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓCHBG".includes(op) && !isMeasureStory(op, key);
 }
 
 // A monster's trait, or null. Cursed digits have Lucky Number (DESIGN.md §6.6). A boss's forms
@@ -225,7 +233,8 @@ export function prefers(m, halved) {
   // In the Pyramid (chapter 3), Timesaur prefers 5th grade's multiplying (X) and Divvy its dividing
   // (Y, U); elsewhere there are no such keys, so nothing changes.
   if (kind(m) === "Timesaur") return (key) => /^X/.test(String(key));
-  if (kind(m) === "Divvy") return (key) => /^[YU]/.test(String(key));
+  // In chapter 5 Divvy prefers order of operations too (O), with Parenthesaurus.
+  if (kind(m) === "Divvy") return (key) => /^[YUO]/.test(String(key));
   if (kind(m) !== "Starbot") return null;
   return (key) => { const [a, b] = key.slice(1).split(",").map(Number); return [a, b].some((n) => n === 5 || n === 10); };
 }
@@ -300,6 +309,7 @@ export function hitBy(m, ans, typed, shielded, p) {
   // Boomainder: 29 ÷ 4 = 7 R 1 hits for 7 + 1.
   if (k === "Boomainder" && p && p.op === "R" && p.rem > 0 && ans > 0) return { mult: (ans + p.rem) / ans, note: `Leftovers! +${p.rem}` };
   if (k === "Timesaur" && p && p.armored) return { mult: 0.5, note: "Armor! Half damage" };
+  if (k === "Parenthesaurus" && p && p.grouped) return { mult: 2, note: "Grouped! Double damage" };
   return { mult: 1, note: "" };
 }
 
