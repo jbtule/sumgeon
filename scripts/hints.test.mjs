@@ -136,8 +136,10 @@ for (const band of Object.keys(BANDS)) {
     // 5th grade's three-key answers (Bigger, Smaller, Same than 1): a question before, never the
     // word; the word after.
     if (f.choices) {
-      assert.ok(before.say.endsWith("?") && !/bigger|smaller|exactly|the same as 1/i.test(before.say), `${p.key}: ${before.say}`);
-      assert.ok(after.say.endsWith(`is ${f.sym === "B" ? "bigger than 1" : f.sym === "S" ? "smaller than 1" : "exactly 1"}.`), `${p.key}: ${after.say}`);
+      // (Scaling, 5 × 3/4, is bigger or smaller than 5: f.than.)
+      const t = f.than ?? 1;
+      assert.ok(before.say.endsWith("?") && !/bigger|smaller|exactly|the same as/i.test(before.say), `${p.key}: ${before.say}`);
+      assert.ok(after.say.endsWith(`is ${f.sym === "B" ? `bigger than ${t}` : f.sym === "S" ? `smaller than ${t}` : t === 1 ? "exactly 1" : `the same as ${t}`}.`), `${p.key}: ${after.say}`);
       continue;
     }
     // A comparison's answer is its symbol: "3 + 4 ? 8" before, "3 + 4 < 8" after. A pattern asks

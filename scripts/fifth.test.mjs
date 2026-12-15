@@ -11,7 +11,8 @@ import { balanceFactOf } from "../js/balance.js";
 
 const band = BANDS.fifth, facts = band.facts();
 assert.deepEqual(band.levels.map((l) => l.name), ["Volume with cubes", "Volume formulas", "Place value to billions and thousandths", "Fractions and decimals",
-  "Compare and round decimals", "Powers of 10", "Add and subtract decimals", "Add and subtract unlike fractions", "Mixed numbers with unlike fractions"]);
+  "Compare and round decimals", "Powers of 10", "Add and subtract decimals", "Add and subtract unlike fractions", "Mixed numbers with unlike fractions",
+  "Multiply whole numbers and decimals", "Divide by two digits and decimals", "Multiply fractions", "Divide unit fractions"]);
 // (Mixed numbers come after the unlike fractions, in their own small level.)
 band.levels.forEach((l) => assert.ok(facts.filter(l.has).length >= (l.name.startsWith("Mixed") ? 8 : 20), l.name));
 assert.deepEqual(BANDS.fifth.facts().map(keyOf), facts.map(keyOf));
