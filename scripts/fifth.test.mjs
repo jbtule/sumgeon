@@ -13,7 +13,8 @@ const band = BANDS.fifth, facts = band.facts();
 assert.deepEqual(band.levels.map((l) => l.name), ["Volume with cubes", "Volume formulas", "Place value to billions and thousandths", "Fractions and decimals",
   "Compare and round decimals", "Powers of 10", "Add and subtract decimals", "Add and subtract unlike fractions", "Mixed numbers with unlike fractions",
   "Multiply whole numbers and decimals", "Divide by two digits and decimals", "Multiply fractions", "Divide unit fractions",
-  "Convert units", "Conversion stories", "Shapes in a hierarchy", "Prisms and pyramids"]);
+  "Convert units", "Conversion stories", "Shapes in a hierarchy", "Prisms and pyramids",
+  "Patterns from two rules", "Order of operations", "Brackets and written expressions", "Read a point", "Plot a point"]);
 // (Mixed numbers come after the unlike fractions, in their own small level.)
 band.levels.forEach((l) => assert.ok(facts.filter(l.has).length >= (l.name.startsWith("Mixed") ? 8 : 20), l.name));
 assert.deepEqual(BANDS.fifth.facts().map(keyOf), facts.map(keyOf));
@@ -32,7 +33,11 @@ for (const p of pool("fifth")) {
   const f = factOf(p.key);
   assert.equal(keyOf(f), p.key, p.key);
   // A whole number, a decimal the . key types (to the thousandths), or a fraction in two slots.
-  if (f.slots && !f.frac) {
+  if (p.key[0] === "G" && f.slots) {
+    // A point read as two slots, x then y: the first slot is the answer, and it hits for x + y.
+    assert.deepEqual([f.ans, f.hit], [f.slots[0], f.slots[0] + f.slots[1]], p.key);
+    assert.ok(f.slots[0] >= 1 && f.slots[0] <= 10 && f.slots[1] >= 0 && f.slots[1] <= 10, p.key);
+  } else if (f.slots && !f.frac) {
     // A mixed number over the common bottom given: the whole, then the top.
     assert.equal(f.ans, `${f.slots[0]} ${f.slots[1]}/${f.D}`, p.key);
     assert.ok(f.slots[1] < f.D && f.slots[0] >= 1, p.key);
@@ -53,7 +58,7 @@ for (const p of pool("fifth")) {
   // The hint never shows the answer before answering, and says it after.
   const before = hintFor(f, false), after = hintFor(f, true);
   const own = (p.key.match(/[\d.]+/g) || []).map(Number).includes(Number(f.ans));
-  if (!f.sym) assert.ok((own || !new RegExp(`(^|[^\\d./])${String(f.ans).replace(".", "\\.")}(?![\\d/]|\\.\\d)`).test(before.say)) && after.say.endsWith(String(f.ans)), `${p.key}: ${before.say} / ${after.say}`);
+  if (!f.sym) assert.ok((own || !new RegExp(`(^|[^\\d./])${String(f.ans).replace(".", "\\.")}(?![\\d/]|\\.\\d)`).test(before.say)) && (after.say.endsWith(String(f.ans)) || (p.key[0] === "G" && /\(\d+, \d+\)\.?$/.test(after.say))), `${p.key}: ${before.say} / ${after.say}`);
   if (f.op === "V") assert.ok(volumeSvg(f).startsWith("<svg") && !/NaN|undefined/.test(volumeSvg(f, { hint: true })), p.key);
 }
 // A fraction against a decimal goes to 5th grade's compare, not the fractions' own.
@@ -100,3 +105,21 @@ for (const f of facts.filter((g) => g.set === "convstory5")) {
   assert.ok(words.length <= 22 && q.split(/\s+/).length <= 12 && Number.isInteger(f.ans), f.key);
 }
 console.log("✓ 5th grade, chapter 4: conversions, shapes in a hierarchy, prisms and pyramids");
+
+// Chapter 5: patterns from two rules, order of operations (inside out, then × and ÷, then left to
+// right) and the coordinate plane (x across first, then y up).
+{
+  const { chapter5Facts, orderFact, ruleOrPlaneOf } = await import("../js/fifth.js");
+  const fs = chapter5Facts();
+  assert.equal(fs.length, 108);
+  assert.deepEqual([ruleOrPlaneOf("Bn3,6").ans, ruleOrPlaneOf("Bt3,6").ans, ruleOrPlaneOf("Bp3,6,7").ans], [24, 2, 42]);
+  assert.deepEqual([orderFact("Op(4+2)×3").ans, orderFact("On8+6÷2").ans, orderFact("Ob[2+(6×3)]-5").ans], [18, 11, 15]);
+  for (const f of fs.filter((g) => g.op === "O")) {
+    // Every step a whole number at least 0, the last its answer, and the parentheses' work first.
+    const js = f.tokens.join(" ").replace(/[[]/g, "(").replace(/]/g, ")").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+    assert.equal(Function(`return ${js}`)(), f.ans, f.key);
+    assert.ok(f.steps.length >= 1 && Number.isInteger(f.ans) && f.ans >= 0, f.key);
+  }
+  for (const f of fs.filter((g) => g.op === "G")) { const pt = f.point || f.pt; assert.ok(pt.x >= 0 && pt.x <= 10 && pt.y >= 0 && pt.y <= 10, f.key); }
+}
+console.log("✓ 5th grade, chapter 5: two rules, order of operations, the coordinate plane");

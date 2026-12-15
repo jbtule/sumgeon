@@ -91,7 +91,8 @@ for (const w of BUILT) {
   const steps = new Set(fs.map((f) => f.step)).size;
   assert.ok(r >= steps, `${w.id}: every kind counts (${r})`);
   const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];
-  assert.ok(r > mid(fs.map((f) => f.ans)) * steps / 3, `${w.id}: about a round of answers`);
+  // (Numbers only: 5th grade's typed fractions, "15/4", aren't.)
+  assert.ok(r > mid(fs.map((f) => f.ans).filter((x) => typeof x === "number")) * steps / 3, `${w.id}: about a round of answers`);
   // Only what was seen, once anything was.
   const one = { [fs[0].key]: { b: 4, n: 2, c: 2, ms: 2000, t: 1 } };
   assert.equal(examRound(path, one), fs[0].ans);
@@ -353,14 +354,16 @@ console.log("✓ legend: mastery by class");
 }
 console.log("✓ legend: facts known up front count once their step proves itself");
 
-// A stratum whose path is still being built (the Pyramid's: chapter 1 so far) never has its Legend
-// ready, however much is mastered, so it isn't beaten for good on part of the grade.
+// A stratum whose path is still being built never has its Legend ready, however much is mastered, so it
+// isn't beaten for good on part of the grade. The Pyramid was until chapter 5; now its Legend comes.
 {
   const { WINGS: W, legendReady: ready, legendFacts: lf, legendAt: at } = await import("../js/wings.js");
   const pyr = W.find((w) => w.id === "pyramid");
-  assert.ok(pyr.building);
+  assert.ok(!pyr.building);
   const all = Object.fromEntries(lf(pyr).map((f) => [f.key, { b: 4, n: 5, c: 5, ms: 1000, t: 0, top: 1 }]));
-  assert.equal(ready(pyr, all), false);
-  assert.equal(at(pyr, { pyramid: { depth: 9 } }, all), null);
+  assert.equal(ready(pyr, all), true);
+  const built = { ...pyr, building: true };
+  assert.equal(ready(built, all), false);
+  assert.equal(at(built, { pyramid: { depth: 9 } }, all), null);
 }
 console.log("✓ legend: none while a path is being built");

@@ -20,7 +20,7 @@ import { WINGS, wingOf, runFloors, bossAt, cursedMonster, nextRescue, openWings,
 import { missingOf, pickBlank, filled, spokenMissing, MISSING_SHARE, canHide } from "./missing.js";
 import { rectSvg, areaMoreSvg } from "./third.js";
 import { bigText, fourthLine, commas } from "./fourth.js";
-import { volumeSvg, solidSvg } from "./fifth.js";
+import { volumeSvg, solidSvg, rulesSvg, PLANE } from "./fifth.js";
 import { angleSvg } from "./angles.js";
 import { arraySvg } from "./arrays.js";
 import { flashSvg, FLASH_DOTS_MS, asksOf, nextAsk } from "./flash.js";
@@ -570,8 +570,10 @@ function givenAnswer(p) {
     if (p.op === "ƒ") return `${a} ${b}/${p.d}`;
     if (p.op === "↔" || p.op === "Q" || p.frac) return `${a || "?"}/${b || "?"}`;
     if (p.op === "S") return `${a} ${b}/${p.D}`;
+    if (p.op === "G") return `(${a || "?"}, ${b || "?"})`;
     return [a, b].filter(Boolean).join(" ");
   }
+  if (p.grid) return G.point ? `(${G.point.x}, ${G.point.y})` : "";
   if (G.input === "") return "";
   if (p.make) return G.input + "¢"; // what the coins put down made
   if (p.sym) {
@@ -696,6 +698,14 @@ function probUI() {
   // hints are drawn on the picture.
   else if (p.op === "H" && p.choices) box.innerHTML = categorySvg({ kind: "is", subj: p.subj, cat: p.cat }, { hint: G.hinted }) + `<span class="find fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
   else if (p.op === "H") box.innerHTML = solidSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
+  // Patterns from two rules (5th grade, Slimelipsis): the two rows lined up in pairs over the
+  // question ("Next in B = □"), the hint's hops drawn on them. The coordinate plane: a point to
+  // read over "(□, □)" (x, then y); a point to plot ("Put a dot at (3, 5)") or the rules' next
+  // pair, the plane in the pad's place (padUI "grid:").
+  else if (p.op === "B") box.innerHTML = rulesSvg(p, { hint: G.hinted }) + `<span class="find fline">${p.line.map((x) => (x === null ? BLANK : esc(x))).join("")}</span>`;
+  else if (p.op === "G" && p.kind === "r") box.innerHTML = gridSvg(p.grid || PLANE, { point: p.pt, label: "A point on the plane" }).replace('class="plane"', 'class="plane read5"') + `<span class="find fline">${partsHTML(p)}</span>`;
+  else if (p.op === "G" && p.kind === "t") box.innerHTML = rulesSvg(p, { hint: G.hinted }) + `<span class="find fline">Plot the next pair (A, B).</span>`;
+  else if (p.op === "G") box.innerHTML = `<span class="fline">Put a dot at <b>(${p.x}, ${p.y})</b></span>`;
   // Bigger or smaller than 1? (5th grade's unlike fractions): the sum over its question; the
   // Bigger, Smaller and Same keys answer (padUI "tri:").
   else if (p.choices) box.innerHTML = `<span class="fline">${esc(p.expr)}</span><small class="to">${esc(p.ask)}</small>`;
@@ -741,18 +751,18 @@ function probUI() {
   else if ("+-×÷".includes(p.op) && Math.max(p.x, p.y, p.ans) >= 1000) box.innerHTML = `<span class="wide3 wide4">${esc(bigText(p.q))} =</span>`;
   else if ((p.op === "+" || p.op === "-") && Math.max(p.x, p.y) >= 100) box.innerHTML = `<span class="wide3">${esc(p.q)} =</span>`;
   else box.textContent = p.q + " =";
-  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQASXYTUCH".includes(p.op));
+  document.querySelector(".game").classList.toggle("missing", !!p.blank || !!p.sym || p.op === "=" || !!p.find || !!p.make || !!p.stacked || "/≈▭▦⌚…◐✓✎↔#$◇⁙REFƒdu∠PD▥ℓWVNQASXYTUCHBOG".includes(p.op));
   padUI(p.spell ? "spell" : p.draw ? "draw" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : p.kind === "which" && p.op === "◇" ? "pick:" + pickOrder(p).join(",") : p.op === "✓" ? "tf" : p.op === "P" ? "pc" : p.op === "ℓ" && p.sym ? "len:" + lengthKeys(p).map((k) => k[0]).join("") : isYesNo(p) ? "len:YN" : p.make ? "make:" + p.use : p.sym ? "cmp" : "num");
   if (p.make) makeUI();
   // Typed ones first (stacked): delete takes back the leftmost digit, so its icon points right.
   $("pad").classList.toggle("rtl", onesFirst(p) && $("pad").dataset.mode === "num");
   requestAnimationFrame(fitProb);
   document.querySelector(".game").classList.toggle("cents", p.op === "¢" && !p.find && !p.make);
-  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓVH".includes(p.op) || (p.op === "◇" && !p.draw && p.kind !== "which"));
+  document.querySelector(".game").classList.toggle("find", !!p.find || !!p.story || "▭▦⌚◐✓✎↔#$⁙∠P▥ℓVHB".includes(p.op) || (p.op === "G" && p.kind !== "p") || (p.op === "◇" && !p.draw && p.kind !== "which"));
   document.querySelector(".game").classList.toggle("shape", p.op === "◇" && !p.draw && p.kind !== "which");
   document.querySelector(".game").classList.toggle("stack", !!p.stacked);
   // A wide picture over its line (batch 2's): on phones the 🔊 and 💡 buttons stack beside it.
-  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓVH".includes(p.op));
+  document.querySelector(".game").classList.toggle("pic", "✓✎↔#$⁙▥ℓVHB".includes(p.op) || (p.op === "G" && p.kind !== "p"));
   document.querySelector(".game").classList.toggle("chart", p.op === "▥");
   document.querySelector(".game").classList.toggle("slimes", p.op === "…" || p.op === "◐");
   document.querySelector(".game").classList.toggle("hinted", !!G.hinted); // a hint drawn on the picture (iPad keeps it short)
@@ -1447,7 +1457,8 @@ function presentProblem(key, flipped, restored, elapsed) {
   pickAsk(G.cur);
   if (G.cur.op === "⁙" && !G.cur.count && once("flash")) say("p", PHRASE.flashHow, false, asked(G.cur));
   // A story problem (K to 2nd grade) is read whole: a pre-reader can't read it.
-  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓWVN".includes(G.cur.op) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
+  // 5th grade's two rules and points on the plane are read too, and a conversion story.
+  else if ("¢○⌚…◐✓✎↔#$◇⁙∠PD▥ℓWVNBG".includes(G.cur.op) || (G.cur.op === "C" && G.cur.story) || G.cur.op === "more" || G.cur.op === "less") say("q", spokenProblem(G.cur), false, asked(G.cur));
   // Pipsqueak's dice: "How many dots in all?", and the first 2 times how.
   if (G.cur.dice) { if (once("dice", 2)) say("p", PHRASE.diceHow, false, asked(G.cur)); say("p", diceAsk(G.cur), false, asked(G.cur)); }
   // Drawing a shape: how, the first few times.
@@ -1730,7 +1741,7 @@ function openHint() {
   // Which 3D shape: words only, what to look for (lighting the tiles' flat faces made the cube
   // all gold, which pointed at it).
   // A shape to draw: words only too (its dots to join gave the drawing away).
-  const inline = "⌚…◐✓✎↔#$⁙▥ℓH".includes(G.cur.op) || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
+  const inline = "⌚…◐✓✎↔#$⁙▥ℓHB".includes(G.cur.op) || (G.cur.op === "G" && G.cur.kind !== "p") || (G.cur.op === "◇" && (!G.cur.draw || !!G.cur.shape));
   if (G.flash) G.flash.grouped = true; // the dots come back, grouped
   if (G.fill && !G.fill.n) { G.fill.n = 1; G.fill.pop = true; } // building with shapes: the first piece goes in
   // Redrawing the problem resets a drawing pad: what's drawn so far is kept.
@@ -5319,6 +5330,7 @@ function slotPress(k) {
     sfx.tick(); s.at++; ansUI();
     if (s.at > 1) return; // a mixed number's third slot: said once, by its first
     if (G.cur.slotSay === "nowRemainder") { if (once("remainder", 2)) say("p", PHRASE.nowRemainder, false, asked(G.cur)); }
+    else if (G.cur.slotSay === "nowY") { if (once("nowY", 2)) say("p", PHRASE.nowY, false, asked(G.cur)); }
     else if (G.cur.slotSay === "nowDenominator") { if (once("denominator", 2)) say("p", PHRASE.nowDenominator, false, asked(G.cur)); }
     else if (G.cur.slotSay === "nowOnes") { if (once("nowOnes", 2)) say("p", PHRASE.nowOnes, false, asked(G.cur)); }
     else if (G.cur.slotSay) { if (once("numerator", 2)) say("p", PHRASE.nowNumerator, false, asked(G.cur)); }
