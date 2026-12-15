@@ -54,6 +54,7 @@ for (const b of Object.keys(BANDS)) for (const f of pool(b)) {
   const want = mental ? false : pm && Math.max(p.x, p.y) >= 100 ? true : pm && Math.min(p.x, p.y) >= 10 ? regroups(p) : p.op === "Σ" ? p.nums.every((n) => n >= 10)
     : p.op === "ℓ" ? p.kind === "addsub" && Math.max(p.a, p.b) >= 20 : p.op === "▭" && "dPc".includes(p.kind) ? true
     : p.op === "E" ? true : p.op === "W" ? p.grade === 2 : p.op === "▥" ? ["t", "to", "m", "f"].includes(p.ask.k) && p.ans > 20 : p.op === "⌚" ? (p.kind === "long" || p.kind === "add") && p.h2 !== p.h : p.op === "$" ? p.kind === "mixed"
+    : b === "fifth" ? (p.op === "A" && p.kind === "s") || (p.op === "S" && "um".includes(p.kind))
     : b === "fourth" && forge.some((g) => keyOf(g) === f.key && SCRATCH_SETS.includes(g.set));
   if (b === "fourth" && scratchable(f.key) && !want) continue; // a paper-work set's own fact
   assert.equal(scratchable(f.key), want, `${b}: ${f.key}`);

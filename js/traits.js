@@ -102,7 +102,8 @@ export function asks(m) {
   if (k === "Halfling") return (op) => op === "/" || op === "↔" || op === "○";
   // Margot-Rythm (Carry the One, always stacked) asks only the Mines' sums and differences, not
   // its place value, nor its missing addends (456 + □ = 800 can't be stacked).
-  if (k === "Margot-Rythm") return (op, key) => (op === "+" || op === "-") && !String(key).startsWith("□");
+  // In the Pyramid, 5th grade's decimal sums too (fifth.js, A).
+  if (k === "Margot-Rythm") return (op, key) => ((op === "+" || op === "-") && !String(key).startsWith("□")) || op === "A";
   // Tick-Tockus tells time, Slimelipsis counts in patterns (and odd and even): their strands'.
   // In the Forge, Tick-Tockus converts time too (hours to minutes, weeks to days, and the stories
   // of hours and minutes, "Wub"), Rulerpillar every other measurement (below), and Polly-Gon asks
@@ -122,8 +123,9 @@ export function asks(m) {
   // Boomainder division, with and without remainders.
   // In the Pyramid (5th grade, fifth.js), Dotty changes a fraction into a decimal (Qd3/4), and
   // Quarterjack a decimal into a fraction (Qf0.6); both compare a fraction with a decimal.
-  if (k === "Quarterjack") return (op, key) => op === "/" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/")) || (op === "Q" && /^Qf/.test(String(key)));
-  if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes(".")) || (op === "Q" && /^Qd/.test(String(key)));
+  // In chapter 2, Dotty rounds decimals (Qr4.68,0.1) and Quarterjack adds unlike fractions (S).
+  if (k === "Quarterjack") return (op, key) => op === "/" || op === "S" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/")) || (op === "Q" && /^Qf/.test(String(key)));
+  if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes(".")) || (op === "Q" && /^Q[dr]/.test(String(key)));
   // Boomainder asks the remainder stories too (stories.js, "Wr…").
   if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || (op === "W" && /^Wr/.test(String(key)));
   // True or false and fix it are the Equal Twins' (and Judo Judy's, who asks the Hall's whole mix).
@@ -215,6 +217,8 @@ export function regroups(p) { return regroupCount(p) > 0; }
 // How many places a sum or difference regroups in (each carry or break takes 9 off the digit sum):
 // 27 + 15 one, 287 + 359 two. 0 when it doesn't, or isn't a sum or difference.
 export function regroupCount(p) {
+  // 5th grade's decimal sums (fifth.js, "As3.45+2.8") count in thousandths: an empty place is 0.
+  if (p && p.op === "A" && p.kind === "s") return regroupCount({ op: p.sub ? "-" : "+", x: Math.round(Number(p.a) * 1000), y: Math.round(Number(p.b) * 1000) });
   if (!p || !Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x < 0 || p.y < 0) return 0;
   if (p.op === "+") return (digitSum(p.x) + digitSum(p.y) - digitSum(p.x + p.y)) / 9;
   if (p.op === "-" && p.x >= p.y) return (digitSum(p.x - p.y) + digitSum(p.y) - digitSum(p.x)) / 9;
