@@ -63,6 +63,9 @@ export const TRAITS_IN = {
     "Haberhasher": { icon: "🔢", name: "Tens and ones", text: "Billions to thousandths", tag: "Tens and ones: pyramid", say: "Big and small numbers! Think place value." },
     // Halfling grows into multiplying fractions: every 3rd problem is a scaling question, a rule of
     // its own here (own: its name isn't its Halves).
+    // Converting both ways, and the stories (fifth.js, C), as in the Forge.
+    "Tick-Tockus": { icon: "🕒", name: "Tick Tock", text: "Minutes to hours, and back", tag: "Tick Tock: pyramid", say: "Change the time! Minutes to hours, and back." },
+    "Rulerpillar": { icon: "📏", name: "Inch by Inch", text: "Inches to feet, and back", tag: "Inch by Inch: pyramid", say: "Change the units! Inches to feet, and back." },
     "Halfling": { own: true, icon: "✂️", name: "Scale it", text: "Every 3rd: bigger or smaller?", tag: "Scale it: pyramid", say: "Every third problem: bigger or smaller?" }
   }
 };
@@ -70,7 +73,8 @@ export const TRAITS_IN = {
 // 4th grade's conversions (fourth.js, "u3ft:in") and measurement stories (stories.js, "Wua:5,47"):
 // is it one about time (hours, minutes, days, weeks; "Wub" is the hours and minutes one), or money?
 const isMeasureStory = (op, key) => op === "W" && /^Wu/.test(String(key));
-const isTimeUnits = (key) => /^u\d+.*:(min|s|hr|day)$|^Wub:/.test(String(key));
+// 5th grade's conversions (fifth.js, C) too: "Cu180:hr:min", and the stories of hours and minutes.
+const isTimeUnits = (key) => /^u\d+.*:(min|s|hr|day)$|^Wub:|^C[dux][\d,]+:(hr|min|day|wk):|^Cs(torch|nap):/.test(String(key));
 const isMoneyUnits = (key) => /^u\d+\$:/.test(String(key));
 
 // A fact key's two numbers: "+3,8" and "□+7,7" (7 + □ = 14) give [3, 8] and [7, 7].
@@ -112,16 +116,18 @@ export function asks(m) {
   // In the Forge, Tick-Tockus converts time too (hours to minutes, weeks to days, and the stories
   // of hours and minutes, "Wub"), Rulerpillar every other measurement (below), and Polly-Gon asks
   // its angles and classifying shapes.
-  if (k === "Tick-Tockus") return (op, key) => op === "⌚" || ((op === "u" || isMeasureStory(op, key)) && isTimeUnits(key));
+  // In the Pyramid (fifth.js, C) both convert both ways, with multi-step stories.
+  if (k === "Tick-Tockus") return (op, key) => op === "⌚" || ((op === "u" || op === "C" || isMeasureStory(op, key)) && isTimeUnits(key));
   if (k === "Slimelipsis") return (op) => op === "…" || op === "◐";
   // Graphzilla reads charts (its strand in each stratum of its grade), and no one else does.
   if (k === "Graphzilla") return (op) => op === "▥";
   // Rulerpillar measures: length (its strand in the Cellar, the Hall and the Mines), and in the
   // Forge length, weight and liquid volume converted, and their stories. Time is Tick-Tockus's,
   // and dollars to cents Trollar's.
-  if (k === "Rulerpillar") return (op, key) => op === "ℓ" || ((op === "u" || isMeasureStory(op, key)) && !isTimeUnits(key) && !isMoneyUnits(key));
-  // Polly-Gon: shapes, drawn and counted (its strand in each stratum).
-  if (k === "Polly-Gon") return (op) => op === "◇" || op === "∠";
+  if (k === "Rulerpillar") return (op, key) => op === "ℓ" || ((op === "u" || op === "C" || isMeasureStory(op, key)) && !isTimeUnits(key) && !isMoneyUnits(key));
+  // Polly-Gon: shapes, drawn and counted (its strand in each stratum). In the Pyramid, shapes in a
+  // hierarchy and prisms and pyramids (fifth.js, H).
+  if (k === "Polly-Gon") return (op) => op === "◇" || op === "∠" || op === "H";
   // The Fraction Forge's (4th grade): Quarterjack fractions (equivalent, compared, added and
   // subtracted, times a whole), Dotty decimals (tenths and hundredths, 3/10 + 4/100, compared),
   // Boomainder division, with and without remainders.
@@ -142,9 +148,9 @@ export function asks(m) {
   // In the Pyramid its squares stack into cubes: volume (fifth.js, V).
   if (k === "Squaresquatch") return (op) => op === "▦" || op === "▭" || op === "P" || op === "V";
   // Quizard hides a number in every problem, so never a story problem or blocks (nothing to hide).
-  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#".includes(op);
+  if (k === "Quizard") return (op) => !"○Σ⌚…◐✓✎◇⁙∠uPD▥ℓW#CH".includes(op);
   // Nor the measurement stories: measuring is Rulerpillar's and time Tick-Tockus's, in every stratum.
-  return (op, key) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓ".includes(op) && !isMeasureStory(op, key);
+  return (op, key) => !"○=Σ⌚…◐✓✎◇⁙∠uPD▥ℓCH".includes(op) && !isMeasureStory(op, key);
 }
 
 // A monster's trait, or null. Cursed digits have Lucky Number (DESIGN.md §6.6). A boss's forms

@@ -135,6 +135,12 @@ for (const band of Object.keys(BANDS)) {
     }
     // 5th grade's three-key answers (Bigger, Smaller, Same than 1): a question before, never the
     // word; the word after.
+    // Always, sometimes or never (5th grade's shapes in a hierarchy): the attribute to check
+    // before, never the word; the word and why after.
+    if (f.choices === "ASN") {
+      assert.ok(before.say.endsWith("?") && !/always|sometimes|never/i.test(before.say) && after.say.startsWith({ A: "Always. ", S: "Sometimes. ", N: "Never. " }[f.sym]), `${p.key}: ${before.say} / ${after.say}`);
+      continue;
+    }
     if (f.choices) {
       // (Scaling, 5 × 3/4, is bigger or smaller than 5: f.than.)
       const t = f.than ?? 1;
