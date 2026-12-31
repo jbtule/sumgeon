@@ -519,6 +519,135 @@ export function chapter4Facts() {
 }
 export const convFactOf = (key) => (key[1] === "s" ? convStoryFact(key) : convFact(key));
 
+/* ---------- chapter 5: patterns, order of operations, the coordinate plane ---------- */
+// Patterns from two rules (5.RA.A, ★): two rows that start at 0, "Rule A: add 3", "Rule B: add
+// 6", lined up in pairs (the guide's table). "Bn3,6" the next in row B; "Bt3,6" each B is how
+// many times its A; "Bp3,6,7" when A is 21, B is □ (the 7th step). B's step is always a multiple
+// of A's, so every pair has the same relation. Shown columns: SHOW_STEPS (0 to 3).
+export const SHOW_STEPS = 4;
+export function ruleFact(key) {
+  const kind = key[1], [a, b, k] = key.slice(2).split(",").map(Number);
+  const A = Array.from({ length: SHOW_STEPS }, (_, i) => i * a), B = A.map((v) => (v / a) * b);
+  const base = { op: "B", kind, key, a, b, A, B, rows: `A: ${A.join(", ")}  B: ${B.join(", ")}` };
+  if (kind === "n") { const ans = SHOW_STEPS * b; return Object.assign(base, { nextA: SHOW_STEPS * a, ans, hit: ans, q: `${base.rows} next ${SHOW_STEPS * a}: □`, line: ["Next in B = ", null] }); }
+  if (kind === "t") { const ans = b / a; return Object.assign(base, { ans, hit: ans, q: `${base.rows} □`, line: ["Each B is ", null, " times its A"] }); }
+  const ans = k * b; return Object.assign(base, { k, atA: k * a, ans, hit: ans, q: `${base.rows} ${k * a} □`, line: [`When A is ${k * a}, B = `, null] });
+}
+const RULE_NEXT = [[2, 4], [3, 6], [3, 9], [4, 8], [5, 10], [2, 6], [4, 12], [6, 12]];
+const RULE_TIMES = [[2, 6], [3, 12], [4, 8], [5, 15], [3, 9], [2, 8], [6, 18], [5, 20]];
+const RULE_PAIR = [[3, 6, 7], [2, 6, 9], [4, 8, 6], [5, 15, 8], [2, 8, 10], [3, 9, 12], [6, 12, 5], [4, 16, 7]];
+
+// Order of operations (5.RA.B.3–4, ★): "Op(4+2)×3" parentheses, "On3+4×2" none (× and ÷ first,
+// then + and − left to right), "Ob[2+(6×3)]-5" brackets, inside out; and written phrases
+// ("Ows:3,4,5" 3 times the sum of 4 and 5), written as an expression, then worked. Every step a
+// whole number, never below 0. Shown with − for -, worked one step at a time (opSteps).
+const OPS = { "+": (x, y) => x + y, "-": (x, y) => x - y, "×": (x, y) => x * y, "÷": (x, y) => x / y };
+const OPEN = "([", CLOSE = ")]";
+export const tokensOf = (t) => t.match(/\d+|[-+×÷()[\]]/g).map((x) => (/\d/.test(x) ? Number(x) : x));
+const SHOW = { "-": "−" };
+export function exprText(tk) {
+  let s = "";
+  tk.forEach((x, i) => { const prev = tk[i - 1]; s += (i && !OPEN.includes(prev) && !CLOSE.includes(x) ? " " : "") + (SHOW[x] || x); });
+  return s;
+}
+// The next step: inside the innermost group first, × and ÷ before + and −, left to right.
+// Returns { at: index of a, a, o, b, v, tokens after it }, with a group left holding one number
+// unwrapped.
+export function nextStep(tk) {
+  let lo = 0, hi = tk.length;
+  for (let i = 0; i < tk.length; i++) if (OPEN.includes(tk[i])) { const j = tk.findIndex((x, n) => n > i && (OPEN.includes(x) || CLOSE.includes(x))); if (CLOSE.includes(tk[j])) { lo = i + 1; hi = j; break; } }
+  let at = -1;
+  for (let i = lo + 1; i < hi; i += 2) if (tk[i] === "×" || tk[i] === "÷") { at = i - 1; break; }
+  if (at < 0) at = lo;
+  const a = tk[at], o = tk[at + 1], b = tk[at + 2], v = OPS[o](a, b);
+  let out = tk.slice(0, at).concat([v], tk.slice(at + 3));
+  // A group down to one number loses its brackets.
+  for (let i = 1; i < out.length - 1; i++) if (OPEN.includes(out[i - 1]) && CLOSE.includes(out[i + 1]) && typeof out[i] === "number") { out = out.slice(0, i - 1).concat([out[i]], out.slice(i + 2)); break; }
+  return { at, a, o, b, v, tokens: out };
+}
+export function opSteps(tk) {
+  const steps = [];
+  while (tk.length > 1) { const s = nextStep(tk); steps.push(s); tk = s.tokens; }
+  return steps;
+}
+export const OP_WORDS = {
+  s: { text: (a, b, c) => `${a} times the sum of ${b} and ${c}`, expr: (a, b, c) => `${a}×(${b}+${c})` },
+  d: { text: (a, b, c) => `the difference of ${a} and ${b}, divided by ${c}`, expr: (a, b, c) => `(${a}-${b})÷${c}` },
+  t: { text: (a, b) => `twice the sum of ${a} and ${b}`, expr: (a, b) => `2×(${a}+${b})` },
+  a: { text: (a, b, c) => `add ${a} and ${b}, then multiply by ${c}`, expr: (a, b, c) => `(${a}+${b})×${c}` },
+  m: { text: (a, b, c) => `${a} more than ${b} times ${c}`, expr: (a, b, c) => `${b}×${c}+${a}` }
+};
+export function orderFact(key) {
+  const kind = key[1];
+  let src = key.slice(2), text = null;
+  if (kind === "w") { const [id, nums] = src.split(":"), n = nums.split(",").map(Number); text = OP_WORDS[id].text(...n); src = OP_WORDS[id].expr(...n); }
+  const tk = tokensOf(src), steps = opSteps(tk), ans = steps[steps.length - 1].v, expr = exprText(tk);
+  const f = { op: "O", kind, key, tokens: tk, expr, steps, ans, hit: hitOf(ans), grouped: /[([]/.test(src), q: `${text ? cap(text) + ": " : ""}${expr} = □` };
+  if (text) return Object.assign(f, { wid: key.slice(2).split(":")[0], text: cap(text) + ".", story: true, q: `${cap(text)}. □`, parts: ["= ", null] });
+  return Object.assign(f, { parts: [expr + " = ", null] });
+}
+const ORDER_P = ["(4+2)×3", "3×(5+4)", "(12-4)÷2", "20-(3+5)", "(7+8)÷5", "6×(9-4)", "18÷(3+3)", "(6+4)×(5-2)", "2×(3+4)+5", "(15-3)÷4+6", "8+(9-3)×2", "(10-4)×(2+1)"];
+const ORDER_N = ["3+4×2", "20-6÷2", "5×3+4", "18÷3-2", "7+8÷4", "9-2×3", "4+6×3-5", "24÷4+3×2", "10-12÷4", "6×5-4×3", "2+3×3+1", "30-5×4+2"];
+const ORDER_B = ["[2+(6×3)]-5", "[(8-2)×3]÷2", "4×[3+(10-6)]", "[20-(4×3)]+7", "3×[(5+3)-4]", "[(12÷4)+5]×3", "30-[2×(3+6)]", "[(9+7)÷4]×5", "[(6+4)×2]-8", "5×[(7-3)+2]"];
+const ORDER_W = [["s", 3, 4, 5], ["s", 4, 6, 2], ["d", 20, 8, 4], ["d", 30, 9, 3], ["t", 6, 7], ["t", 9, 5], ["a", 8, 7, 2], ["a", 5, 6, 3], ["m", 5, 3, 4], ["m", 7, 6, 2]];
+
+// The coordinate plane, the first quadrant (5.GM.C), on a 10 × 10 grid (keypads.js gridSvg):
+// "Gr3,5" read a point, (□, □) typed in two slots, x then y; "Gp3,5" plot one by a tap; "Gt1,2:4"
+// two rules' pairs as points (5.GM.C.2 with 5.RA.A.2): the next pair, plotted. A point hits for
+// x + y.
+export const PLANE = 10;
+export function planeFact(key) {
+  const kind = key[1];
+  if (kind === "t") {
+    const [ab, k] = key.slice(2).split(":"), [a, b] = ab.split(",").map(Number), steps = Number(k);
+    const A = Array.from({ length: steps }, (_, i) => i * a), B = A.map((v) => (v / a) * b), x = steps * a, y = steps * b;
+    return { op: "G", kind, key, a, b, A, B, steps, x, y, grid: PLANE, point: { x, y }, ans: x, hit: x + y, q: `A: ${A.join(", ")}  B: ${B.join(", ")}  Plot the next pair (A, B).` };
+  }
+  const [x, y] = key.slice(2).split(",").map(Number);
+  if (kind === "p") return { op: "G", kind, key, x, y, grid: PLANE, point: { x, y }, ans: x, hit: x + y, q: `Put a dot at (${x}, ${y}).` };
+  return { op: "G", kind, key, x, y, pt: { x, y }, ans: x, hit: x + y, slots: [x, y], slotNames: ["x", "y"], slotMax: [2, 2], slotSay: "nowY", parts: ["(", null, ", ", null, ")"], q: "(□, □)" };
+}
+const READ_PTS = [[3, 5], [7, 2], [4, 9], [8, 6], [1, 4], [6, 1], [5, 8], [9, 3], [2, 7], [10, 5], [6, 10], [3, 3], [2, 2], [7, 8], [4, 6], [9, 9], [1, 8], [8, 1], [5, 4], [10, 2]];
+const PLOT_PTS = [[2, 6], [5, 3], [8, 7], [4, 1], [1, 9], [7, 4], [9, 9], [3, 8], [6, 2], [10, 6], [5, 10], [4, 4]];
+const PLANE_RULES = [[1, 2, 4], [2, 1, 4], [1, 3, 3], [3, 1, 3], [1, 2, 5], [2, 3, 3], [3, 2, 3], [2, 1, 5]];
+export const ruleOrPlaneOf = (key) => (key[0] === "B" ? ruleFact(key) : planeFact(key));
+
+// The two rules' table: a row for each rule, its numbers lined up in pairs, a column past them for
+// what's asked (□). hint: hops labeled with each rule's step, and the pairs joined; worked: the
+// answer in the □.
+export function rulesSvg(p, { hint = false, worked = false } = {}) {
+  const ask = p.op === "B" ? p.kind : "g", n = p.A.length, cw = 34, x0 = 74, W = x0 + (n + (ask === "p" ? 2 : 1)) * cw + 6, Hh = hint ? 108 : 84;
+  const y1 = hint ? 34 : 26, y2 = y1 + 40, T = (x, y, t, c = EDGE, sz = 16, w = 900) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="${sz}" font-weight="${w}" fill="${c}">${t}</text>`;
+  let s = `<text x="6" y="${y1 + 5}" font-family="Nunito, sans-serif" font-weight="900" font-size="13" fill="${BASE}">A: +${p.a}</text><text x="6" y="${y2 + 5}" font-family="Nunito, sans-serif" font-weight="900" font-size="13" fill="#ff8a6e">B: +${p.b}</text>`;
+  const cx = (i) => x0 + i * cw + cw / 2;
+  for (let i = 0; i < n; i++) {
+    s += `<rect x="${f1(cx(i) - 15)}" y="${y1 - 15}" width="30" height="26" rx="6" fill="#1a313a" stroke="${BASE}" stroke-width="1.5"/>` + T(cx(i), y1 + 5, p.A[i]);
+    s += `<rect x="${f1(cx(i) - 15)}" y="${y2 - 15}" width="30" height="26" rx="6" fill="#1a313a" stroke="#ff8a6e" stroke-width="1.5"/>` + T(cx(i), y2 + 5, p.B[i]);
+    if (hint) {
+      s += `<path d="M${f1(cx(i))} ${y1 + 11} V${y2 - 15}" stroke="${EDGE}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/>`;
+      if (i) s += `<path d="M${f1(cx(i - 1) + 6)} ${y1 - 16} Q${f1(cx(i) - cw / 2)} ${y1 - 30} ${f1(cx(i) - 6)} ${y1 - 16}" fill="none" stroke="${BASE}" stroke-width="1.5"/>` + T(cx(i) - cw / 2, y1 - 22, "+" + p.a, BASE, 9)
+        + `<path d="M${f1(cx(i - 1) + 6)} ${y2 + 12} Q${f1(cx(i) - cw / 2)} ${y2 + 26} ${f1(cx(i) - 6)} ${y2 + 12}" fill="none" stroke="#ff8a6e" stroke-width="1.5"/>` + T(cx(i) - cw / 2, y2 + 30, "+" + p.b, "#ff8a6e", 9);
+    }
+  }
+  // What's asked, past the pairs.
+  const box = (i, y, t, c) => `<rect x="${f1(cx(i) - 15)}" y="${y - 15}" width="30" height="26" rx="6" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>` + T(cx(i), y + 5, t, c);
+  if (ask === "n") s += box(n, y1, p.nextA, BASE) + box(n, y2, worked ? p.ans : "?", "#7fdc8a");
+  else if (ask === "p") s += T(cx(n), y1 + 5, "…", EDGE) + T(cx(n), y2 + 5, "…", EDGE) + box(n + 1, y1, p.atA, BASE) + box(n + 1, y2, worked ? p.ans : "?", "#7fdc8a");
+  else if (ask === "g") s += box(n, y1, worked ? p.x : "?", BASE) + box(n, y2, worked ? p.y : "?", "#7fdc8a");
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="rules5" role="img" aria-label="Two patterns: rule A adds ${p.a}, rule B adds ${p.b}">${s}</svg>`;
+}
+
+let ch5Cache = null;
+export function chapter5Facts() {
+  if (ch5Cache) return ch5Cache;
+  return (ch5Cache = RULE_NEXT.map(([a, b]) => tag(ruleFact(`Bn${a},${b}`), "rules5"))
+    .concat(RULE_TIMES.map(([a, b]) => tag(ruleFact(`Bt${a},${b}`), "rules5")), RULE_PAIR.map(([a, b, k]) => tag(ruleFact(`Bp${a},${b},${k}`), "rules5")),
+      ORDER_P.map((e) => tag(orderFact("Op" + e), "order5")), ORDER_N.map((e) => tag(orderFact("On" + e), "order5")),
+      ORDER_B.map((e) => tag(orderFact("Ob" + e), "brackets5")), ORDER_W.map(([id, ...n]) => tag(orderFact(`Ow${id}:${n.join(",")}`), "brackets5")),
+      READ_PTS.map(([x, y]) => tag(planeFact(`Gr${x},${y}`), "read5")), PLOT_PTS.map(([x, y]) => tag(planeFact(`Gp${x},${y}`), "plot5g")),
+      PLANE_RULES.map(([a, b, k]) => tag(planeFact(`Gt${a},${b}:${k}`), "plot5g"))));
+}
+
 /* ---------- spoken ---------- */
 // The decimals in place-value names (the guide's number names), numbers in words.
 const CMPW = { "<": "is less than", ">": "is greater than", "=": "is equal to" };
@@ -528,6 +657,9 @@ const storySay = (t) => t.replace(/\d+/g, (n) => spoken(Number(n))).replace(/ mL
 const powName = (e) => `ten to the ${ORD[e]} power`;
 const fSay = (F) => (F.w ? `${spoken(F.w)} and ${fracName(F.n, F.d)}` : fracName(F.n, F.d));
 const plusSay = (sub) => (sub ? "minus" : "plus");
+// An expression read aloud, its groups named: "open parenthesis, four plus two, close parenthesis, times three".
+const SAY_TOKEN = { "+": "plus", "-": "minus", "×": "times", "÷": "divided by", "(": "open parenthesis,", ")": "close parenthesis,", "[": "open bracket,", "]": "close bracket," };
+const exprSay = (tk) => tk.map((x) => (typeof x === "number" ? spoken(x) : SAY_TOKEN[x])).join(" ").replace(/ (close (parenthesis|bracket))/g, ", $1").replace(/,+/g, ",").replace(/,$/, "");
 export function spokenFifth(p) {
   if (p.op === "V") {
     if (p.kind === "c") return "How many unit cubes make this box?";
@@ -567,6 +699,18 @@ export function spokenFifth(p) {
     return `${cap(spoken(p.n))} ${convWord(p.pair, p.n, true)} equals how many ${convWord(p.pair, 2)}?${p.kind === "x" ? " Write it as a decimal." : ""}`;
   }
   if (p.op === "H") return p.kind === "s" ? `${p.expr} Always, sometimes, or never?` : `How many ${COUNT_WORD[p.what]} does this ${p.name} have?`;
+  if (p.op === "B") {
+    const rules = `Rule A adds ${spoken(p.a)}. Rule B adds ${spoken(p.b)}. Both start at zero.`;
+    if (p.kind === "n") return `${rules} What comes next in B?`;
+    if (p.kind === "t") return `${rules} Each B is how many times its A?`;
+    return `${rules} When A is ${spoken(p.atA)}, what is B?`;
+  }
+  if (p.op === "O") return p.text ? `${cap(storySay(p.text))} What is its value?` : `What is ${exprSay(p.tokens)}?`;
+  if (p.op === "G") {
+    if (p.kind === "r") return "What point is the dot on? The x first, then the y.";
+    if (p.kind === "p") return `Put a dot at ${spoken(p.x)}, ${spoken(p.y)}.`;
+    return `Rule A adds ${spoken(p.a)}. Rule B adds ${spoken(p.b)}. Plot the next pair.`;
+  }
   return null;
 }
 export function spokenFifthAnswer(p) {
@@ -611,5 +755,12 @@ export function spokenFifthAnswer(p) {
     if (p.kind === "s") return `${cap(article(p.subj))}${p.subj} is ${{ A: "always", S: "sometimes", N: "never" }[p.sym]} ${article(p.cat)}${p.cat}.`;
     return `${cap(article(p.name))}${p.name} has ${spoken(p.ans)} ${COUNT_WORD[p.what]}.`;
   }
+  if (p.op === "B") {
+    if (p.kind === "n") return `Next in B is ${spoken(p.ans)}.`;
+    if (p.kind === "t") return `Each B is ${spoken(p.ans)} times its A.`;
+    return `When A is ${spoken(p.atA)}, B is ${spoken(p.ans)}.`;
+  }
+  if (p.op === "O") return p.text ? `${cap(storySay(p.text.slice(0, -1)))}${p.wid === "a" ? ": that makes" : " is"} ${spoken(p.ans)}.` : `${cap(exprSay(p.tokens))} equals ${spoken(p.ans)}.`;
+  if (p.op === "G") return p.kind === "t" ? `The next pair is ${spoken(p.x)}, ${spoken(p.y)}.` : `The point is ${spoken(p.x)}, ${spoken(p.y)}.`;
   return null;
 }

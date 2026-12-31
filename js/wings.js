@@ -48,10 +48,11 @@ export const WINGS = [
   // chapter 1. Squaresquatch's squares stack into cubes (volume), Haberhasher's place value reaches
   // billions and thousandths, Dotty and Quarterjack change fractions and decimals into each other
   // and compare them (Chompers too), Timesaur and Divvy review 4th grade. Its boss is Shoutandcomma,
-  // a mummy that unwraps from half HP. The later chapters' monsters join their steps as they're built.
-  // building: its path isn't whole yet, so its Legend waits (legendReady); take it out with chapter 5.
-  { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", building: true, strands: { Graphzilla: "chartsP" },
-    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy", "Margot-Rythm", "Boomainder", "Halfling", "Rulerpillar", "Tick-Tockus", "Polly-Gon", "Graphzilla"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
+  // a mummy that unwraps from half HP. Chapter 5 brings Parenthesaurus (order of operations) and
+  // Slimelipsis (patterns from two rules, and the coordinate plane with Polly-Gon). Its path is
+  // whole, so its Legend comes as any stratum's.
+  { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", strands: { Graphzilla: "chartsP" },
+    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy", "Margot-Rythm", "Boomainder", "Halfling", "Rulerpillar", "Tick-Tockus", "Polly-Gon", "Graphzilla", "Parenthesaurus", "Slimelipsis"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -258,7 +259,15 @@ export const PATHS = {
     // strand: fractions of an inch, the median, the outlier).
     step("Measurement conversions", [["fifth", "Convert units"], ["fifth", "Conversion stories"]], ["Rulerpillar", "Tick-Tockus"], 4, P),
     step("Shapes in a hierarchy", [["fifth", "Shapes in a hierarchy"], ["fifth", "Prisms and pyramids"]], ["Polly-Gon"], 4),
-    step("Line plots", [["chartsP", "Line plots in fractions"], ["chartsP", "Line plots: median and outlier"]], ["Graphzilla"], 4, P)
+    step("Line plots", [["chartsP", "Line plots in fractions"], ["chartsP", "Line plots: median and outlier"]], ["Graphzilla"], 4, P),
+    // Chapter 5 (Unit 1's algebraic thinking, then Unit 6's coordinate plane, as the guide closes):
+    // ★ patterns from two rules (5.RA.A), ★ order of operations and written expressions (5.RA.B,
+    // Parenthesaurus), the coordinate plane (5.GM.C: Slimelipsis plots the rules' pairs, Polly-Gon
+    // the geometry) and line graphs (Graphzilla's strand).
+    step("Patterns from two rules", [["fifth", "Patterns from two rules"]], ["Slimelipsis"], 5, P),
+    step("Order of operations", [["fifth", "Order of operations"], ["fifth", "Brackets and written expressions"]], ["Parenthesaurus", "Divvy"], 5, P),
+    step("Coordinate plane", [["fifth", "Read a point"], ["fifth", "Plot a point"]], ["Slimelipsis", "Polly-Gon"], 5),
+    step("Line graphs", [["chartsP", "Line graphs"]], ["Graphzilla"], 5)
   ]
 };
 // Level names to indexes ([band, index]), checked: a name that isn't a level is a mistake.
@@ -484,7 +493,7 @@ export function legendFacts(wing) { return priorityFacts(wing).filter((f) => !is
 // The share of them mastered (0–1): memorized facts one by one, skills by class (learn.js
 // masteredSet: a step's skill facts count as a whole once enough of them are mastered).
 export function legendShare(wing, recs) { const fs = legendFacts(wing), m = masteredSet(PATHS[wing.id], recs || {}); return fs.filter((f) => m.has(f.key)).length / fs.length; }
-// Never while its path is still being built (building: the Pyramid's, chapter 1 so far), so its
+// Never while its path is still being built (building: none now; the Pyramid's was until chapter 5), so its
 // Legend isn't beaten, for good, on the first chapter alone.
 export const legendReady = (wing, recs) => !wing.building && legendShare(wing, recs) >= LEGEND_AT;
 // How far along the way to the Legend (0–1), for the depth map: each of its facts counts by its

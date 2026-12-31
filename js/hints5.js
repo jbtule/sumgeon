@@ -4,12 +4,13 @@
 // way and at most its first step, never the answer; worked (after a miss), every step.
 // hints.js hands it 5th grade's facts (isFifthHint) before 4th grade's, whose fraction comparisons
 // would take a fraction against a decimal.
-import { C, svg, txt, fitted, grid, areaModelHint, partialHint } from "./hints4.js";
-import { volumeSvg, placeOf, shown, SUP, CONV_STORIES, solidSvg } from "./fifth.js";
+import { C, svg, txt, fitted, grid, areaModelHint, partialHint, stepsSvg } from "./hints4.js";
+import { volumeSvg, placeOf, shown, SUP, CONV_STORIES, solidSvg, rulesSvg, exprText } from "./fifth.js";
+import { gridSvg, gridXY } from "./keypads.js";
 import { UNITS as CONV } from "./fourth.js";
 import { categorySvg, ATTR_WORDS, SIDES, article } from "./shapes.js";
 
-export const isFifthHint = (f) => "VNQASXYTUCH".includes(f.op) || (f.op === "○" && (!!f.fd || !!f.d5));
+export const isFifthHint = (f) => "VNQASXYTUCHBOG".includes(f.op) || (f.op === "○" && (!!f.fd || !!f.d5));
 const pl = (n, one) => `${n} ${n === 1 ? one : one + "s"}`;
 
 export function fifthHint(f, worked) {
@@ -25,6 +26,9 @@ export function fifthHint(f, worked) {
   if (f.op === "U") return f.kind === "w" ? howManyHint(f, worked) : shareHint(f, worked);
   if (f.op === "C") return convHint(f, worked);
   if (f.op === "H") return f.kind === "s" ? hierHint(f, worked) : solidHint(f, worked);
+  if (f.op === "B") return rulesHint(f, worked);
+  if (f.op === "O") return orderHint(f, worked);
+  if (f.op === "G") return f.kind === "t" ? pairHint(f, worked) : planeHint(f, worked);
   if (f.op === "○" && f.d5) return cmp5Hint(f, worked);
   if (f.op === "N") return f.kind === "w" ? wordHint(f, worked) : f.kind === "e" ? expandedHint(f, worked) : timesHint(f, worked);
   if (f.op === "Q") return f.kind === "d" ? toDecimalHint(f, worked) : toFractionHint(f, worked);
@@ -514,4 +518,68 @@ function solidHint(f, worked) {
   else say = prism ? (worked ? `${n} on the bottom, ${n} on the top: ${n} + ${n} = ${ans}. ${W} = ${ans}` : `Count the corners of the bottom base. The top has the same. ${W} = ?`)
     : (worked ? `${n} around the base, and the point: ${n} + 1 = ${ans}. ${W} = ${ans}` : `Count the corners of the base. Then the point on top. ${W} = ?`);
   return { model, grownups, say };
+}
+
+/* ---------- patterns from two rules (5.RA.A) ---------- */
+// Both rows, each hop labeled with its rule, the pairs lined up (a dashed line from each A to its
+// B), as the guide's tables do. Before answering, the rule to use and the step to take; worked,
+// every step and how the pairs are related.
+const RULES_WHY = "Two patterns from two rules (5.RA.A): both start at 0, each adds its own amount. Lined up as pairs, every B is the same number of times its A, so knowing one A gives its B.";
+function rulesHint(f, worked) {
+  const model = fitted(rulesSvg(f, { hint: true, worked }), 110, "the two patterns, each hop labeled");
+  const end = worked ? f.ans : "?", times = f.b / f.a, B3 = f.B[f.B.length - 1];
+  let say;
+  if (f.kind === "n") say = `Row B adds ${f.b} each time: ${f.B.join(", ")}, … ${worked ? `${B3} + ${f.b} = ${f.ans}. ` : ""}Next in B = ${end}`;
+  else if (f.kind === "t") say = worked ? `${f.A[1]} × ${f.ans} = ${f.B[1]}. ${f.A[2]} × ${f.ans} = ${f.B[2]}. Every pair: each B is ${f.ans} times its A. □ = ${f.ans}` : `Line up a pair: A is ${f.A[1]} and B is ${f.B[1]}. ${f.A[1]} × □ = ${f.B[1]}. □ = ?`;
+  else say = worked ? `${f.B[1]} is ${times} times ${f.A[1]}: each B is ${times} times its A. ${f.atA} × ${times} = ${f.ans}. B = ${f.ans}` : `Line up the pairs: each B is how many times its A? Do the same to ${f.atA}. B = ?`;
+  return { model, say, grownups: RULES_WHY };
+}
+
+/* ---------- order of operations (5.RA.B) ---------- */
+// The first step underlined with what it makes under it (3rd and 4th grade's two-step drawing,
+// hints4.js stepsSvg), and what's left to do under that. Before answering, only the first step
+// is worked; worked, each step in turn. Never a rule to memorize (no "PEMDAS"): parentheses
+// first, inside out; then times and divide; then plus and minus, left to right.
+const ORDER_WHY = "Order of operations (5.RA.B): work inside parentheses and brackets first, the innermost first; then multiply and divide, left to right; then add and subtract, left to right. A written phrase (\"3 times the sum of 4 and 5\") is written as an expression first: the sum goes in parentheses.";
+const SGN = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
+const stepText = (st) => `${st.a} ${SGN[st.o]} ${st.b}`;
+function orderHint(f, worked) {
+  const [s0] = f.steps, end = worked ? f.ans : "?", rest = exprText(s0.tokens);
+  // Why this step comes first: it's in a group, or it's a times or divide.
+  const inGroup = f.tokens.slice(0, s0.at).reduce((d, t) => d + ("([".includes(t) ? 1 : ")]".includes(t) ? -1 : 0), 0) > 0;
+  const why = inGroup ? (f.kind === "b" ? "Inside out: " : "Parentheses first: ") : "×÷".includes(s0.o) ? "Times and divide first: " : "Left to right: ";
+  const lead = f.text ? `Write it: ${f.expr}. ` : "";
+  const say = worked
+    ? `${lead}${why}${stepText(s0)} = ${s0.v}. ${f.steps.slice(1).map((st) => `Then ${stepText(st)} = ${st.v}`).join(". ")}`
+    : `${lead}${why}${stepText(s0)} = ${s0.v}. Then ${rest} = ?`;
+  return { model: stepsSvg(f.expr, stepText(s0), s0.v, rest, end, worked), say, grownups: ORDER_WHY };
+}
+
+/* ---------- the coordinate plane (5.GM.C) ---------- */
+// The plane with the way there drawn on it: from 0 across the x-axis, then up. Before answering,
+// reading a point draws no move (reading the axis is what's asked); plotting one draws the first
+// move, across, labeled; worked, both moves and the point.
+const PLANE_WHY = "The coordinate plane (5.GM.C): a point's pair is how far across from 0 (x, along the bottom), then how far up (y). Across first, then up, the way the guide says it.";
+function planeModel(f, moves, label) {
+  const n = f.grid || 10, base = gridSvg(n, { point: f.kind === "r" || moves === 2 ? { x: f.x, y: f.y } : null, label });
+  const [x0, y0] = gridXY(n, 0, 0), [x1] = gridXY(n, f.x, 0), [, y1] = gridXY(n, f.x, f.y), r = (v) => Math.round(v * 10) / 10;
+  let over = "";
+  if (moves >= 1) over += `<path d="M${r(x0)} ${r(y0)} H${r(x1)}" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/><path d="M${r(x1 + 1)} ${r(y0)} l-9 -6 v12z" fill="#ffc93c"/>`;
+  if (moves >= 2) over += `<path d="M${r(x1)} ${r(y0)} V${r(y1 + 6)}" stroke="#ff8a6e" stroke-width="5" stroke-linecap="round"/><path d="M${r(x1)} ${r(y1 + 2)} l-6 9 h12z" fill="#ff8a6e"/>`;
+  return fitted(base.replace("</svg>", over + "</svg>"), 150, label);
+}
+function planeHint(f, worked) {
+  if (f.kind === "r") {
+    const say = worked ? `Across ${f.x} from 0, then up ${f.y}. The point is (${f.x}, ${f.y}).` : "Start at 0. Go across until you're under the dot: how far is x? Then go up to the dot: how far is y?";
+    return { model: planeModel(f, worked ? 2 : 0, "the plane, the way to the dot drawn"), say, grownups: PLANE_WHY };
+  }
+  const say = worked ? `Across ${f.x} from 0, then up ${f.y}. The point is (${f.x}, ${f.y}).` : `Start at 0. Go across ${f.x} first. Then go up ${f.y}. Where are you?`;
+  return { model: planeModel(f, worked ? 2 : 1, "the plane, the first move drawn"), say, grownups: PLANE_WHY };
+}
+// The next pair from two rules, plotted: the rules once more, then across A and up B.
+function pairHint(f, worked) {
+  const n = f.A.length, lastA = f.A[n - 1], lastB = f.B[n - 1];
+  const say = worked ? `The next A is ${lastA} + ${f.a} = ${f.x}, the next B is ${lastB} + ${f.b} = ${f.y}. Across ${f.x}, up ${f.y}: the point is (${f.x}, ${f.y}).`
+    : `Add each rule once more: A adds ${f.a}, B adds ${f.b}. Then go across A and up B. Where's the point?`;
+  return { model: fitted(rulesSvg(f, { hint: true, worked }), 110, "the two patterns, each hop labeled"), say, grownups: PLANE_WHY + " " + RULES_WHY };
 }

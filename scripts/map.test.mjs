@@ -244,9 +244,9 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(placed.length >= lv.length / 4 && placed.length <= lv.length / 2 + 1, `${S.id}: ${placed.length} of ${lv.length} levels have a monster`);
     for (let i = 1; i < figs.length; i++) assert.ok(!(figs[i] && figs[i - 1]), `${S.id}: no two levels in a row`);
     for (let i = 1; i < placed.length; i++) assert.notEqual(placed[i].n, placed[i - 1].n, `${S.id}: not the same monster twice running`);
-    // Its own monsters, or its visitors while it has none of its own (the Pyramid's chapter 1).
+    // Its own monsters, and its visitors too while it has few of its own (the Pyramid).
     const mine = roster().filter((x) => x.wing.id === S.id && !x.m.boss).map((x) => x.m.n);
-    const own = new Set(mine.length ? mine : WINGS.find((w) => w.id === S.id).pool);
+    const own = new Set(mine.length >= 3 ? mine : [...mine, ...WINGS.find((w) => w.id === S.id).pool]);
     for (const f of placed) {
       assert.ok(own.has(f.n), `${S.id}: ${f.n} is its own`);
       assert.ok(SPOTS[S.id].some((s) => s.id === f.spot));

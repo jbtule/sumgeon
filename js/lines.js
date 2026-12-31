@@ -27,7 +27,7 @@ import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
 import { traitOf, TRAITS_IN } from "./traits.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, exprFacts, factorFacts, equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, decimalFacts, decCompareFacts, unitFacts, rect4Facts, primeFacts, moneyFacts } from "./fourth.js";
-import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, chapter3Facts, chapter4Facts } from "./fifth.js";
+import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, chapter3Facts, chapter4Facts, chapter5Facts } from "./fifth.js";
 import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
 import { QUIPS, FINALS, CRIT, TEAM_LINES, TEAM_NUMBERS, CAPTAIN_LINES, captainNames } from "./moments.js";
@@ -65,6 +65,7 @@ export var PHRASE = {
   nowRemainder: "Now the remainder!",
   nowNumerator: "Now the numerator!",
   nowDenominator: "Now the denominator, the bottom number!",
+  nowY: "Now the y: how far up?",
   // True or false (the Equal Twins): the two big keys, the first couple of times.
   tfHow: "Is it true? Tap True or False!",
   // Measuring length (Rulerpillar): its two big keys, the first couple of times.
@@ -269,7 +270,8 @@ export var TRAIT_LINE = {
   "On the Dot": "Answers that end in zero hit double!",
   "Leftovers": "Leftovers! The remainder hits too.",
   "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!",
-  "Unwrap": "Halfway down, it unwraps! Then place value."
+  "Unwrap": "Halfway down, it unwraps! Then place value.",
+  "Grouped": "Parentheses in the problem? It hits double!"
 };
 // The ones that differ in a stratum (traits.js TRAITS_IN).
 var TRAIT_LINES_IN = Object.values(TRAITS_IN).flatMap(function (w) { return Object.values(w); }).map(function (t) { return t.say; }).filter(Boolean);
@@ -696,7 +698,7 @@ export function hintTalk(f, h) {
 
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Volume", "Place value to billions", "Fractions & decimals", "Decimals compared & rounded", "Powers of 10", "Decimal sums", "Unlike fractions", "Multiply & divide decimals", "Fraction × and ÷", "Conversions", "Shapes & solids", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Volume", "Place value to billions", "Fractions & decimals", "Decimals compared & rounded", "Powers of 10", "Decimal sums", "Unlike fractions", "Multiply & divide decimals", "Fraction × and ÷", "Conversions", "Shapes & solids", "Two rules", "Order of operations", "Coordinate plane", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
@@ -835,13 +837,15 @@ export function spokenLines() {
     set[0]().forEach(function (f) { turn(f).forEach(function (g) { add("q", spokenProblem(g), set[1]); add("q", spokenFact(g), set[1]); }); });
   });
   // 5th grade (the Parenthesis Pyramid, fifth.js), asked and answered.
+  var ch5 = function (ops) { return function () { return chapter5Facts().filter(function (f) { return ops.indexOf(f.op) >= 0; }); }; };
   var ch4 = function (sets) { return function () { return chapter4Facts().filter(function (f) { return sets.indexOf(f.set) >= 0; }); }; };
   var ch3 = function (sets) { return function () { return chapter3Facts().filter(function (f) { return sets.indexOf(f.set) >= 0; }); }; };
   var ch2 = function (sets) { return function () { return chapter2Facts().filter(function (f) { return sets.indexOf(f.set) >= 0; }); }; };
   [[volumeFacts, "Volume"], [placeFacts5, "Place value to billions"], [fracDecFacts, "Fractions & decimals"], [ch2(["cmpround5"]), "Decimals compared & rounded"],
     [ch2(["pow10"]), "Powers of 10"], [ch2(["decops"]), "Decimal sums"], [ch2(["unlike", "unlikemix"]), "Unlike fractions"],
     [ch3(["mul5", "div5"]), "Multiply & divide decimals"], [ch3(["fracmul", "fracdiv"]), "Fraction × and ÷"],
-    [ch4(["conv5", "convstory5"]), "Conversions"], [ch4(["hier5", "solids5"]), "Shapes & solids"]].forEach(function (set) {
+    [ch4(["conv5", "convstory5"]), "Conversions"], [ch4(["hier5", "solids5"]), "Shapes & solids"],
+    [ch5(["B"]), "Two rules"], [ch5(["O"]), "Order of operations"], [ch5(["G"]), "Coordinate plane"]].forEach(function (set) {
     set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
   });
   // Hero Moments (moments.js): every hero's quips, and the two for the big moments.

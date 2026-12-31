@@ -435,8 +435,8 @@ MON.push(
   d:(c,m)=>graphzilla(c,m&&m.plates)});
 
 /* ---------- the Parenthesis Pyramid's monsters (5th grade, DESIGN.md §4.7) ----------
-   Parenthesaurus (order of operations, chapter 5) is drawn, not in the game yet: NEW_MON, for the gallery. The boss,
-   Shoutandcomma, a mummy whose body is the ! and its dot, is in MON. */
+   Parenthesaurus (order of operations, chapter 5) and the boss, Shoutandcomma, a mummy whose body is
+   the ! and its dot, are in MON. */
 const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * .5 : 0))))).map((v) => v.toString(16).padStart(2, '0')).join('');
 // Parenthesaurus: a friendly long-necked dinosaur, side on, facing right; its ribs are three pairs
 // of brackets ( ) down its body, and small [ ] plates run along its back.
@@ -519,9 +519,8 @@ function shoutandcomma(c, eyes, open) {
    + `<rect x="70" y="30" width="60" height="24" rx="10" fill="${DK}"/>${eyes || `${eye(88, 42, 8)}${eye(112, 42, 8)}`}`
    + `<path d="M90 66 Q95 71 100 66 Q105 71 110 66" ${ds} stroke-width="3"/>`;
 }
-NEW_MON.push(
- {n:'Parenthesaurus',op:'( )',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
-  trait:{icon:'🦴',name:'Grouped',text:'A problem with parentheses hits double'},
+MON.push(
+ {n:'Parenthesaurus',op:'O',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
   quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)}
 );
 // The boss is in the game (the Parenthesis Pyramid's, wings.js); its trait, 🏺 Unwrap, is traits.js's.
@@ -610,7 +609,7 @@ export const ANCHOR = {
   Graphzilla: { eyes: [[86, 114, 10], [114, 114, 10]], mouth: [100, 132], top: [100, 88], neck: [100, 149], ground: 205 },
   // Rulerpillar: its head is the front end of the arch.
   Rulerpillar: { eyes: [[151, 136, 9], [173, 136, 9]], mouth: [162, 156], top: [164, 113], neck: [162, 178], ground: 196 },
-  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Parenthesaurus's face is its head at the end of its neck (facing right),
+  // The Parenthesis Pyramid's (5th grade): Parenthesaurus's face is its head at the end of its neck (facing right),
   // and Shoutandcomma's the eye gap at the top of its !.
   Parenthesaurus: { eyes: [[178, 27, 7.5]], mouth: [190, 44], top: [174, 16], neck: [160, 60], ground: 184 },
   Shoutandcomma: { eyes: [[88, 42, 8], [112, 42, 8]], mouth: [100, 66], top: [100, 4], neck: [100, 80], ground: 196 }
@@ -688,7 +687,7 @@ export const LOOKS = {
   // Five, as the chart kaiju: a robot all in steel (Graph-o-Tron: "metal", a visor and an antenna in a gap between the
   // plates) and one stomping a tiny bar-chart city (Skyline Stomper).
   Graphzilla: [["Tiny Tally", ["mini"]], ["Graph-o-Tron", ["metal", "visor", "antenna"]], ["Bar-oness Graphzilla", ["lashes", "blush", "medal"], "she"], ["Snoozilla", ["lids", "scarf"]], ["Skyline Stomper", ["skyline"]]],
-  // The Parenthesis Pyramid's (NEW_MON, 5th grade).
+  // The Parenthesis Pyramid's (5th grade).
   Parenthesaurus: [["Parenthe-tot", ["mini"]], ["Sir Bracketsby", ["tophat", "monocle"], "he"], ["Lady Parenthesis", ["bow", "lashes"], "she"], ["Napasaurus", ["nightcap", "lids"]]],
 };
 // A monster in look i (0 is itself): the same monster, renamed, with its base name kept for its

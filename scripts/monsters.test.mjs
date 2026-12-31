@@ -8,7 +8,7 @@ import { spokenLines, monsterName, monsterCleared, monsterWon } from "../js/line
 assert.equal(new Set(MON.map((m) => m.n)).size, MON.length, "every monster has its own name");
 assert.deepEqual(MON.filter((m) => m.boss).map((m) => m.n).sort(), ["Judo Judy", "Make-Ten Golem", "Shoutandcomma", "Sigma Rex", "The Centipede", "The Denominator"], "one boss per Wing");
 for (const m of MON) {
-  assert.ok(["+", "-", "×", "÷", "¢", "○", "=", "Σ", "▦", "/", "⌚", "…", "◇", "R", "▥", "ℓ", "mix"].includes(m.op), m.n);
+  assert.ok(["+", "-", "×", "÷", "¢", "○", "=", "Σ", "▦", "/", "⌚", "…", "◇", "R", "▥", "ℓ", "O", "mix"].includes(m.op), m.n);
   assert.ok(m.hits >= 3 && m.quip && m.c, m.n);
   const s = svg(m);
   assert.ok(s.startsWith("<svg") && s.endsWith("</svg>"), m.n);
@@ -43,11 +43,10 @@ assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(judy.quip), "Judo Judy's lines 
 // anchors and four looks each; batch 1's two (time and patterns), and Polly-Gon (shapes). NEW_MON
 // holds the next ones drawn, for the prototype page: Rulerpillar (measuring length). Batch 3's
 // Graphzilla (charts) is in the game.
-const SIX = ["Pipsqueak", "Doublet", "Triceraplus", "Margot-Rythm", "Squaresquatch", "Halfling", "Tick-Tockus", "Slimelipsis", "Polly-Gon", "Quarterjack", "Dotty", "Boomainder", "Graphzilla", "Rulerpillar"];
-// NEW_MON now holds the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7) drawn ahead of the game:
-// Parenthesaurus (chapter 5). Its boss, Shoutandcomma, is in the game.
-const PYRAMID = ["Parenthesaurus"];
-assert.deepEqual(NEW_MON.map((m) => m.n), PYRAMID, "NEW_MON is the Pyramid's monsters, drawn ahead of the game");
+const SIX = ["Pipsqueak", "Doublet", "Triceraplus", "Margot-Rythm", "Squaresquatch", "Halfling", "Tick-Tockus", "Slimelipsis", "Polly-Gon", "Quarterjack", "Dotty", "Boomainder", "Graphzilla", "Rulerpillar", "Parenthesaurus"];
+// NEW_MON held the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7) drawn ahead of the game;
+// Parenthesaurus (chapter 5) is in the game now, and so is its boss, Shoutandcomma.
+assert.deepEqual(NEW_MON.map((m) => m.n), [], "NEW_MON is empty: everything drawn is in the game");
 {
   const sc = MON.find((m) => m.n === "Shoutandcomma");
   assert.ok(sc && sc.boss && sc.stratum === "pyramid" && !LOOKS[sc.n], "Shoutandcomma, the Pyramid's boss, is in the game, with no looks");
