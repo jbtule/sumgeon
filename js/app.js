@@ -539,7 +539,7 @@ function ansUI() {
   if (G.cur && G.cur.op === "…") $("prob").innerHTML = slimeRow(G.cur);
   // A missing-number problem fills its □ as you type.
   if (G.cur && G.cur.stacked && $("blank")) { $("blank").innerHTML = stackCells(G.cur, G.input); $("blank").classList.toggle("typed", !!G.input); }
-  else if ($("blank")) { $("blank").textContent = shown || "?"; $("blank").classList.toggle("typed", !!G.input); fitAns($("blank"), shown); }
+  else if ($("blank")) { const as = G.cur && G.cur.blankAs; $("blank").textContent = shown || as || "?"; $("blank").classList.toggle("typed", !!G.input); $("blank").classList.toggle("nvar", !!as && !shown); fitAns($("blank"), shown); }
   // A long line's □ grows as you type ("98,395 ≈ 100,000"): fit it again.
   if ($("prob") && $("prob").querySelector(".fline, .cmp4, .wide4")) fitLine();
 }
@@ -742,7 +742,8 @@ function flashHTML(p) {
   const peek = hidden && !F.peeked ? '<button type="button" class="peek" id="peek">👀 Show me again</button>' : "";
   return `<span class="dotcard${hidden ? " down" : ""}">${flashSvg(p, { hidden, hint: F.grouped })}${peek}</span><span class="find">Dots = ${BLANK}</span>`;
 }
-const slotHTML = (i, p) => (p.slots ? `<span class="blank tslot${i ? " wait" : " now"}" id="blank${i}">?</span>` : BLANK);
+// A letter for the unknown (3rd grade's two steps, third.js blankAs): the box shows the n itself.
+const slotHTML = (i, p) => (p.slots ? `<span class="blank tslot${i ? " wait" : " now"}" id="blank${i}">?</span>` : p.blankAs ? `<span class="blank nvar" id="blank">${esc(p.blankAs)}</span>` : BLANK);
 // 4th grade's line (fourth.js parts): text with its fractions stacked, and the □ or the slots.
 // A mixed number's numerator slot sits over its denominator (□ □/8).
 function partsHTML(p) {

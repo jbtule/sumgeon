@@ -334,9 +334,11 @@ export function twoStepFact(key) {
   const expr = `${a} ${SIGN3[o1]} ${b} ${SIGN3[o2]} ${c}`, eq = at === "l" ? `n = ${expr}` : `${expr} = n`;
   const f = Object.assign({ op: "E", grade3: true, a, o1, b, o2, c }, steps3(a, o1, b, o2, c), { expr, eq, at, story, q: eq, key });
   // A story shows over its line, "n = □"; the Oops card and the progress page show the equation it
-  // makes (q). An equation is its own line: "4 × 6 + 5 = n,  n = □".
+  // makes (q). An equation is its own line with the n itself the answer box ("4 × 6 + 5 = [n]",
+  // `blankAs`: the box shows n until a digit is typed). Until 2026-12-31 it was "4 × 6 + 5 = n,
+  // n = □", which named the answer n and then asked for it (the user: the letter did nothing).
   if (story) { f.text = fill3(STORIES[story].text, f); f.parts = ["n = ", null]; }
-  else f.parts = [eq + ",  n = ", null];
+  else { f.parts = at === "l" ? [null, " = " + expr] : [expr + " = ", null]; f.blankAs = "n"; }
   return f;
 }
 // A template filled: digits on screen, words (spoken) for the voice; {A} starts a sentence.
