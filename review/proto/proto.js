@@ -17,6 +17,7 @@ import { PV_LEVELS, pvProblem, pvSvg, pvLine, pvHint, spokenPV, spokenPVAnswer }
 import { DOLLAR_LEVELS, dollarProblem, dollarSvg, dollarHint, spokenDollars, sayMoney } from "../../js/dollars.js";
 import { LENGTH_LEVELS, lengthProblem, lengthFactOf, lengthSvg, lengthLine, lengthHint, lengthRight, spokenLength, spokenLengthAnswer, keysOf, KEYS, UNITS } from "../../js/length.js";
 import { CHART_LEVELS, chartProblem, chartFactOf, chartSvg, chartLine, chartHint, spokenChart, spokenChartAnswer, chartQuestion, platesOf } from "../../js/charts.js";
+import { typeDecimal, decimalRight, fracRight, keys3, key3Of, gridSvg, snapPoint, pointRight, DEC_KEYS, GRID_BOX } from "../../js/keypads.js";
 import { SHAPE_LEVELS, shapeLevel, isDraw, countProblem, countSvg, countHint, spokenCount, spokenDraw, readShape, judgeShape, cleanShape, article, CORNERS, COUNT_LINE } from "../../js/shapes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +25,27 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const monster = (n) => NEW_MON.find((m) => m.n === n) || GAME_MON.find((m) => m.n === n);
 const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
 
+// 5th grade's new ways to answer (js/keypads.js; DESIGN.md §4.7), on sample problems: the questions
+// come with the Pyramid's levels. Its monsters are drawn (NEW_MON) and its wall is the Pyramid's.
+const FIFTH_LEVELS = [
+  { id: "dec", name: "The . key: adding decimals", grade: "5th" }, { id: "frac", name: "A fraction typed whole", grade: "5th" },
+  { id: "mixed", name: "A mixed number typed whole", grade: "5th" }, { id: "bigger", name: "Bigger, smaller or the same?", grade: "5th" },
+  { id: "asn", name: "Always, sometimes or never?", grade: "5th" }, { id: "plot", name: "Plot a point (tap it)", grade: "5th" }, { id: "read", name: "Read a point", grade: "5th" }
+];
+const ASN = [["A fraction times a whole number less than 1 is smaller than the whole number.", "A"], ["A square is a rectangle.", "A"], ["A rectangle is a square.", "S"],
+  ["Multiplying by a number bigger than 1 makes it smaller.", "N"], ["The product of two fractions is less than 1.", "S"], ["A triangle has two right angles.", "N"]];
+const ri = (a, b, rnd) => a + Math.floor(rnd() * (b - a + 1));
+const fracHTML = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+function fifthProblem(lv, rnd) {
+  if (lv.id === "dec") { const a = ri(11, 99, rnd) / 10, b = ri(5, 95, rnd) / 100; return { kind: "dec", dec: true, a, b, ans: Math.round((a + b) * 100) / 100 }; }
+  if (lv.id === "frac") { const [n1, d1] = pick([[1, 2], [2, 3], [3, 4], [1, 3]], rnd), [n2, d2] = pick([[3, 4], [2, 5], [1, 2], [5, 6]], rnd); return { kind: "frac", n1, d1, n2, d2, frac: { n: n1 * n2, d: d1 * d2 }, ans: [n1 * n2, d1 * d2] }; }
+  if (lv.id === "mixed") { const w1 = ri(1, 3, rnd), w2 = ri(1, 3, rnd), d = pick([4, 6, 8], rnd), n1 = ri(1, d - 1, rnd), n2 = ri(1, d - 1, rnd), t = n1 + n2; return { kind: "mixed", w1, w2, d, n1, n2, frac: { w: w1 + w2 + Math.floor(t / d), n: t % d, d }, ans: [w1 + w2 + Math.floor(t / d), t % d, d] }; }
+  if (lv.id === "bigger") { const [n, d] = pick([[3, 4], [5, 4], [2, 2], [1, 3], [7, 5], [4, 4]], rnd), w = pick([8, 12, 20], rnd); return { kind: "bigger", choices: "BSE", n, d, w, sym: n > d ? "B" : n < d ? "S" : "E", ans: [n > d ? "B" : n < d ? "S" : "E"] }; }
+  if (lv.id === "asn") { const [say, k] = pick(ASN, rnd); return { kind: "asn", choices: "ASN", say, sym: k, ans: [k] }; }
+  const pt = { x: ri(1, 9, rnd), y: ri(1, 9, rnd) };
+  return lv.id === "plot" ? { kind: "plot", grid: 10, point: pt, ans: ["pt"] } : { kind: "read", point: pt, ans: [pt.x, pt.y] };
+}
+const keyWord3 = (p, k) => (keys3(p.choices).find((x) => x[0] === k) || [k, k])[1];
 /* ---------- the kinds ---------- */
 // slot(i) draws answer slot i (a glowing ?, filling as it's typed); st is the problem's state.
 const TYPES = {
@@ -136,6 +158,25 @@ const TYPES = {
     hint: dollarHint, spoken: spokenDollars,
     missed: (p) => (p.kind === "bills" ? sayMoney(p.ans) : sayMoney(p.ans[0], p.ans[1])),
     answer: (p) => (p.kind === "bills" ? `$${p.ans}` : `$${p.ans[0]} and ${p.ans[1]}¢`)
+  },
+  fifth: {
+    icon: "5️⃣", label: "5th grade input", mon: "Quiltimus", levels: FIFTH_LEVELS, stratum: () => "pyramid",
+    problem: fifthProblem,
+    picture: (p) => (p.kind === "read" ? gridSvg(10, { point: p.point, label: "A point on the plane" }) : p.kind === "plot" ? `<div class="pp-ask">Put a dot at<b>(${p.point.x}, ${p.point.y})</b></div>`
+      : p.kind === "bigger" ? `<div class="pp-ask">${fracHTML(p.n, p.d)} × ${p.w}<b>bigger or smaller than ${p.w}?</b></div>` : p.kind === "asn" ? `<div class="pp-ask"><b>${esc(p.say)}</b></div>` : ""),
+    pad: (p) => (S.done && (p.choices || p.grid) ? "tfnext" : p.grid ? "grid:" + p.grid : p.choices ? "tri:" + p.choices : p.dec ? "dec" : "num"),
+    line: (p, slot) => (p.kind === "dec" ? `${p.a} + ${p.b} = ${slot(0)}` : p.kind === "frac" ? `${fracHTML(p.n1, p.d1)} × ${fracHTML(p.n2, p.d2)} = ${fracHTML(slot(0), slot(1))}`
+      : p.kind === "mixed" ? `${p.w1} ${fracHTML(p.n1, p.d)} + ${p.w2} ${fracHTML(p.n2, p.d)} = ${slot(0)} ${fracHTML(slot(1), slot(2))}` : p.kind === "read" ? `(${slot(0)}, ${slot(1)})`
+      : p.kind === "plot" ? "Tap the plane, then Hit!" : `It's: ${slot(0)}`),
+    words: (p) => ["bigger", "asn", "plot"].includes(p.kind),
+    shown: (p, i) => (p.choices ? keyWord3(p, p.sym) : p.kind === "plot" ? "✓" : [].concat(p.ans)[i]),
+    typedShown: (v) => v,
+    nextLabel: "Next ✓", lastLabel: "Hit!",
+    right: (p, typed) => (p.kind === "dec" ? decimalRight(typed[0], p.ans) : p.frac ? fracRight(typed, p.frac) : p.choices ? typed[0] === p.sym : p.kind === "plot" ? pointRight(S.point, p.point) : typed.every((v, i) => Number(v) === p.ans[i])),
+    hint: (p, worked) => ({ say: p.kind === "dec" ? "Line up the points: tenths under tenths." : p.frac ? "Any fraction the same size counts: 6/8 is the same as 3/4." : p.kind === "bigger" ? "Is the fraction more than 1, less than 1, or exactly 1?" : p.kind === "asn" ? "Try a few examples. Does it work every time?" : "Go across the x first, then up the y." }),
+    spoken: (p) => (p.kind === "dec" ? `${p.a} plus ${p.b}` : p.kind === "bigger" ? `Is ${p.n} ${p.d}ths times ${p.w} bigger, smaller, or the same as ${p.w}?` : p.kind === "asn" ? `${p.say} Always, sometimes, or never?` : p.kind === "plot" ? `Put a dot at ${p.point.x}, ${p.point.y}.` : p.kind === "read" ? "Where is the point?" : "Type the fraction, top then bottom."),
+    missed: (p) => `It's ${p.choices ? keyWord3(p, p.sym) : p.kind === "plot" ? `at ${p.point.x}, ${p.point.y}` : [].concat(p.ans).join(" ")}.`,
+    answer: (p) => (p.choices ? keyWord3(p, p.sym) : p.kind === "plot" || p.kind === "read" ? `(${p.point.x}, ${p.point.y})` : p.kind === "dec" ? p.ans : p.kind === "frac" ? `${p.ans[0]}/${p.ans[1]}` : `${p.ans[0]} ${p.ans[1]}/${p.ans[2]}`)
   },
   length: {
     // Measuring length (js/length.js), with Rulerpillar: the thing drawn against what measures it.
@@ -272,6 +313,7 @@ function draw() {
   // Again now the hint line has settled the room left, so the tentacles fit it.
   if (view.type === "clock") $("pic").innerHTML = t.picture(p, st);
   if (p.draw) paint();
+  if (p.grid && $("plane")) $("plane").innerHTML = gridSvg(p.grid, { point: S.point, answer: S.done ? p.point : null });
 }
 let resized = 0;
 addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => S && draw(), 100); });
@@ -284,7 +326,21 @@ function padUI(mode) {
   if (pad.dataset.mode === mode) return;
   pad.dataset.mode = mode;
   pad.classList.toggle("spell", mode === "spell");
-  pad.classList.toggle("tfpad", mode === "tf" || mode === "tfnext" || mode.startsWith("ab:"));
+  pad.classList.toggle("tfpad", mode === "tf" || mode === "tfnext" || mode.startsWith("ab:") || mode.startsWith("tri:"));
+  pad.classList.toggle("tripad", mode.startsWith("tri:")); pad.classList.toggle("decpad", mode === "dec"); pad.classList.toggle("gridpad", mode.startsWith("grid:"));
+  // 5th grade's (keypads.js, as app.js draws them): the . key, three keys, the coordinate plane.
+  if (mode === "dec") {
+    pad.innerHTML = DEC_KEYS.map((k) => `<button type="button" data-k="${k}" class="${k === "go" ? "go" : k === "del" ? "del" : k === "." ? "dot" : ""}" aria-label="${k === "del" ? "Delete" : k === "go" ? "Attack" : k === "." ? "Point" : k}">${k === "del" ? "⌫" : k === "go" ? "Hit!" : k}</button>`).join("");
+    return;
+  }
+  if (mode.startsWith("tri:")) {
+    pad.innerHTML = keys3(mode.slice(4)).map(([k, word, mark, tone]) => `<button type="button" data-k="${k}" class="tfk k3 ${tone}" aria-label="${word}"><b>${mark}</b>${word}</button>`).join("");
+    return;
+  }
+  if (mode.startsWith("grid:")) {
+    pad.innerHTML = `<div class="planebox" id="plane"></div><button type="button" data-k="clear" class="del">Clear</button><button type="button" data-k="go" class="go">Hit!</button>`;
+    return;
+  }
   // Two keys of the kind's own (Longer and Shorter, Yes and No, More and Fewer), like True and False.
   if (mode.startsWith("ab:")) {
     pad.innerHTML = T().keys(S.p).map(([k, word]) => `<button type="button" data-k="${k}" class="tfk ${k === "Y" ? "yes" : k === "N" ? "no" : "ab"}" aria-label="${word}"><b>${KEY_ICON[k]}</b>${word}</button>`).join("");
@@ -397,13 +453,17 @@ function next(speak) {
 }
 function press(k) {
   if (S.done) { if (k === "go") next(true); return; }
+  // 5th grade's: the plane (Clear, Hit! once a dot is placed), the . key.
+  if (S.p.grid) { if (k === "clear") { S.point = null; draw(); } else if (k === "go" && S.point) answer(); return; }
+  if (S.p.dec && k !== "go") { S.typed[0] = typeDecimal(S.typed[0], k); draw(); return; }
+  if (S.p.choices) k = key3Of(S.p.choices, k) || k;
   if (S.p.kind === "fix" && !S.swapped) S.swapped = true;
   if (S.p.draw) {
     if (k === "clear") { strokes = []; S.note = ""; draw(); }
     else if (k === "go" && strokes.length) cast();
     return;
   }
-  const cur = S.typed[S.at], tf = $("pad").dataset.mode === "tf" || $("pad").dataset.mode.startsWith("ab:");
+  const cur = S.typed[S.at], tf = $("pad").dataset.mode === "tf" || $("pad").dataset.mode.startsWith("ab:") || $("pad").dataset.mode.startsWith("tri:");
   // True or false: a tap answers at once, after a brief press on the key (no Hit!, no delete).
   if (tf) {
     if (!$("pad").querySelector(`[data-k="${k}"]`)) return;
@@ -463,6 +523,9 @@ document.addEventListener("keydown", (e) => {
   // True or false on a keyboard: T and F.
   // Length's two keys: L and S, Y and N, M and F.
   else if (/^[tflsynm]$/i.test(e.key)) press(e.key.toUpperCase());
+  // 5th grade's: the point, and Bigger, Same, Always, Never (S is Smaller or Sometimes, above).
+  else if (e.key === "." || e.key === "=") press(e.key);
+  else if (/^[bean]$/i.test(e.key)) press(e.key.toUpperCase());
 });
 function toggleHint() {
   if (S.done) return;
@@ -480,6 +543,13 @@ $("level").addEventListener("change", () => { view[view.type] = $("level").value
 // After the first tap anywhere, new problems are read aloud as they appear, as the game reads coin
 // and comparing problems for a pre-reader.
 document.addEventListener("pointerdown", () => { spoke = true; }, { once: true, capture: true });
+// The coordinate plane: a tap puts the dot on the nearest crossing (keypads.js snapPoint).
+$("pad").addEventListener("pointerdown", (e) => {
+  const el = e.target.closest && e.target.closest("#plane svg");
+  if (!el || !S || S.done || !S.p.grid) return;
+  const r = el.getBoundingClientRect(), k = GRID_BOX / r.width, pt = snapPoint(S.p.grid, (e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  if (pt) { e.preventDefault(); S.point = pt; S.typed[0] = "pt"; draw(); }
+});
 // For checking the reader from a test: the last read.
 window.protoState = () => S;
 
