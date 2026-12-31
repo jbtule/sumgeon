@@ -36,7 +36,7 @@ for (const f of facts) {
   else assert.deepEqual(f.step1, [f.a, f.o1, f.b]);
   // The screen: an equation with n, or a story over "n = □".
   assert.ok(/(^n = |= n$)/.test(f.q), f.q);
-  assert.ok(f.story ? f.parts.join("") === "n = " && /\d/.test(f.text) : f.parts[0] === f.q + ",  n = ", f.key);
+  assert.ok(f.story ? f.parts.join("") === "n = " && /\d/.test(f.text) : f.parts.map((x) => (x === null ? "n" : x)).join("") === f.q && f.parts.includes(null) && f.blankAs === "n", f.key);
   // Spoken in words, short: a story's question is its last sentence, 12 words at most, and a story
   // about 20 words in all.
   const said = spokenProblem(f), answer = spokenFact(f);
