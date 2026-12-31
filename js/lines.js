@@ -27,6 +27,7 @@ import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
 import { traitOf, TRAITS_IN } from "./traits.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, exprFacts, factorFacts, equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, decimalFacts, decCompareFacts, unitFacts, rect4Facts, primeFacts, moneyFacts } from "./fourth.js";
+import { volumeFacts, placeFacts5, fracDecFacts } from "./fifth.js";
 import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
 import { QUIPS, FINALS, CRIT, TEAM_LINES, TEAM_NUMBERS, CAPTAIN_LINES, captainNames } from "./moments.js";
@@ -687,7 +688,7 @@ export function hintTalk(f, h) {
 
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Volume", "Place value to billions", "Fractions & decimals", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
@@ -825,6 +826,10 @@ export function spokenLines() {
     [function () { return storyFacts(4); }, "Word problems"]].forEach(function (set) {
     set[0]().forEach(function (f) { turn(f).forEach(function (g) { add("q", spokenProblem(g), set[1]); add("q", spokenFact(g), set[1]); }); });
   });
+  // 5th grade (the Parenthesis Pyramid, fifth.js), asked and answered.
+  [[volumeFacts, "Volume"], [placeFacts5, "Place value to billions"], [fracDecFacts, "Fractions & decimals"]].forEach(function (set) {
+    set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
+  });
   // Hero Moments (moments.js): every hero's quips, and the two for the big moments.
   Object.keys(QUIPS).forEach(function (d) { QUIPS[d].forEach(function (q) { add("h", quipLine(q), "Hero quips"); }); });
   FINALS.forEach((q) => add("h", quipLine(q), "Hero quips"));
@@ -877,7 +882,7 @@ export function estSeconds(text) { return text.length / CHARS_PER_S + SPRITE_GAP
 // (runSprites).
 export var ALWAYS = ["phrases-start", "phrases-fight", "phrases-explain", "heroes", "quips", "captains", "bosses", "loot", "money", "depths", "shop", "change", "clothes", "achievements", "hints"];
 var slug = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
-var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4", "W": "story" };
+var KIND = { "+": "add", "-": "sub", "×": "mul", "÷": "div", "□": "bonds", "○": "cmp", "=": "bal", "¢": "coins", "M": "more", "L": "less", "/": "frac", "≈": "round", "▭": "rect", "Σ": "three", "▦": "arrays", "✓": "tf", "✎": "fix", "↔": "line", "#": "pv", "$": "dollars", "◇": "shapes", "⁙": "flash", "▥": "charts", "ℓ": "length", "R": "rem", "E": "steps", "F": "factors", "ƒ": "fracops", "d": "dec", "u": "units", "∠": "angles", "P": "prime", "D": "money4", "W": "story", "V": "volume", "N": "pv5", "Q": "fracdec" };
 var memo = null;
 function index() {
   if (memo) return memo;

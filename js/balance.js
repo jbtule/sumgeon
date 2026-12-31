@@ -9,6 +9,7 @@
 //   and the damage are the hidden number.
 import { isFracCompare, fracCompareFactOf } from "./third.js";
 import { isBigCompare, bigCompareFactOf, isDecCompare, decCompareFactOf } from "./fourth.js";
+import { isFracDec, cmpFactOf } from "./fifth.js";
 
 const value = (side) => side.split(" + ").reduce((t, n) => t + Number(n), 0);
 
@@ -24,6 +25,9 @@ export function balanceFact(l, r) {
 // From a key: "○3+4,8" or "=3+4,□+5".
 // (Comparing fractions, "○3/8,5/8", is the Tower's: third.js.)
 export function balanceFactOf(key) {
+  // 5th grade (fifth.js): a fraction against a decimal, before the fractions' own test, which
+  // takes any key with a "/".
+  if (isFracDec(key)) return cmpFactOf(key);
   if (isFracCompare(key)) return fracCompareFactOf(key);
   // 4th grade (fourth.js): numbers to a million (bitten off in thousands), and decimals.
   if (isDecCompare(key)) return decCompareFactOf(key);
