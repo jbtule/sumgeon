@@ -28,7 +28,7 @@ import { storyFacts, storyFactOf } from "./stories.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, remFactOf, exprFacts, exprFact, factorFacts, factorFactOf,
   equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, fracOpFact, decimalFacts, decFact, decCompareFacts, unitFacts, unitFact, rect4Facts,
   primeFacts, primeFactOf, moneyFacts, moneyFact } from "./fourth.js";
-import { volumeFacts, placeFacts5, fracDecFacts, volFact, pvFact, fdFact } from "./fifth.js";
+import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, volFact, pvFact, fdFact, decOpFact, fracSumFact } from "./fifth.js";
 import { angleFacts, shapeAngleFacts, angleFact } from "./angles.js";
 
 // One band per grade, K to 3rd (DESIGN.md §2, §4.1), each the facts of one stratum, with its
@@ -213,10 +213,14 @@ export const BANDS = {
   // Parenthesis Pyramid (wings.js), its path's chapter 1.
   fifth: {
     label: "5th grade", grade: 5, hearts: 5, fluentMs: 8000,
-    facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts()),
+    facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts(), chapter2Facts()),
     levels: [
       ["Volume with cubes", "volcubes"], ["Volume formulas", "volformula", 12000],
-      ["Place value to billions and thousandths", "pv5", 12000], ["Fractions and decimals", "fracdec", 10000]
+      ["Place value to billions and thousandths", "pv5", 12000], ["Fractions and decimals", "fracdec", 10000],
+      // Chapter 2 (5.NBT.A.2–4, 5.NBT.B.7, 5.NF.B.6): decimals compared and rounded, powers of 10,
+      // adding and subtracting decimals, then unlike fractions and mixed numbers.
+      ["Compare and round decimals", "cmpround5", 10000], ["Powers of 10", "pow10", 10000], ["Add and subtract decimals", "decops", 15000],
+      ["Add and subtract unlike fractions", "unlike", 15000], ["Mixed numbers with unlike fractions", "unlikemix", 20000]
     ].map(([name, set, fluentMs, effort]) => Object.assign({ name, has: (f) => f.set === set }, fluentMs ? { fluentMs } : {}, effort ? { effort } : {}))
   },
   // Coins in the Cellar (K): find the coin, and what each is worth.
@@ -378,6 +382,8 @@ export function scratchable(p, band) {
   if (p.key && scratchCache.has(p.key)) return true;
   // 3rd grade's two steps with n (third.js): written down, a step at a time.
   if (p.op === "E") return true;
+  // 5th grade's decimal sums (lined up at the point) and unlike fractions (a common bottom found).
+  if ((p.op === "A" && p.kind === "s") || (p.op === "S" && (p.kind === "u" || p.kind === "m"))) return true;
   // 2nd grade's story problems (stories.js), worked in two-digit numbers, and 4th grade's word
   // problems, written as an equation and worked a step at a time.
   if (p.op === "W") return p.grade === 2 || p.grade === 4;
@@ -442,7 +448,7 @@ export function scratchFrame(p) {
 export function factOf(key, rnd) {
   const own = { "¢": coinFactOf, "○": balanceFactOf, "=": balanceFactOf, "□": hiddenFactOf, "M": moreFactOf, "L": moreFactOf, "/": fractionFactOf, "≈": roundFactOf, "▭": rectFactOf, "Σ": threeFactOf, "▦": arrayFactOf, "⌚": clockFactOf, "…": patternFactOf, "◐": oddEvenFactOf, "✓": tfFactOf, "✎": tfFactOf, "↔": lineFactOf, "#": pvFactOf, "$": dollarFactOf, "◇": shapeFactOf, "⁙": flashFactOf, "▥": chartFactOf, "ℓ": lengthGameFactOf,
     "R": remFactOf, "E": exprFact, "F": factorFactOf, "ƒ": fracOpFact, "d": decFact, "u": unitFact, "∠": angleFact, "P": primeFactOf, "D": moneyFact, "W": storyFactOf,
-    "V": volFact, "N": pvFact, "Q": fdFact }[key[0]];
+    "V": volFact, "N": pvFact, "Q": fdFact, "A": decOpFact, "S": fracSumFact }[key[0]];
   if (own) return own(key, rnd);
   const op = key[0], [a, b] = key.slice(1).split(",").map(Number);
   const flip = (op === "+" || op === "×") && (rnd || Math.random)() < 0.5;

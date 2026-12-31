@@ -51,7 +51,7 @@ export const WINGS = [
   // a mummy that unwraps from half HP. The later chapters' monsters join their steps as they're built.
   // building: its path isn't whole yet, so its Legend waits (legendReady); take it out with chapter 5.
   { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", building: true, strands: {},
-    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
+    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy", "Margot-Rythm"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -230,14 +230,21 @@ export const PATHS = {
   ],
   // The Parenthesis Pyramid (5th grade, DESIGN.md §4.7), in the order of the school's 5th grade
   // guide's units: volume (Unit 1), then place value and fractions and decimals (Unit 2's start).
-  // Chapter 1 so far; the later chapters (decimals, fractions, measurement, patterns and the order
+  // Chapters 1 and 2 so far; the later chapters (decimals, fractions, measurement, patterns and the order
   // of operations) come with their questions. ★ is the guide's priority standards.
   pyramid: [
     step("Review: 4th grade", [["fourth", "Multiply by one digit"], ["fourth", "Divide by one digit"], ["fourth", "Equivalent fractions"], ["fourth", "Tenths and hundredths"]], ["Timesaur", "Divvy", "Quarterjack"], 1, { review: true }),
     step("Volume with cubes", [["fifth", "Volume with cubes"]], ["Squaresquatch"], 1, P),
     step("Volume formulas", [["fifth", "Volume formulas"]], ["Squaresquatch"], 1, P),
     step("Place value to billions", [["fifth", "Place value to billions and thousandths"]], ["Haberhasher"], 1),
-    step("Fractions and decimals", [["fifth", "Fractions and decimals"]], ["Dotty", "Quarterjack", "Chompers"], 1, P)
+    step("Fractions and decimals", [["fifth", "Fractions and decimals"]], ["Dotty", "Quarterjack", "Chompers"], 1, P),
+    // Chapter 2 (the rest of Unit 2, then Unit 3's adding and subtracting): decimals compared
+    // and rounded, powers of 10, adding and subtracting decimals (5.NBT, not priority standards),
+    // then ★ unlike fractions and mixed numbers (5.NF.B.6).
+    step("Compare and round decimals", [["fifth", "Compare and round decimals"]], ["Chompers", "Dotty"], 2),
+    step("Powers of 10", [["fifth", "Powers of 10"]], ["Haberhasher"], 2),
+    step("Add and subtract decimals", [["fifth", "Add and subtract decimals"]], ["Margot-Rythm"], 2),
+    step("Add and subtract fractions", [["fifth", "Add and subtract unlike fractions"], ["fifth", "Mixed numbers with unlike fractions"]], ["Quarterjack"], 2, P)
   ]
 };
 // Level names to indexes ([band, index]), checked: a name that isn't a level is a mistake.

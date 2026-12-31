@@ -9,7 +9,7 @@
 //   and the damage are the hidden number.
 import { isFracCompare, fracCompareFactOf } from "./third.js";
 import { isBigCompare, bigCompareFactOf, isDecCompare, decCompareFactOf } from "./fourth.js";
-import { isFracDec, cmpFactOf } from "./fifth.js";
+import { isFracDec, cmpFactOf, isDec5, decCmp5Of } from "./fifth.js";
 
 const value = (side) => side.split(" + ").reduce((t, n) => t + Number(n), 0);
 
@@ -28,6 +28,8 @@ export function balanceFactOf(key) {
   // 5th grade (fifth.js): a fraction against a decimal, before the fractions' own test, which
   // takes any key with a "/".
   if (isFracDec(key)) return cmpFactOf(key);
+  // and decimals to the thousandths, or past 1 (0.305 ○ 0.35), before 4th grade's tenths and hundredths.
+  if (isDec5(key)) return decCmp5Of(key);
   if (isFracCompare(key)) return fracCompareFactOf(key);
   // 4th grade (fourth.js): numbers to a million (bitten off in thousands), and decimals.
   if (isDecCompare(key)) return decCompareFactOf(key);
