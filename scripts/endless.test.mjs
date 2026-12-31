@@ -101,7 +101,9 @@ for (const w of WINGS) {
   assert.ok(r3[missed].b >= 3);
   back = 0;
   for (let i = 0; i < 2000; i++) if (endlessKey(path, band, r3, { now: NOW, rnd }) === missed) back++;
-  assert.ok(back < 2000 * 0.2, `${w.id}: learned again (${back})`);
+  // (Each step comes in turn, so a short path, like the Pyramid's while it's built, asks each step more.)
+  const own2 = path.filter((s) => !s.review && s.parts.some(([b]) => b === band)).length;
+  assert.ok(back < 2000 * Math.max(0.2, 1.4 / own2), `${w.id}: learned again (${back})`);
 
   // Each monster asks its own kinds, from its band or strand here.
   for (const name of new Set(path.flatMap((s) => s.monsters || []))) {

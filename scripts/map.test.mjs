@@ -180,8 +180,8 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
   }
   assert.match(cellar.pieces[0].hits[0].text, /Kindergarten · Chapter 3 of 3/);
   assert.match(pieceSvg(forge, forge.pieces[0]), /Fraction Forge/);
-  // The Forge is locked: a sealed portal and rock.
-  assert.deepEqual(forge.pieces.map((p) => p.kind), ["portal", "rock"]);
+  // The Forge is locked: a sealed portal and rock, then the pass down to the Pyramid.
+  assert.deepEqual(forge.pieces.map((p) => p.kind), ["portal", "rock", "pass"]);
   assert.match(forge.pieces[0].hits[0].text, /Opens after The Tables Tower/);
   // The Tower tapers going down, and its top hangs under the Legend's door.
   const body = tower.pieces.filter((p) => p.kind === "level");
@@ -244,7 +244,9 @@ const L = mapLayout({ progress, recs: mastered, open, current: "tower", seen, ru
     assert.ok(placed.length >= lv.length / 4 && placed.length <= lv.length / 2 + 1, `${S.id}: ${placed.length} of ${lv.length} levels have a monster`);
     for (let i = 1; i < figs.length; i++) assert.ok(!(figs[i] && figs[i - 1]), `${S.id}: no two levels in a row`);
     for (let i = 1; i < placed.length; i++) assert.notEqual(placed[i].n, placed[i - 1].n, `${S.id}: not the same monster twice running`);
-    const own = new Set(roster().filter((x) => x.wing.id === S.id && !x.m.boss).map((x) => x.m.n));
+    // Its own monsters, or its visitors while it has none of its own (the Pyramid's chapter 1).
+    const mine = roster().filter((x) => x.wing.id === S.id && !x.m.boss).map((x) => x.m.n);
+    const own = new Set(mine.length ? mine : WINGS.find((w) => w.id === S.id).pool);
     for (const f of placed) {
       assert.ok(own.has(f.n), `${S.id}: ${f.n} is its own`);
       assert.ok(SPOTS[S.id].some((s) => s.id === f.spot));

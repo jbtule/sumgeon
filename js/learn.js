@@ -209,8 +209,8 @@ export const BANDS = {
   // The Parenthesis Pyramid (DESIGN.md §4.7): 5th grade, in the order of the school's 5th grade
   // guide. Chapter 1 so far (fifth.js): volume (unit cubes, then the formulas), place value to
   // billions and thousandths, and fractions and decimals changed into each other and compared.
-  // Decimals are typed with the . key (keypads.js), fractions whole in two slots. Its stratum,
-  // path and monsters come next: until then nothing asks these.
+  // Decimals are typed with the . key (keypads.js), fractions whole in two slots. Asked in the
+  // Parenthesis Pyramid (wings.js), its path's chapter 1.
   fifth: {
     label: "5th grade", grade: 5, hearts: 5, fluentMs: 8000,
     facts: () => volumeFacts().concat(placeFacts5(), fracDecFacts()),

@@ -14,9 +14,7 @@ const learnedRec = { b: 3, n: 1, c: 1, ms: 1000, t: 0 };
     assert.ok(!where[k], `${k} is in ${where[k]} and ${id}: ${s.name}`);
     where[k] = id + ": " + s.name;
   }
-  // 5th grade's band is built before its stratum (the Parenthesis Pyramid's path is the next
-  // step, DESIGN.md §4.7): nothing asks it yet. Take this out with PATHS.pyramid.
-  for (const b of Object.keys(BANDS).filter((b) => b !== "fifth")) BANDS[b].levels.forEach((l, L) => {
+  for (const b of Object.keys(BANDS)) BANDS[b].levels.forEach((l, L) => {
     // A band asked only as a review step (Margot-Rythm's in the Tower) counts its review step.
     const reviewed = Object.values(PATHS).some((p) => p.some((s) => s.review && s.parts.some(([x, y]) => x === b && y === L)));
     assert.ok(where[b + ":" + L] || reviewed, `${b} "${l.name}" is in no step`);

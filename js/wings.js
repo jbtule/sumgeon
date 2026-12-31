@@ -43,7 +43,15 @@ export const WINGS = [
   // angles and shapes, Rulerpillar its measurement (Tick-Tockus the time), Squaresquatch its area and perimeter, Chompers
   // its < = > (big numbers, fractions, decimals), Margot-Rythm adding and subtracting to a million.
   { id: "forge", name: "The Fraction Forge", band: "fourth", after: "tower", strands: { Slimelipsis: "patF", Graphzilla: "chartsF" },
-    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" }
+    pool: ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar"], floors: ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"], boss: "The Denominator" },
+  // The Parenthesis Pyramid (5th grade, DESIGN.md §4.7), under the Forge: no new regular monster in
+  // chapter 1. Squaresquatch's squares stack into cubes (volume), Haberhasher's place value reaches
+  // billions and thousandths, Dotty and Quarterjack change fractions and decimals into each other
+  // and compare them (Chompers too), Timesaur and Divvy review 4th grade. Its boss is Shoutandcomma,
+  // a mummy that unwraps from half HP. The later chapters' monsters join their steps as they're built.
+  // building: its path isn't whole yet, so its Legend waits (legendReady); take it out with chapter 5.
+  { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", building: true, strands: {},
+    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -219,6 +227,17 @@ export const PATHS = {
     step("Measurement", [["fourth", "Measurement"], ["fourth", "Measurement stories"]], ["Rulerpillar", "Tick-Tockus"], 5, P),
     // Money with a decimal point (4.GM.C.7, ★: the four operations with money), Trollar's.
     step("Money", [["fourth", "Money with a decimal point"]], ["Trollar"], 5, P)
+  ],
+  // The Parenthesis Pyramid (5th grade, DESIGN.md §4.7), in the order of the school's 5th grade
+  // guide's units: volume (Unit 1), then place value and fractions and decimals (Unit 2's start).
+  // Chapter 1 so far; the later chapters (decimals, fractions, measurement, patterns and the order
+  // of operations) come with their questions. ★ is the guide's priority standards.
+  pyramid: [
+    step("Review: 4th grade", [["fourth", "Multiply by one digit"], ["fourth", "Divide by one digit"], ["fourth", "Equivalent fractions"], ["fourth", "Tenths and hundredths"]], ["Timesaur", "Divvy", "Quarterjack"], 1, { review: true }),
+    step("Volume with cubes", [["fifth", "Volume with cubes"]], ["Squaresquatch"], 1, P),
+    step("Volume formulas", [["fifth", "Volume formulas"]], ["Squaresquatch"], 1, P),
+    step("Place value to billions", [["fifth", "Place value to billions and thousandths"]], ["Haberhasher"], 1),
+    step("Fractions and decimals", [["fifth", "Fractions and decimals"]], ["Dotty", "Quarterjack", "Chompers"], 1, P)
   ]
 };
 // Level names to indexes ([band, index]), checked: a name that isn't a level is a mistake.
@@ -444,7 +463,9 @@ export function legendFacts(wing) { return priorityFacts(wing).filter((f) => !is
 // The share of them mastered (0–1): memorized facts one by one, skills by class (learn.js
 // masteredSet: a step's skill facts count as a whole once enough of them are mastered).
 export function legendShare(wing, recs) { const fs = legendFacts(wing), m = masteredSet(PATHS[wing.id], recs || {}); return fs.filter((f) => m.has(f.key)).length / fs.length; }
-export const legendReady = (wing, recs) => legendShare(wing, recs) >= LEGEND_AT;
+// Never while its path is still being built (building: the Pyramid's, chapter 1 so far), so its
+// Legend isn't beaten, for good, on the first chapter alone.
+export const legendReady = (wing, recs) => !wing.building && legendShare(wing, recs) >= LEGEND_AT;
 // How far along the way to the Legend (0–1), for the depth map: each of its facts counts by its
 // box (a learned one, box 3, half; a mastered one, box 4 now or ever (topBox), whole), against
 // LEGEND_AT of them, so it moves as facts are learned and reaches 1 exactly when the Legend is
@@ -563,7 +584,7 @@ export function learnedShare(wing, recs) {
 // 60% of its path's priority steps learned (DESIGN.md §4.3). Starting in a band opens every Wing
 // at that grade or below: a 3rd grader starting in the Tower has all four open from the start. A
 // Wing once opened stays open (unlocked, saved), even if a miss takes a fact back out of learned.
-const GRADE = { kinder: 0, first: 1, second: 2, third: 3, fourth: 4 };
+const GRADE = { kinder: 0, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
 // Bands saved before the grade strata (dungeon version 5), as today's.
 export const OLD_BANDS = { sprout: "kinder", balance: "first", apprentice: "third" };
 export function openWings(progress, recs, start) {
@@ -578,9 +599,9 @@ export function openWings(progress, recs, start) {
 
 // The grade a player picks (0 = K … 5), saved as settings.grade (DESIGN.md §2, §4.1): K starts in
 // the Counting Cellar, 1st in the Balance Hall, 2nd in the Crystal Mines, 3rd in the Tables Tower,
-// and 4th and 5th in the Fraction Forge, each with every stratum above it open.
+// 4th in the Fraction Forge and 5th in the Parenthesis Pyramid, each with every stratum above it open.
 export const GRADES = [0, 1, 2, 3, 4, 5];
-export const gradeBand = (g) => ["kinder", "first", "second", "third"][g] || "fourth";
+export const gradeBand = (g) => ["kinder", "first", "second", "third", "fourth", "fifth"][g] || "fourth";
 export const gradeLabel = (g) => (g === 0 ? "K" : String(g));
 export const gradeName = (g) => (g === 0 ? "Kindergarten" : `Grade ${g}`);
 // Settings with a grade picked: { ...st, grade, start, band }. Only settings change: what's been

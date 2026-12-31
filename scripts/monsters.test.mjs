@@ -6,7 +6,7 @@ import { TRAITS, traitOf } from "../js/traits.js";
 import { spokenLines, monsterName, monsterCleared, monsterWon } from "../js/lines.js";
 
 assert.equal(new Set(MON.map((m) => m.n)).size, MON.length, "every monster has its own name");
-assert.deepEqual(MON.filter((m) => m.boss).map((m) => m.n).sort(), ["Judo Judy", "Make-Ten Golem", "Sigma Rex", "The Centipede", "The Denominator"], "one boss per Wing");
+assert.deepEqual(MON.filter((m) => m.boss).map((m) => m.n).sort(), ["Judo Judy", "Make-Ten Golem", "Shoutandcomma", "Sigma Rex", "The Centipede", "The Denominator"], "one boss per Wing");
 for (const m of MON) {
   assert.ok(["+", "-", "×", "÷", "¢", "○", "=", "Σ", "▦", "/", "⌚", "…", "◇", "R", "▥", "ℓ", "mix"].includes(m.op), m.n);
   assert.ok(m.hits >= 3 && m.quip && m.c, m.n);
@@ -44,9 +44,15 @@ assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(judy.quip), "Judo Judy's lines 
 // holds the next ones drawn, for the prototype page: Rulerpillar (measuring length). Batch 3's
 // Graphzilla (charts) is in the game.
 const SIX = ["Pipsqueak", "Doublet", "Triceraplus", "Margot-Rythm", "Squaresquatch", "Halfling", "Tick-Tockus", "Slimelipsis", "Polly-Gon", "Quarterjack", "Dotty", "Boomainder", "Graphzilla", "Rulerpillar"];
-// NEW_MON now holds the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7), drawn ahead of the game.
-const PYRAMID = ["Parenthesaurus", "Shoutandcomma"];
+// NEW_MON now holds the Parenthesis Pyramid's (5th grade, DESIGN.md §4.7) drawn ahead of the game:
+// Parenthesaurus (chapter 5). Its boss, Shoutandcomma, is in the game.
+const PYRAMID = ["Parenthesaurus"];
 assert.deepEqual(NEW_MON.map((m) => m.n), PYRAMID, "NEW_MON is the Pyramid's monsters, drawn ahead of the game");
+{
+  const sc = MON.find((m) => m.n === "Shoutandcomma");
+  assert.ok(sc && sc.boss && sc.stratum === "pyramid" && !LOOKS[sc.n], "Shoutandcomma, the Pyramid's boss, is in the game, with no looks");
+  assert.ok(!/\b(she|her|hers|he|him|his|its|they|their)\b/i.test(sc.quip), "Shoutandcomma's beaten line uses no pronoun");
+}
 for (const m of NEW_MON) {
   assert.equal(m.stratum, "pyramid", `${m.n} is the Pyramid's`);
   assert.ok(!/\b(she|her|hers|he|him|his|its|they|their)\b/i.test(m.quip), `${m.n}'s beaten line uses no pronoun`);
@@ -151,13 +157,13 @@ for (const m of RETIRED) {
     }
     assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(f.quip), `${f.n}'s beaten line uses no he or she`);
   }
-  assert.equal(new Set(forms.map((f) => f.n)).size, 10);
+  assert.equal(new Set(forms.map((f) => f.n)).size, 12);
   assert.equal(bossForm(MON.find((m) => m.n === "Plusquito"), "mega"), null, "only bosses have forms");
 }
-// The Pyramid's boss, drawn ahead of the game: its mega form (powering up too) and its Legend in
-// gold, each with real numbers, no text and its outlines. Its lines aren't recorded until it's in.
+// The Pyramid's boss: its mega form (powering up too) and its Legend in gold, each with real
+// numbers, no text and its outlines.
 {
-  const boss = NEW_MON.find((m) => m.boss);
+  const boss = MON.find((m) => m.n === "Shoutandcomma");
   assert.equal(boss.n, "Shoutandcomma");
   const forms = [bossForm(boss, "power", 1), bossForm(boss, "power", 2), bossForm(boss, "mega"), bossForm(boss, "legend")];
   for (const f of forms) {
@@ -166,7 +172,7 @@ for (const m of RETIRED) {
     assert.ok(!/\b(she|her|hers|he|him|his)\b/i.test(f.quip), `${f.n}'s beaten line uses no he or she`);
   }
   const [, , mega, gold] = forms;
-  assert.ok(/^The Mega/.test(mega.n) && mega.trait2 && mega.trait2.name !== boss.trait.name, "The Megamummy has a second trait");
+  assert.ok(/^The Mega/.test(mega.n) && mega.trait2 && mega.trait2.name !== TRAITS[boss.n].name, "The Megamummy has a second trait");
   assert.ok(/^Golden /.test(gold.n) && svg(gold).includes("url(#bf-gold)"), "the golden form is in gold");
   assert.deepEqual(gold.trait2, mega.trait2, "the Legend keeps its mega trait");
   const left = [...new Set(goldify(boss.d(boss.c)).match(/#[0-9a-f]{6}\b/gi) || [])].filter((c) => c.toLowerCase() !== DK && c.toLowerCase() !== "#ffffff");

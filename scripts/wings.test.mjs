@@ -4,10 +4,10 @@ import { WINGS, runFloors, nextRescue, openWings, learnedShare, toOpen, bandOf, 
 import { pool, BANDS } from "../js/learn.js";
 
 const [cellar, hall, mines, tower, forge] = ["cellar", "hall", "mines", "tower", "forge"].map((id) => WINGS.find((w) => w.id === id));
-// One stratum per grade, K to 4th, in a straight chain (DESIGN.md §4.1, §4.4).
-assert.deepEqual(WINGS.map((w) => w.id), ["cellar", "hall", "mines", "tower", "forge"]);
-assert.deepEqual(WINGS.map((w) => BANDS[w.band].grade), [0, 1, 2, 3, 4]);
-assert.deepEqual(WINGS.map((w) => w.after || null), [null, "cellar", "hall", "mines", "tower"], "each opens only the next");
+// One stratum per grade, K to 5th, in a straight chain (DESIGN.md §4.1, §4.4, §4.7).
+assert.deepEqual(WINGS.map((w) => w.id), ["cellar", "hall", "mines", "tower", "forge", "pyramid"]);
+assert.deepEqual(WINGS.map((w) => BANDS[w.band].grade), [0, 1, 2, 3, 4, 5]);
+assert.deepEqual(WINGS.map((w) => w.after || null), [null, "cellar", "hall", "mines", "tower", "forge"], "each opens only the next");
 assert.deepEqual(forge.pool.concat([forge.boss]), ["Timesaur", "Divvy", "Boomainder", "Quarterjack", "Dotty", "Chompers", "Haberhasher", "Margot-Rythm", "Slimelipsis", "Polly-Gon", "Squaresquatch", "Tick-Tockus", "Trollar", "Graphzilla", "Rulerpillar", "The Denominator"], "the Forge's three, and returning monsters visiting");
 assert.deepEqual([hall, mines, tower, forge].map((w) => bandOf(w, { n: "Graphzilla" })), ["chartsH", "chartsM", "chartsT", "chartsF"], "Graphzilla reads its grade's charts in each stratum");
 assert.deepEqual([cellar, hall, mines].map((w) => bandOf(w, { n: "Rulerpillar" })), ["lengthK", "lengthH", "lengthM"], "Rulerpillar measures its grade's lengths");
@@ -34,7 +34,8 @@ assert.deepEqual(WINGS.map((w) => w.floors), [
   ["Quizard", "Equal Twins", "rescue", "Tick-Tockus", "Rulerpillar"],
   ["Haberhasher", "Squaresquatch", "rescue", "Trollar", "Polly-Gon"],
   ["Timesaur", "Divvy", "rescue", "Tick-Tockus", "Halfling"],
-  ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"]]);
+  ["Timesaur", "Boomainder", "rescue", "Quarterjack", "Dotty"],
+  ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"]]);
 for (const w of WINGS) {
   assert.ok(w.floors.every((f) => f === "rescue" || f === "pool" || w.pool.includes(f)), `${w.id}: every floor is in the pool`);
   for (const depth of [1, 2, 3, 5, 9]) for (let seed = 1; seed < 40; seed++) {
@@ -71,7 +72,7 @@ assert.deepEqual(mines.floors.filter((n) => n !== "rescue").sort(), ["Haberhashe
 assert.ok(["Tick-Tockus", "Slimelipsis", "Margot-Rythm"].every((n) => mines.pool.includes(n)));
 // Shapes (Polly-Gon): a strand in each stratum, each its grade's; shapes aren't a priority in K,
 // 1st or 3rd grade, so it visits the Cellar, the Hall and the Tower from their pools.
-assert.deepEqual(WINGS.map((w) => bandOf(w, named("Polly-Gon"))), ["shapesK", "shapesH", "shapesM", "shapesT", "fourth"], "in the Forge, the band's angles and shapes");
+assert.deepEqual(WINGS.map((w) => bandOf(w, named("Polly-Gon"))), ["shapesK", "shapesH", "shapesM", "shapesT", "fourth", "fifth"], "in the Forge, the band's angles and shapes");
 assert.equal(bandOf(cellar, { n: "Baby Polly", base: "Polly-Gon" }), "shapesK");
 for (const w of [cellar, hall, tower]) assert.ok(w.pool.includes("Polly-Gon") && !w.floors.includes("Polly-Gon"), `Polly-Gon visits ${w.id} from the pool`);
 // Only the path's priority steps (DESIGN.md §4.3) count toward opening the next stratum: not
@@ -193,16 +194,21 @@ console.log("✓ stars");
 }
 
 // The grade (DESIGN.md §2, §4.1): K starts in the Cellar, 1st in the Hall, 2nd in the Mines, 3rd in
-// the Tower, and 4th and 5th in the Forge, each with every stratum above it open.
+// the Tower, 4th in the Forge and 5th in the Pyramid, each with every stratum above it open.
 {
   const { GRADES, gradeBand, withGrade, OLD_BANDS } = await import("../js/wings.js");
-  assert.deepEqual(GRADES.map(gradeBand), ["kinder", "first", "second", "third", "fourth", "fourth"]);
+  assert.deepEqual(GRADES.map(gradeBand), ["kinder", "first", "second", "third", "fourth", "fifth"]);
   assert.deepEqual(openWings({}, {}, gradeBand(0)), ["cellar"]);
   assert.deepEqual(openWings({}, {}, gradeBand(1)), ["cellar", "hall"]);
   assert.deepEqual(openWings({}, {}, gradeBand(2)), ["cellar", "hall", "mines"]);
   assert.deepEqual(openWings({}, {}, gradeBand(3)), ["cellar", "hall", "mines", "tower"]);
-  assert.deepEqual(openWings({}, {}, gradeBand(5)), ["cellar", "hall", "mines", "tower", "forge"], "4th and 5th start in the Forge");
+  assert.deepEqual(openWings({}, {}, gradeBand(4)), ["cellar", "hall", "mines", "tower", "forge"], "4th starts in the Forge");
+  assert.deepEqual(openWings({}, {}, gradeBand(5)), ["cellar", "hall", "mines", "tower", "forge", "pyramid"], "5th starts in the Pyramid");
   assert.equal(withGrade({ band: "kinder", start: "kinder" }, 4, { first: true, fresh: true }).band, "fourth");
+  assert.equal(withGrade({ band: "kinder", start: "kinder" }, 5, { first: true, fresh: true }).band, "fifth");
+  // A grade 5 player who started in the Forge before the Pyramid (start "fourth"): app.js raises
+  // their start to "fifth" on load, so the Pyramid opens, and their band (where they play) stays.
+  assert.deepEqual(openWings({}, {}, "fifth"), ["cellar", "hall", "mines", "tower", "forge", "pyramid"]);
   // A grade 4 or 5 player who started in the Tower before the Forge (start "third"): app.js raises
   // their start to "fourth" on load, so the Forge opens, and their band (where they play) stays.
   assert.deepEqual(openWings({}, {}, "fourth"), ["cellar", "hall", "mines", "tower", "forge"]);

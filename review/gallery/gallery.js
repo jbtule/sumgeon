@@ -224,13 +224,13 @@ $("plushHeroes").innerHTML = HEROES.map((h) => { const p = PLUSHIES.find((x) => 
 render(); reportUI();
 
 /* ---------- the Parenthesis Pyramid, ahead of the game ----------
-   5th grade's stratum (DESIGN.md §4.7) isn't in WINGS yet, so the game can't draw it: here are its
+   5th grade's stratum (DESIGN.md §4.7), with Parenthesaurus (chapter 5, not in the game yet): here are its
    wall and palette behind a fight, and its pieces of the 🗺 Map (map.js), drawn from made-up
    progress: the pass down from the Forge, its portal (open and sealed), a few depths (cleared, the
    one you're on with a monster about, a mega boss's, unexplored) and the Legend's door. */
 {
   const PAL = { bg: "#19140d", panel: "#162b2a", line: "#2a4745", btn: "#1e3a38", btn2: "#264745", edge: "#3b625e", muted: "#c8c0aa", dark: "#0c0a06" };
-  const boss = NEW_MON.find((m) => m.boss), mon = NEW_MON.find((m) => m.n === "Parenthesaurus");
+  const boss = MON.find((m) => m.n === "Shoutandcomma"), mon = NEW_MON.find((m) => m.n === "Parenthesaurus");
   const sym = (id, svgStr) => { const m = /^<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svgStr); return m ? `<symbol id="${id}" viewBox="${m[1]}">${m[2]}</symbol>` : ""; };
   const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${SPRITE_DEFS}</defs>`
     + sym(bossId("pyramid", 3), svg(bossForm(boss, "mega"))) + sym("map-legend-pyramid", svg(bossForm(boss, "legend")))

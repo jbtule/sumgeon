@@ -156,6 +156,10 @@ export var PHRASE = {
   stronger: "I'm getting stronger!",
   bigThrow: "Big throw!",
   bigThrowMiss: "Big throw! You lost two hearts.",
+  // The Megamummy's (🌪️ Sandstorm) the same way, and Shoutandcomma unwrapping at half HP (🏺 Unwrap).
+  sandstorm: "Sandstorm!",
+  sandstormMiss: "Sandstorm! You lost two hearts.",
+  unwrapped: "It unwrapped! Now, place value.",
   chapter: "A new chapter is open!",
   // The Legend boss (DESIGN.md §14.2): in the descent and as it arrives, and on its win card.
   // Its exam, the first times; lost (the score too low, or out of hearts), and the trial depths
@@ -262,7 +266,8 @@ export var TRAIT_LINE = {
   "Fourth Down": "Every fourth problem, a right answer scores a touchdown!",
   "On the Dot": "Answers that end in zero hit double!",
   "Leftovers": "Leftovers! The remainder hits too.",
-  "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!"
+  "Heavy Metal": "Heavy metal! A thousand or more in the problem hits double!",
+  "Unwrap": "Halfway down, it unwraps! Then place value."
 };
 // The ones that differ in a stratum (traits.js TRAITS_IN).
 var TRAIT_LINES_IN = Object.values(TRAITS_IN).flatMap(function (w) { return Object.values(w); }).map(function (t) { return t.say; }).filter(Boolean);
@@ -272,7 +277,8 @@ export var TRAIT2_LINE = {
   "Judo Judy": "Big throws! Every fourth problem, a miss costs two hearts.",
   "The Centipede": "Halfway down, it curls up for three hits!",
   "Sigma Rex": "Watch out! It flips your times facts. Same answer!",
-  "The Denominator": "Overload! Every fourth problem, a miss costs two hearts."
+  "The Denominator": "Overload! Every fourth problem, a miss costs two hearts.",
+  "Shoutandcomma": "Sandstorms! Every fourth problem, a miss costs two hearts."
 };
 export function trait2Line(m) { return (m && m.trait2 && TRAIT2_LINE[m.base || m.n]) || null; }
 // Polly-Gon's squawk before each problem (shapes.js squawkLine): "Squawk! Polly
@@ -314,7 +320,7 @@ export function wingCleared(w) { return "You cleared a depth of " + w.name.repla
 // A monster arriving as its step of the path opens (DESIGN.md §4.3), said on the floor-cleared or
 // end card: "A new monster appears in the Mines: Squaresquatch!" One per monster per stratum it
 // arrives in, in the monster's own sprite.
-var SHORT = { cellar: "the Cellar", hall: "the Hall", mines: "the Mines", tower: "the Tower", forge: "the Forge" };
+var SHORT = { cellar: "the Cellar", hall: "the Hall", mines: "the Mines", tower: "the Tower", forge: "the Forge", pyramid: "the Pyramid" };
 export function newMonsterLine(m, w) { return sayAs("A new monster appears in " + SHORT[w.id] + ": " + (m.base || m.n) + "!"); }
 // Every monster that arrives with a step, per stratum: [{ m, w }].
 export function arrivals() {
@@ -771,7 +777,7 @@ export function spokenLines() {
   // Time (Tick-Tockus) and patterns (Slimelipsis), asked and answered, each in a small audio
   // sprite for its strand ("time-h", "time-m", "time-t"; "pat-k", "pat-h", "pat-m"), since a
   // fight asks them one after another. A line two strands share is in the first one's.
-  var SPRITE_AT = { cellar: "k", hall: "h", mines: "m", tower: "t", forge: "f" };
+  var SPRITE_AT = { cellar: "k", hall: "h", mines: "m", tower: "t", forge: "f", pyramid: "p" };
   var stratumOf = function (list, set) { return list.find(function (l) { return l.id === set; }).stratum; };
   clockFacts().forEach(function (f) { var sp = "time-" + SPRITE_AT[stratumOf(TIME_LEVELS, f.set)]; add("q", spokenProblem(f), "Time", sp); add("q", spokenFact(f), "Time", sp); });
   patternFacts().forEach(function (f) { var sp = "pat-" + SPRITE_AT[stratumOf(PATTERN_GAME_LEVELS, f.set)]; add("q", spokenProblem(f), "Patterns", sp); add("q", spokenFact(f), "Patterns", sp); });

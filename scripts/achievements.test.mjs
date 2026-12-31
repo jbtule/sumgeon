@@ -70,7 +70,8 @@ assert.deepEqual(award({ facts: {}, wings: {} }, {}, 1), []);
 // Champion: the mega boss that opens the last chapter (the Cellar has 3 chapters since 2026-12-07: 2 mega
 // bosses; one already earned with 1 stays earned, as everything earned does).
 assert.equal(megasNeeded("cellar"), 2);
-for (const w of WINGS) assert.ok(megasNeeded(w.id) >= 1 && megasNeeded(w.id) === Math.max(...PATHS[w.id].map((s) => s.chapter)) - 1);
+// At least one, while a path has only its first chapter (the Pyramid's, being built).
+for (const w of WINGS) assert.ok(megasNeeded(w.id) === Math.max(1, Math.max(...PATHS[w.id].map((s) => s.chapter)) - 1));
 let earned = {};
 const wings = { cellar: { megas: 2 }, hall: { megas: 1 } };
 let got = award({ facts: {}, wings }, earned, 100);
@@ -85,7 +86,7 @@ assert.deepEqual(award({ facts: {}, wings }, earned, 300).map((a) => a.id), ["le
 // The grand ones: every stratum.
 const all = Object.fromEntries(WINGS.map((w) => [w.id, { megas: megasNeeded(w.id), legend: 9 }]));
 assert.deepEqual(award({ facts: {}, wings: all }, earned, 400).map((a) => a.id).sort(),
-  ["champion:forge", "champion:hall", "champion:mines", "champion:tower", "grand:champion", "grand:legend", "legend:forge", "legend:hall", "legend:mines", "legend:tower"]);
+  ["champion:forge", "champion:hall", "champion:mines", "champion:pyramid", "champion:tower", "grand:champion", "grand:legend", "legend:forge", "legend:hall", "legend:mines", "legend:pyramid", "legend:tower"]);
 // The Legend's progress: the share of its facts mastered.
 const halfCellar = legendFacts(WINGS[0]).slice(0, Math.floor(legendFacts(WINGS[0]).length / 2)).map((f) => f.key);
 assert.match(catalog({ facts: top(halfCellar), wings: {} }).find((a) => a.id === "legend:cellar").progress, /^(49|50)% of its facts mastered \(it comes at 80%\)$/);
