@@ -434,6 +434,115 @@ MON.push(
   quip:'stomps back down into the depths.',
   d:(c,m)=>graphzilla(c,m&&m.plates)});
 
+/* ---------- the Parenthesis Pyramid's monsters (5th grade, DESIGN.md §4.7) ----------
+   Drawn, not in the game yet: NEW_MON, for the gallery. Parenthesaurus (order of operations) and the boss, Shoutandcomma, a mummy whose body is the ! and its dot. */
+const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * .5 : 0))))).map((v) => v.toString(16).padStart(2, '0')).join('');
+// Parenthesaurus: a friendly long-necked dinosaur, side on, facing right; its ribs are three pairs
+// of brackets ( ) down its body, and small [ ] plates run along its back.
+function parenthesaurus(c) {
+  const ribs = [70, 100, 130].map((x) => `<path d="M${x - 7} 100 Q${x - 18} 122 ${x - 7} 144"/><path d="M${x + 7} 100 Q${x + 18} 122 ${x + 7} 144"/>`).join('');
+  return solid(`<rect x="46" y="140" width="18" height="40" rx="8"/><rect x="74" y="146" width="18" height="34" rx="8"/><rect x="116" y="146" width="18" height="34" rx="8"/><rect x="142" y="140" width="18" height="40" rx="8"/>`, shade(c, .8))
+   + `${foot(55,184,14)}${foot(83,184,13)}${foot(125,184,13)}${foot(151,184,14)}`
+   + solid(`<path d="M44 108 Q8 120 -6 166 Q26 146 50 146 Z"/>`, c)
+   + line(`<path d="M146 112 Q170 80 168 44"/>`, c, 28)
+   + solid(`<ellipse cx="100" cy="124" rx="66" ry="44"/>`, c)
+   + `<path d="M50 140 Q100 172 150 140 Q100 158 50 140 Z" fill="${shade(c, 1.4)}" opacity=".8"/>`
+   + line(ribs, '#f3efe4', 5)
+   + `<path d="M58 88 v-12 h7 M58 88 h7 M86 82 v-13 h7 M86 82 h7 M114 82 v-13 h-7 M114 82 h-7 M142 88 v-12 h-7 M142 88 h-7" stroke="${GOLD}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+   + solid(`<ellipse cx="174" cy="34" rx="26" ry="18"/>`, c)
+   + `${eye(178, 27, 7.5)}<path d="M180 44 Q190 48 198 40" ${ds}/><circle cx="196" cy="30" r="2" fill="${DK}"/>`
+   + `<ellipse cx="166" cy="42" rx="6" ry="3.5" fill="#ff7a6e" opacity=".6"/>`;
+}
+// Shoutandcomma, the Pyramid's boss: a mummy whose tall wrapped body is the !, and its dot a comma
+// (the "and comma" of its name), wrapped too, its little feet peeking out. Its eyes peek through a
+// gap in the wrappings; its arms reach out, trailing loose bandages. Friendly, not scary.
+// Unwrapped (open), its look from half HP (🏺 Unwrap): the bandages fall in a heap at its feet and
+// it's a friendly skeleton underneath (shoutBones), and its comma just a round dot.
+const WRAP = '#cbb98f';
+const shoutBody = `M60 30 Q60 4 100 4 Q140 4 140 30 L124 130 Q100 142 76 130 Z`;
+// The !'s dot, wrapped, is a comma (the "and comma"): a round ball, its loose bandage trailing
+// down and to the left as the comma's tail. Unwrapped, it's just the dot.
+const commaTail = `M104 170 Q126 170 120 186 Q111 200 80 200 Q98 193 98 180 Z`;
+function shoutWraps() {
+  let d = '';
+  for (let y = 20; y <= 128; y += 11) {
+    if (y > 28 && y < 56) continue;
+    const w = (yy) => yy < 30 ? 40 - Math.pow((30 - yy) / 26, 2) * 30 : 40 - (40 - 24) * (yy - 30) / 100;
+    d += `M${f1(100 - w(y + 4))} ${y + 4} L${f1(100 + w(y - 4))} ${y - 4} `;
+  }
+  return `<path d="${d}" stroke="${WRAP}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+}
+// Unwrapped, it's a cartoon skeleton: a grinning skull with the usual round cartoon eyes (not sockets, so it isn't scary), a spine of
+// little bones tapering down the !, three pairs of ribs, bony arms thrown up in surprise, a round
+// bone for the dot and the comma in bone too, the bandages in a heap at its feet.
+function shoutBones(c) {
+  const spine = [86, 98, 110, 122].map((y, i) => { const w = 15 - i * 2; return `<rect x="${100 - w}" y="${y}" width="${2 * w}" height="9" rx="4.5"/>`; }).join('');
+  const ribs = [90, 102, 114].map((y, i) => { const w = 30 - i * 5; return `<path d="M96 ${y} Q${100 - w} ${y - 2} ${100 - w + 4} ${y + 12}"/><path d="M104 ${y} Q${100 + w} ${y - 2} ${100 + w - 4} ${y + 12}"/>`; }).join('');
+  const knob = (x, y) => `<circle cx="${x - 4}" cy="${y}" r="5"/><circle cx="${x + 4}" cy="${y}" r="5"/>`;
+  return line(`<path d="M78 88 L46 74 L30 44"/><path d="M122 88 L154 74 L170 44"/>`, c, 7)
+   + solid(`${knob(30, 40)}${knob(170, 40)}`, c)
+   + solid(spine, c)
+   + line(ribs, c, 5)
+   // The skull, with cartoon eyes, a little nose and a big grin.
+   + solid(`<path d="M62 36 Q62 4 100 4 Q138 4 138 36 Q138 58 124 64 V74 Q100 82 76 74 V64 Q62 58 62 36 Z"/>`, c)
+   + `${eye(85, 36, 10)}${eye(115, 36, 10)}`
+   + `<path d="M100 50 L95 58 H105 Z" fill="${DK}" stroke="${DK}" stroke-width="2" stroke-linejoin="round"/>`
+   + `<path d="M82 66 Q100 74 118 66" stroke="${DK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+   + `<path d="M88 66.5 V72 M94 68.5 V74 M100 69.5 V75 M106 68.5 V74 M112 66.5 V72" stroke="${DK}" stroke-width="2.5" stroke-linecap="round"/>`;
+}
+function shoutandcomma(c, eyes, open) {
+  // The heap: fat bandage loops piled round its feet.
+  const pile = `M44 194 Q58 176 76 188 Q90 198 102 184 Q116 172 130 186 Q142 196 156 190 M50 198 Q78 186 100 198 Q124 208 152 198 M62 184 Q72 170 86 182 M112 180 Q124 168 136 180`;
+  const heap = open ? `<path d="${pile}" stroke="${DK}" stroke-width="16" stroke-linecap="round" fill="none"/><path d="${pile}" stroke="${WRAP}" stroke-width="8" stroke-linecap="round" fill="none"/>`
+   + `<path d="${pile}" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35" transform="translate(0 -2)"/>` : '';
+  if (open) {
+    return `${foot(88,196,12)}${foot(112,196,12)}`
+     + heap + solid(`<circle cx="100" cy="166" r="21"/>`, c)
+     + `<path d="M92 154 Q100 160 96 172 M108 158 L113 166" stroke="${DK}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".5"/>`
+     + shoutBones(c)
+     // One bandage still caught on its skull.
+     + line(`<path d="M124 12 Q142 4 150 16 Q156 26 166 22"/>`, WRAP, 5);
+  }
+  return ``
+   + solid(`<path d="${commaTail}"/>`, c)
+   + `<path d="M110 176 L120 182 M102 188 L112 194 M86 197 L96 195" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`
+   + solid(`<circle cx="100" cy="160" r="20"/>`, c)
+   + `<path d="M83 152 L117 162 M82 166 L118 174 M89 145 L111 151" stroke="${WRAP}" stroke-width="3" stroke-linecap="round"/>`
+   // Arms reaching out, each with a loose end.
+   + solid(`<rect x="22" y="62" width="44" height="22" rx="10"/><rect x="134" y="62" width="44" height="22" rx="10"/>`, c)
+   + `<path d="M32 62 L40 84 M46 62 L54 84 M150 62 L158 84 M164 62 L172 84" stroke="${WRAP}" stroke-width="3"/>`
+   + line(`<path d="M28 82 Q20 100 30 112"/><path d="M172 82 Q182 98 172 110"/>`, c, 7)
+   + solid(`<path d="${shoutBody}"/>`, c) + shoutWraps()
+   // The loose end at its top, and the gap its eyes peek through.
+   + line(`<path d="M128 12 Q150 0 162 14 Q170 24 184 18"/>`, c, 7)
+   + `<rect x="70" y="30" width="60" height="24" rx="10" fill="${DK}"/>${eyes || `${eye(88, 42, 8)}${eye(112, 42, 8)}`}`
+   + `<path d="M90 66 Q95 71 100 66 Q105 71 110 66" ${ds} stroke-width="3"/>`;
+}
+NEW_MON.push(
+ {n:'Parenthesaurus',op:'( )',sym:'( )',stratum:'pyramid',c:'#c06cff',hits:4,
+  trait:{icon:'🦴',name:'Grouped',text:'A problem with parentheses hits double'},
+  quip:'closes up both brackets and lumbers off.',d:(c)=>parenthesaurus(c)},
+ {n:'Shoutandcomma',op:'mix',sym:'!',stratum:'pyramid',c:'#efe2c4',hits:6,boss:1,
+  trait:{icon:'🏺',name:'Unwrap',text:'At half HP it unwraps: powers of 10 and place value'},
+  quip:'unravels into a heap of bandages.',d:(c)=>shoutandcomma(c)}
+);
+// The mega form, The Megamummy: a pharaoh. Powering up: a gold and teal collar, then the striped
+// headdress and angry brows; then a crown, glowing gold eyes and a gold-banded dot.
+const TEAL = '#1f9e95';
+function megamummy(c, k = 3) {
+  const nemes = `M58 38 Q56 0 100 -2 Q144 0 142 38 L156 98 Q148 104 136 98 L132 44 Q100 30 68 44 L64 98 Q52 104 44 98 Z`;
+  const stripes = [0, 1, 2, 3, 4].map((i) => `M${48 + i * 3} ${92 - i * 12} H${66 - i} M${134 + i} ${92 - i * 12} H${152 - i * 3}`).join(' ');
+  const collar = `M56 70 Q100 104 144 70 L150 82 Q100 122 50 82 Z`;
+  const eyes = k === 3 ? `<ellipse cx="88" cy="42" rx="8" ry="6" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/><ellipse cx="112" cy="42" rx="8" ry="6" fill="${GOLD}" stroke="${DK}" stroke-width="2.5"/><circle cx="89" cy="42" r="2.6" fill="${DK}"/><circle cx="113" cy="42" r="2.6" fill="${DK}"/>` : null;
+  return (k === 3 ? `<circle cx="100" cy="90" r="96" fill="${GOLD}" opacity=".14"/>` : '')
+   + (k >= 2 ? solid(`<path d="${nemes}"/>`, GOLD) + `<path d="${stripes} M100 -2 V30" stroke="${TEAL}" stroke-width="5" stroke-linecap="round"/>` : '')
+   + shoutandcomma(c, eyes)
+   + (k >= 2 ? `<path d="M72 26 L92 32 M128 26 L108 32" stroke="${DK}" stroke-width="5" stroke-linecap="round"/>` : '')
+   + solid(`<path d="${collar}"/>`, TEAL)
+   + `<path d="M60 78 Q100 108 140 78 M58 86 Q100 116 142 86" stroke="${GOLD}" stroke-width="4" fill="none"/>`
+   + (k === 3 ? `<path d="M82 155 L118 164 M81 168 L117 176" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` + bigCrown(100, -2, 46, 18) : '');
+}
+
 /* ---------- Chompers' jaws ----------
    Chompers' mouth is the < symbol: two jaws hinged at (44, 100). jaw.o is how open they are (1,
    the drawing's <, down to 0, closed flat) and jaw.gap how far apart (24 is "=", the mouth shut as
@@ -499,7 +608,11 @@ export const ANCHOR = {
   // Graphzilla: upright, its head the top of its round body; no neck, so it's under the smile.
   Graphzilla: { eyes: [[86, 114, 10], [114, 114, 10]], mouth: [100, 132], top: [100, 88], neck: [100, 149], ground: 205 },
   // Rulerpillar: its head is the front end of the arch.
-  Rulerpillar: { eyes: [[151, 136, 9], [173, 136, 9]], mouth: [162, 156], top: [164, 113], neck: [162, 178], ground: 196 }
+  Rulerpillar: { eyes: [[151, 136, 9], [173, 136, 9]], mouth: [162, 156], top: [164, 113], neck: [162, 178], ground: 196 },
+  // The Parenthesis Pyramid's (NEW_MON, 5th grade): Parenthesaurus's face is its head at the end of its neck (facing right),
+  // and Shoutandcomma's the eye gap at the top of its !.
+  Parenthesaurus: { eyes: [[178, 27, 7.5]], mouth: [190, 44], top: [174, 16], neck: [160, 60], ground: 184 },
+  Shoutandcomma: { eyes: [[88, 42, 8], [112, 42, 8]], mouth: [100, 66], top: [100, 4], neck: [100, 80], ground: 196 }
 };
 const st = `stroke="${DK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 // Each accessory: (anchor, color) → SVG drawn over the monster.
@@ -573,7 +686,9 @@ export const LOOKS = {
   Rulerpillar: [["Inchling", ["mini"]], ["Sir Measures-a-Lot", ["tophat", "monocle"], "he"], ["Centi-Belle", ["bow", "lashes"], "she"], ["Snoozepillar", ["nightcap", "lids"]]],
   // Five, as the chart kaiju: a robot all in steel (Graph-o-Tron: "metal", a visor and an antenna in a gap between the
   // plates) and one stomping a tiny bar-chart city (Skyline Stomper).
-  Graphzilla: [["Tiny Tally", ["mini"]], ["Graph-o-Tron", ["metal", "visor", "antenna"]], ["Bar-oness Graphzilla", ["lashes", "blush", "medal"], "she"], ["Snoozilla", ["lids", "scarf"]], ["Skyline Stomper", ["skyline"]]]
+  Graphzilla: [["Tiny Tally", ["mini"]], ["Graph-o-Tron", ["metal", "visor", "antenna"]], ["Bar-oness Graphzilla", ["lashes", "blush", "medal"], "she"], ["Snoozilla", ["lids", "scarf"]], ["Skyline Stomper", ["skyline"]]],
+  // The Parenthesis Pyramid's (NEW_MON, 5th grade).
+  Parenthesaurus: [["Parenthe-tot", ["mini"]], ["Sir Bracketsby", ["tophat", "monocle"], "he"], ["Lady Parenthesis", ["bow", "lashes"], "she"], ["Napasaurus", ["nightcap", "lids"]]],
 };
 // A monster in look i (0 is itself): the same monster, renamed, with its base name kept for its
 // trait and kind of math.
@@ -700,6 +815,18 @@ export const BOSS_FORMS = {
       d: (c) => megaRex(c, 3), power: (c, k) => megaRex(c, k) },
     legend: { n: 'Golden Sigma Rex', quip: 'bows to the new ruler of the Tower.',
       d: () => legend(rexArt('url(#bf-gold)'), [[20, 100, 10], [176, 100, 8], [180, 196, 7], [30, 192, 6], [186, 12, 7]]) }
+  },
+  // The Parenthesis Pyramid's boss (NEW_MON, 5th grade, not in the game yet).
+  Shoutandcomma: {
+    mega: { n: 'The Megamummy',
+      trait2: { icon: '🌪️', name: 'Sandstorm', text: 'Every 4th problem is a sandstorm: a miss costs 2 hearts' },
+      quip: 'sinks back into its sarcophagus with a grumble.',
+      d: (c) => megamummy(c, 3), power: (c, k) => megamummy(c, k) },
+    // From half HP it unwraps (🏺 Unwrap; app.js will swap the art when it's in the game).
+    unwrapped: { n: 'Shoutandcomma', c: '#f4ecd8', quip: 'unravels into a heap of bandages.',
+      d: (c) => shoutandcomma(c, null, true) },
+    legend: { n: 'Golden Shoutandcomma', quip: 'bows, shining like a pharaoh, to a true math master.',
+      d: () => legend(shoutandcomma('url(#bf-gold)'), [[20, 36, 10], [182, 40, 8], [186, 168, 7], [14, 160, 8], [150, 4, 6]]) }
   }
 };
 
