@@ -60,7 +60,10 @@ export const TRAITS_IN = {
   // Haberhasher's place value runs from billions to thousandths.
   pyramid: {
     "Squaresquatch": { icon: "🧊", name: "Arrays", text: "Stack the squares: count the cubes", tag: "Arrays: pyramid", say: "Count the cubes! Layer by layer." },
-    "Haberhasher": { icon: "🔢", name: "Tens and ones", text: "Billions to thousandths", tag: "Tens and ones: pyramid", say: "Big and small numbers! Think place value." }
+    "Haberhasher": { icon: "🔢", name: "Tens and ones", text: "Billions to thousandths", tag: "Tens and ones: pyramid", say: "Big and small numbers! Think place value." },
+    // Halfling grows into multiplying fractions: every 3rd problem is a scaling question, a rule of
+    // its own here (own: its name isn't its Halves).
+    "Halfling": { own: true, icon: "✂️", name: "Scale it", text: "Every 3rd: bigger or smaller?", tag: "Scale it: pyramid", say: "Every third problem: bigger or smaller?" }
   }
 };
 
@@ -99,7 +102,8 @@ export function asks(m) {
   if (k === "Doublet") return isDouble;
   if (k === "Triceraplus") return (op) => op === "Σ";
   // Halfling: fractions, on the number line too, and comparing them (the Tower's only comparisons).
-  if (k === "Halfling") return (op) => op === "/" || op === "↔" || op === "○";
+  // In the Pyramid (5th grade, fifth.js) it multiplies fractions (T) and divides unit fractions (U).
+  if (k === "Halfling") return (op) => op === "/" || op === "↔" || op === "○" || op === "T" || op === "U";
   // Margot-Rythm (Carry the One, always stacked) asks only the Mines' sums and differences, not
   // its place value, nor its missing addends (456 + □ = 800 can't be stacked).
   // In the Pyramid, 5th grade's decimal sums too (fifth.js, A).
@@ -124,10 +128,12 @@ export function asks(m) {
   // In the Pyramid (5th grade, fifth.js), Dotty changes a fraction into a decimal (Qd3/4), and
   // Quarterjack a decimal into a fraction (Qf0.6); both compare a fraction with a decimal.
   // In chapter 2, Dotty rounds decimals (Qr4.68,0.1) and Quarterjack adds unlike fractions (S).
-  if (k === "Quarterjack") return (op, key) => op === "/" || op === "S" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/")) || (op === "Q" && /^Qf/.test(String(key)));
+  // In chapter 3 Quarterjack multiplies fractions too (T).
+  if (k === "Quarterjack") return (op, key) => op === "/" || op === "S" || op === "T" || (op === "ƒ" && !/\/10\+/.test(String(key))) || (op === "○" && String(key).includes("/")) || (op === "Q" && /^Qf/.test(String(key)));
   if (k === "Dotty") return (op, key) => op === "d" || (op === "ƒ" && /\/10\+/.test(String(key))) || (op === "○" && String(key).includes(".")) || (op === "Q" && /^Q[dr]/.test(String(key)));
   // Boomainder asks the remainder stories too (stories.js, "Wr…").
-  if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || (op === "W" && /^Wr/.test(String(key)));
+  // In the Pyramid it divides by two-digit numbers and decimals (fifth.js, Y).
+  if (k === "Boomainder") return (op, key) => op === "÷" || op === "R" || op === "Y" || (op === "W" && /^Wr/.test(String(key)));
   // True or false and fix it are the Equal Twins' (and Judo Judy's, who asks the Hall's whole mix).
   // Angles and shapes are Polly-Gon's, measurement Rulerpillar's and Tick-Tockus's (the Forge's: see above).
   // Prime or composite is Squaresquatch's (its rectangles of squares), and money with a decimal
@@ -200,12 +206,20 @@ export function armoredAt(m, n) { return kind(m) === "Timesaur" && n % 3 === 2; 
 // Whether this problem is a fourth down (Quarterjack, 🏈 Fourth Down): every 4th on the floor,
 // counted as a charge is. A right answer on it is a touchdown and hits double (hitBy, p.down).
 export function fourthDown(m, n) { return kind(m) === "Quarterjack" && n % 4 === 3; }
+// Whether this problem is a scaling question (Halfling in the Pyramid, ✂️ Scale it): every 3rd on
+// the floor, counted as armor is, is "5 × 3/4: bigger or smaller than 5?" (fifth.js, Ts), said
+// before it comes. n counts from 0.
+export function scaleAt(m, n, stratum) { return kind(m) === "Halfling" && stratum === "pyramid" && n % 3 === 2; }
 
 // Facts a monster asks more often (Starbot: anything with a 5 or 10), as a test on a fact key.
 // Shoutandcomma, unwrapped (halved: past half HP, 🏺 Unwrap), asks place value (fifth.js, N; the
 // powers of 10 join it with chapter 2).
 export function prefers(m, halved) {
   if (kind(m) === "Shoutandcomma") return halved ? (key) => /^N/.test(String(key)) : null;
+  // In the Pyramid (chapter 3), Timesaur prefers 5th grade's multiplying (X) and Divvy its dividing
+  // (Y, U); elsewhere there are no such keys, so nothing changes.
+  if (kind(m) === "Timesaur") return (key) => /^X/.test(String(key));
+  if (kind(m) === "Divvy") return (key) => /^[YU]/.test(String(key));
   if (kind(m) !== "Starbot") return null;
   return (key) => { const [a, b] = key.slice(1).split(",").map(Number); return [a, b].some((n) => n === 5 || n === 10); };
 }

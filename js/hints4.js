@@ -587,4 +587,4 @@ export function fourthHint(f, worked) {
   return areaModelHint(f, worked);
 }
 // 5th grade's hints (hints5.js) draw with the same helpers.
-export { C, svg, txt, fitted, grid };
+export { C, svg, txt, fitted, grid, areaModelHint, partialHint };

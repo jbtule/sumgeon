@@ -27,7 +27,7 @@ import { chartFacts } from "./charts.js";
 import { lengthGameFacts } from "./length.js";
 import { traitOf, TRAITS_IN } from "./traits.js";
 import { bigCompareFacts, roundFacts4, addSub4, times10s, timesOne, timesTwo, divideOne, remFacts, exprFacts, factorFacts, equivFacts4, fracCompare4, fracOpFacts, fracTimesFacts, decimalFacts, decCompareFacts, unitFacts, rect4Facts, primeFacts, moneyFacts } from "./fourth.js";
-import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts } from "./fifth.js";
+import { volumeFacts, placeFacts5, fracDecFacts, chapter2Facts, chapter3Facts } from "./fifth.js";
 import { angleFacts, shapeAngleFacts } from "./angles.js";
 import { FRIENDLY, CHARGE_AT, friendly } from "./charge.js";
 import { QUIPS, FINALS, CRIT, TEAM_LINES, TEAM_NUMBERS, CAPTAIN_LINES, captainNames } from "./moments.js";
@@ -120,6 +120,8 @@ export var PHRASE = {
   chargedMiss: "Lightning! You lost two hearts.",
   // Quarterjack's fourth down (every 4th problem on its floor): a right answer is a touchdown.
   fourthDown: "Fourth down!",
+  // Halfling's scaling question in the Pyramid (every 3rd problem on its floor, traits.js scaleAt).
+  scaleIt: "Scale it! Bigger or smaller?",
   // Timesaur's armored problem (every 3rd on its floor): a right answer hits for half.
   armored: "Armored problem!",
   // A countdown at half HP (traits.js atHalf, COUNTDOWN): the Megapede curls up, a second wind
@@ -694,7 +696,7 @@ export function hintTalk(f, h) {
 
 // [{ kind, text }], each once.
 // The groups the listen check (review/listen/) plays lines in.
-export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Volume", "Place value to billions", "Fractions & decimals", "Decimals compared & rounded", "Powers of 10", "Decimal sums", "Unlike fractions", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
+export var GROUPS = ["Phrases", "Monsters & heroes", "Add & subtract", "Times & divide", "Missing numbers", "Which is more", "Coins", "Two-digit", "Three-digit", "Balance Hall", "Compare to 1000", "Three numbers", "Up to four numbers", "Arrays", "Time", "Patterns", "True or false", "Place value", "Dollars", "Number line", "Charts", "Length", "Shapes", "Fractions", "Compare fractions", "Rounding", "Area & perimeter", "Two-step problems", "Story problems", "Dot flash", "Big numbers", "Big × and ÷", "Remainders", "Steps & factors", "Word problems", "Fraction work", "Decimals", "Angles & shapes", "Measurement", "Prime or composite", "Volume", "Place value to billions", "Fractions & decimals", "Decimals compared & rounded", "Powers of 10", "Decimal sums", "Unlike fractions", "Multiply & divide decimals", "Fraction × and ÷", "Hero quips", "Team-ups", "Captain lines", "Boss forms", "Chests & items", "Money", "Shop", "Clothing", "Plushies", "Achievements", "Hints"];
 
 // [{ kind, text, group, sprite? }], each once.
 export function spokenLines() {
@@ -833,9 +835,11 @@ export function spokenLines() {
     set[0]().forEach(function (f) { turn(f).forEach(function (g) { add("q", spokenProblem(g), set[1]); add("q", spokenFact(g), set[1]); }); });
   });
   // 5th grade (the Parenthesis Pyramid, fifth.js), asked and answered.
+  var ch3 = function (sets) { return function () { return chapter3Facts().filter(function (f) { return sets.indexOf(f.set) >= 0; }); }; };
   var ch2 = function (sets) { return function () { return chapter2Facts().filter(function (f) { return sets.indexOf(f.set) >= 0; }); }; };
   [[volumeFacts, "Volume"], [placeFacts5, "Place value to billions"], [fracDecFacts, "Fractions & decimals"], [ch2(["cmpround5"]), "Decimals compared & rounded"],
-    [ch2(["pow10"]), "Powers of 10"], [ch2(["decops"]), "Decimal sums"], [ch2(["unlike", "unlikemix"]), "Unlike fractions"]].forEach(function (set) {
+    [ch2(["pow10"]), "Powers of 10"], [ch2(["decops"]), "Decimal sums"], [ch2(["unlike", "unlikemix"]), "Unlike fractions"],
+    [ch3(["mul5", "div5"]), "Multiply & divide decimals"], [ch3(["fracmul", "fracdiv"]), "Fraction × and ÷"]].forEach(function (set) {
     set[0]().forEach(function (f) { add("q", spokenProblem(f), set[1]); add("q", spokenFact(f), set[1]); });
   });
   // Hero Moments (moments.js): every hero's quips, and the two for the big moments.
