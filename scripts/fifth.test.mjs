@@ -3,8 +3,8 @@
 // again, answers the keypads take, spoken lines and hints.
 import assert from "node:assert/strict";
 import { BANDS, pool, factOf, keyOf, untimed } from "../js/learn.js";
-import { hitOf, wholeName, decName, fracName, partsOf, volumeSvg, isFracDec, isDec5 } from "../js/fifth.js";
-import { decimalRight, fracRight } from "../js/keypads.js";
+import { hitOf, wholeName, decName, fracName, partsOf, volumeSvg, solidSvg, isFracDec, isDec5 } from "../js/fifth.js";
+import { decimalRight, fracRight, KEY3 } from "../js/keypads.js";
 import { spokenProblem, spokenFact } from "../js/problems.js";
 import { hintFor } from "../js/hints.js";
 import { balanceFactOf } from "../js/balance.js";
@@ -12,7 +12,8 @@ import { balanceFactOf } from "../js/balance.js";
 const band = BANDS.fifth, facts = band.facts();
 assert.deepEqual(band.levels.map((l) => l.name), ["Volume with cubes", "Volume formulas", "Place value to billions and thousandths", "Fractions and decimals",
   "Compare and round decimals", "Powers of 10", "Add and subtract decimals", "Add and subtract unlike fractions", "Mixed numbers with unlike fractions",
-  "Multiply whole numbers and decimals", "Divide by two digits and decimals", "Multiply fractions", "Divide unit fractions"]);
+  "Multiply whole numbers and decimals", "Divide by two digits and decimals", "Multiply fractions", "Divide unit fractions",
+  "Convert units", "Conversion stories", "Shapes in a hierarchy", "Prisms and pyramids"]);
 // (Mixed numbers come after the unlike fractions, in their own small level.)
 band.levels.forEach((l) => assert.ok(facts.filter(l.has).length >= (l.name.startsWith("Mixed") ? 8 : 20), l.name));
 assert.deepEqual(BANDS.fifth.facts().map(keyOf), facts.map(keyOf));
@@ -39,7 +40,7 @@ for (const p of pool("fifth")) {
     assert.ok(fracRight(f.slots.map(String), f.frac) && fracRight([String(f.frac.n), String(f.frac.d)], f.frac), `${p.key}: any equivalent`);
     assert.equal(f.ans, f.slots.join("/"), p.key);
   } else if (f.sym) {
-    assert.ok(f.choices ? "BSE".includes(f.sym) : isFracDec(p.key) ? balanceFactOf(p.key).fd : isDec5(p.key) && balanceFactOf(p.key).d5, p.key);
+    assert.ok(f.choices ? KEY3[f.choices].some(([k]) => k === f.sym) : isFracDec(p.key) ? balanceFactOf(p.key).fd : isDec5(p.key) && balanceFactOf(p.key).d5, p.key);
   } else if (f.dec) {
     assert.ok(decimalRight(String(f.ans), f.ans) && (String(f.ans).split(".")[1] || "").length <= 3, `${p.key}: ${f.ans}`);
   } else assert.ok(Number.isInteger(f.ans) && f.ans > 0 && String(f.ans).length <= 10, `${p.key}: ${f.ans}`);
@@ -80,3 +81,22 @@ for (const f of facts.filter((g) => ["pow10", "decops", "cmpround5"].includes(g.
   assert.ok(!/move the (decimal )?point|decimal places|add a zero/i.test(t), `${keyOf(f)}: ${t}`);
 }
 console.log("✓ 5th grade, chapter 2: decimals, powers of 10, unlike fractions");
+
+// Chapter 4: converting both ways (a part left over typed as a decimal), the multi-step stories,
+// always, sometimes or never, and prisms and pyramids counted from the base.
+assert.deepEqual(["Cd3,4:ft:in", "Cu48:lb:oz", "Cx30:ft:in", "Cx45:hr:min", "Csglass:2,250", "Cssacks:3,4", "Csnap:2,45"].map((k) => factOf(k).ans), [40, 3, 2.5, 0.75, 8, 104, 75]);
+assert.ok(factOf("Cx30:ft:in").dec && decimalRight("2.50", 2.5) && !factOf("Cu48:lb:oz").dec);
+assert.deepEqual(["Hs:square,rectangle", "Hs:rectangle,square", "Hs:rhombus,rectangle", "Hs:triangle,quadrilateral"].map((k) => factOf(k).sym), ["A", "S", "S", "N"]);
+assert.deepEqual(["Hf:prism3:e", "Hf:prism4:v", "Hf:pyramid4:f", "Hf:pyramid6:e"].map((k) => factOf(k).ans), [9, 8, 5, 12]);
+// Euler's formula holds for every solid counted: F + V − E = 2.
+for (const s of ["prism3", "prism4", "prism5", "prism6", "pyramid3", "pyramid4", "pyramid5", "pyramid6"]) {
+  const [F, E, V] = ["f", "e", "v"].map((w) => factOf(`Hf:${s}:${w}`).ans);
+  assert.equal(F + V - E, 2, s);
+  assert.ok(!/NaN|undefined/.test(solidSvg(factOf(`Hf:${s}:f`), { hint: true })), s);
+}
+// Stories: at most 22 words, the question 12 or fewer.
+for (const f of facts.filter((g) => g.set === "convstory5")) {
+  const words = f.text.split(/\s+/), q = f.text.slice(f.text.lastIndexOf(".", f.text.length - 2) + 1).trim();
+  assert.ok(words.length <= 22 && q.split(/\s+/).length <= 12 && Number.isInteger(f.ans), f.key);
+}
+console.log("✓ 5th grade, chapter 4: conversions, shapes in a hierarchy, prisms and pyramids");

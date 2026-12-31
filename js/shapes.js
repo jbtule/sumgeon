@@ -564,7 +564,7 @@ export function countHint(p, worked) {
    A fact: { op: "◇", kind, key, q, ans, … }. A drawing's ans here is its sides (a circle's 0); in
    a fight it hits for the strand's typical answer instead (learn.js drawHit). */
 export const SHAPE_CODE = { circle: "circle", tri: "triangle", sq: "square", rect: "rectangle", rhom: "rhombus", pent: "pentagon", hex: "hexagon", quad: "quadrilateral" };
-const SIDES = { circle: 0, triangle: 3, square: 4, rectangle: 4, rhombus: 4, pentagon: 5, hexagon: 6, quadrilateral: 4 };
+export const SIDES = { circle: 0, triangle: 3, square: 4, rectangle: 4, rhombus: 4, pentagon: 5, hexagon: 6, quadrilateral: 4 };
 // A drawing (on the pad, touch screens only): a shape to draw, or one to cut into equal parts.
 export const isDrawKey = (key) => String(key).startsWith("◇draw:") || String(key).startsWith("◇cut:") || String(key).startsWith("⌚d");
 const x2 = (pts) => pts.map(([x, y]) => [f1(x * 2), f1(y * 2)]);
@@ -919,7 +919,7 @@ const CAT_PTS = {
 // What makes each category: square corners (rectangle), sides all the same length (rhombus), both
 // (square), or 4 sides (quadrilateral).
 const DEFINES = { rectangle: ["corners"], rhombus: ["ticks"], square: ["corners", "ticks"], quadrilateral: ["sides"] };
-const ATTR_WORDS = { rectangle: "A rectangle has 4 square corners.", rhombus: "A rhombus has 4 sides, all the same length.",
+export const ATTR_WORDS = { rectangle: "A rectangle has 4 square corners.", rhombus: "A rhombus has 4 sides, all the same length.",
   square: "A square has 4 square corners and 4 sides the same length.", quadrilateral: "A quadrilateral has 4 sides." };
 // Is every one of these (subject) one of those (category)?
 export const isEvery = (subj, cat) => {

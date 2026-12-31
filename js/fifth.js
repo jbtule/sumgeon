@@ -8,7 +8,8 @@
 // Chompers bites off a million's thousands), the Super Charge evening the scale. No DOM: runs in
 // Node for the tests; app.js draws volumeSvg.
 import { spoken } from "./problems.js";
-import { commas } from "./fourth.js";
+import { commas, UNITS as CONV } from "./fourth.js";
+import { isEvery, SIDES, article } from "./shapes.js";
 
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -400,10 +401,130 @@ export function chapter3Facts() {
       HOW_MANY.map(([w, d]) => tag(fracDivFact(`Uw${w},${d}`), "fracdiv")), SHARED.map(([f, k]) => tag(fracDivFact(`Uf${f},${k}`), "fracdiv"))));
 }
 
+/* ---------- chapter 4: conversions, shapes in a hierarchy (5.GM.D.8–9, 5.GM.A.3) ---------- */
+// Converting within one system (5.GM.D.8, ★), the guide's tables (4th grade's, fourth.js UNITS):
+//   "Cd3,4:ft:in"  3 ft 4 in = □ in, a bigger unit and some of the smaller changed to the smaller;
+//   "Cu48:lb:oz"   48 oz = □ lb, a smaller unit to a bigger one, a whole number of them;
+//   "Cx30:ft:in"   30 in = □ ft, the same with a part left, typed as a decimal (2.5) with the . key.
+// Time (hours, minutes, seconds, days and weeks) is Tick-Tockus's to ask, the rest Rulerpillar's
+// (traits.js), as in the Forge.
+const convWord = (pair, n, small) => { const U = CONV[pair]; return small ? (n === 1 ? U[3] : U[4]) : n === 1 ? U[1] : U[2]; };
+export function convFact(key) {
+  const kind = key[1], [nums, big, small] = key.slice(2).split(":"), pair = `${big}:${small}`, U = CONV[pair], per = U[0];
+  if (kind === "d") {
+    const [a, b] = nums.split(",").map(Number), ans = a * per + b;
+    return { op: "C", kind, key, a, b, pair, per, big, small, ans, hit: hitOf(ans), q: `${a} ${U[5]} ${b} ${U[6]} = □ ${U[6]}`, parts: [`${a} ${U[5]} ${b} ${U[6]} = `, null, ` ${U[6]}`] };
+  }
+  const n = Number(nums), ans = r3(n / per);
+  return { op: "C", kind, key, n, pair, per, big, small, ans, dec: kind === "x", hit: hitOf(ans), q: `${n} ${U[6]} = □ ${U[5]}`, parts: [`${n} ${U[6]} = `, null, ` ${U[5]}`] };
+}
+const CONV_DOWN = [[3, 4, "ft:in"], [2, 9, "ft:in"], [4, 2, "yd:ft"], [5, 6, "lb:oz"], [2, 3, "gal:qt"], [3, 1, "qt:pt"], [2, 15, "hr:min"], [4, 30, "min:s"], [3, 5, "day:hr"], [2, 4, "wk:day"]];
+const CONV_UP = [[48, "lb:oz"], [36, "ft:in"], [24, "gal:qt"], [180, "hr:min"], [21, "yd:ft"], [72, "day:hr"], [300, "min:s"], [35, "wk:day"]];
+const CONV_PART = [[30, "ft:in"], [18, "ft:in"], [6, "gal:qt"], [90, "hr:min"], [20, "lb:oz"], [45, "hr:min"], [5, "qt:pt"], [36, "day:hr"]];
+
+// Multi-step conversion stories (5.GM.D.9, the guide's "2 liters into 250 mL glasses"): change the
+// bigger unit first, then one more step. "Csglass:2,250". Two of each story; at most 22 words.
+export const CONV_STORIES = {
+  glass: { pair: "L:mL", unit: "glasses", text: (a, b) => `A jug holds ${a} liters of juice. Each glass holds ${b} mL. How many glasses can it fill?`, then: "÷" },
+  rope: { pair: "ft:in", unit: "pieces", text: (a, b) => `A rope is ${a} feet long. It's cut into pieces ${b} inches long. How many pieces?`, then: "÷" },
+  coins: { pair: "lb:oz", unit: "coins", text: (a, b) => `A bag of gold coins weighs ${a} pounds. Each coin weighs ${b} ounces. How many coins?`, then: "÷" },
+  potion: { pair: "gal:qt", unit: "bottles", text: (a, b) => `A cauldron holds ${a} gallons of potion. Each bottle holds ${b} quarts. How many bottles?`, then: "÷" },
+  ribbon: { pair: "m:cm", unit: "pieces", text: (a, b) => `A ribbon is ${a} meters long. It's cut into pieces ${b} cm long. How many pieces?`, then: "÷" },
+  laps: { pair: "km:m", unit: "laps", text: (a, b) => `A knight runs laps of ${b} meters. How many laps make ${a} kilometers?`, then: "÷" },
+  torch: { pair: "hr:min", unit: "torches", text: (a, b) => `A torch burns for ${b} minutes. How many torches burn one after another for ${a} hours?`, then: "÷", time: true },
+  sacks: { pair: "lb:oz", unit: "ounces", text: (a, b) => `A sack holds ${a} pounds ${b} ounces of flour. How many ounces are in 2 sacks?`, then: "+×2" },
+  fence: { pair: "yd:ft", unit: "boards", text: (a, b) => `A fence is ${a} yards long. Each board covers ${b} feet. How many boards?`, then: "÷" },
+  nap: { pair: "hr:min", unit: "minutes", text: (a, b) => `A dragon naps ${a} hours. A bat naps ${b} minutes. How many more minutes does the dragon nap?`, then: "−", time: true }
+};
+const STORY_NUMS = { glass: [[2, 250], [3, 500]], rope: [[6, 8], [5, 10]], coins: [[3, 2], [2, 4]], potion: [[3, 2], [5, 4]], ribbon: [[3, 25], [2, 40]],
+  laps: [[2, 400], [3, 250]], torch: [[3, 20], [2, 15]], sacks: [[3, 4], [2, 8]], fence: [[8, 4], [10, 5]], nap: [[2, 45], [3, 100]] };
+export const isTimeStory = (key) => /^Cs(torch|nap):/.test(String(key));
+export function convStoryFact(key) {
+  const [id, nums] = key.slice(2).split(":"), [a, b] = nums.split(",").map(Number), S = CONV_STORIES[id], U = CONV[S.pair], A = a * U[0];
+  const ans = S.then === "÷" ? A / b : S.then === "−" ? A - b : (A + b) * 2;
+  return { op: "C", kind: "s", key, id, a, b, pair: S.pair, per: U[0], A, then: S.then, story: true, text: S.text(a, b), ans, hit: hitOf(ans), q: `${S.text(a, b)} □ ${S.unit}`, parts: [null, ` ${S.unit}`] };
+}
+
+// Shapes in a hierarchy (5.GM.A.3): "Hs:square,rectangle", a square is a rectangle: always,
+// sometimes or never? (the guide's form, on the three keys). Always when every one is (shapes.js
+// isEvery); never when none can be (a different number of sides); sometimes otherwise.
+export function hierFact(key) {
+  const [subj, cat] = key.slice(3).split(","), sym = isEvery(subj, cat) ? "A" : SIDES[subj] !== SIDES[cat] ? "N" : "S";
+  const expr = `${cap(article(subj))}${subj} is ${article(cat)}${cat}.`;
+  return { op: "H", kind: "s", key, subj, cat, sym, choices: "ASN", expr, ask: "Always, sometimes or never?", ans: 4, hit: 4, q: `${expr} □` };
+}
+const HIER = [["square", "rectangle"], ["rectangle", "square"], ["square", "rhombus"], ["rhombus", "square"], ["rhombus", "rectangle"], ["rectangle", "rhombus"],
+  ["square", "quadrilateral"], ["rectangle", "quadrilateral"], ["rhombus", "quadrilateral"], ["quadrilateral", "rectangle"], ["quadrilateral", "square"], ["quadrilateral", "rhombus"],
+  ["triangle", "quadrilateral"], ["pentagon", "quadrilateral"], ["hexagon", "rectangle"], ["triangle", "rhombus"], ["pentagon", "square"], ["hexagon", "quadrilateral"], ["hexagon", "square"], ["triangle", "rectangle"]];
+// Prisms and pyramids (the 3D solids): faces, edges and vertices, "Hf:prism4:e". A prism's bases
+// are n-gons: n + 2 faces, 3n edges, 2n vertices; a pyramid's base: n + 1 faces, 2n edges, n + 1
+// vertices. Drawn by solidSvg, the edges at the back dashed.
+export const SOLID_NAMES = { prism3: "triangular prism", prism4: "rectangular prism", prism5: "pentagonal prism", prism6: "hexagonal prism",
+  pyramid3: "triangular pyramid", pyramid4: "square pyramid", pyramid5: "pentagonal pyramid", pyramid6: "hexagonal pyramid" };
+export const COUNT_WORD = { f: "faces", e: "edges", v: "vertices" };
+export function solidCount(solid, what) {
+  const n = Number(solid.slice(-1)), prism = solid.startsWith("prism");
+  return { f: prism ? n + 2 : n + 1, e: prism ? 3 * n : 2 * n, v: prism ? 2 * n : n + 1 }[what];
+}
+export function solidFact(key) {
+  const [, solid, what] = key.split(":"), n = Number(solid.slice(-1)), ans = solidCount(solid, what), word = COUNT_WORD[what];
+  return { op: "H", kind: "f", key, solid, what, n, prism: solid.startsWith("prism"), name: SOLID_NAMES[solid], ans, hit: ans, q: `${cap(word)} = □`, line: [`${cap(word)} = `, null] };
+}
+const SOLID_ASKS = [["prism3", "f"], ["prism3", "e"], ["prism3", "v"], ["prism4", "e"], ["prism4", "v"], ["prism5", "f"], ["prism5", "e"], ["prism6", "v"],
+  ["pyramid3", "f"], ["pyramid3", "e"], ["pyramid4", "f"], ["pyramid4", "e"], ["pyramid4", "v"], ["pyramid5", "e"], ["pyramid6", "f"], ["pyramid6", "v"],
+  ["prism4", "f"], ["prism6", "e"], ["pyramid5", "v"], ["pyramid3", "v"]];
+export const hierFactOf = (key) => (key[1] === "s" ? hierFact(key) : solidFact(key));
+
+// A prism or a pyramid, its base an n-gon seen from a little above: the base's corners on a flat
+// ellipse, a prism's top the same raised, a pyramid's point over the middle. An edge at the back is
+// dashed. hint: the bases (or the base) gold, for counting faces; the corners dotted for vertices.
+const SINK = "#0c171c", FACE = "#5cc8ff", BASE = "#ffc93c", EDGE = "#f3efe4";
+export function solidSvg(p, { hint = false } = {}) {
+  const n = p.n, W = 240, Hh = 200, cx = 120, rx = 86, ry = 26, top = 46, bot = 150;
+  const turn = n === 4 ? Math.PI / 4 : n === 3 ? Math.PI / 2 : Math.PI / 2;
+  const base = Array.from({ length: n }, (_, i) => { const t = turn + (2 * Math.PI * i) / n; return [cx + rx * Math.cos(t), bot + ry * Math.sin(t), Math.sin(t)]; });
+  const up = p.prism ? base.map(([x, y, z]) => [x, y - (bot - top), z]) : null, apex = [cx, top - 14];
+  const P = ([x, y]) => `${f1(x)} ${f1(y)}`;
+  const seg = (a, b, back) => `<path d="M${P(a)} L${P(b)}" stroke="${EDGE}" stroke-width="3.5" stroke-linecap="round"${back ? ' stroke-dasharray="7 7" opacity=".55"' : ""}/>`;
+  // An edge is at the back when its middle is behind (both ends behind, or a vertical edge at a back corner).
+  const back = (a, b) => (a[2] + b[2]) / 2 < -0.05;
+  let fill = "", edges = "";
+  // The silhouette, filled: the front of the solid.
+  const outline = p.prism ? base.filter((q) => q[2] >= -0.05).concat(up.filter((q) => q[2] >= -0.05).reverse()) : base.filter((q) => q[2] >= -0.05).concat([apex]);
+  const hull = (pts) => { const c = pts.reduce((s, q) => [s[0] + q[0] / pts.length, s[1] + q[1] / pts.length], [0, 0]); return pts.slice().sort((a, b) => Math.atan2(a[1] - c[1], a[0] - c[0]) - Math.atan2(b[1] - c[1], b[0] - c[0])); };
+  fill += `<path d="M${hull(outline.concat(p.prism ? up : [])).map(P).join(" L")} Z" fill="${FACE}" fill-opacity=".28"/>`;
+  if (hint && p.what === "f") {
+    fill += `<path d="M${base.map(P).join(" L")} Z" fill="${BASE}" fill-opacity=".45"/>`;
+    if (p.prism) fill += `<path d="M${up.map(P).join(" L")} Z" fill="${BASE}" fill-opacity=".45"/>`;
+  }
+  for (let i = 0; i < n; i++) {
+    const a = base[i], b = base[(i + 1) % n];
+    edges += seg(a, b, back(a, b));
+    if (p.prism) { edges += seg(up[i], up[(i + 1) % n], false); edges += seg(a, up[i], a[2] < -0.05); }
+    else edges += seg(a, apex, a[2] < -0.05);
+  }
+  let dots = "";
+  if (hint && p.what === "v") for (const q of base.concat(p.prism ? up : [apex])) dots += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="6" fill="${BASE}" stroke="${SINK}" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="shape solid5" role="img" aria-label="${article(p.name)}${p.name}">${fill}${edges}${dots}<text x="${cx}" y="${Hh - 8}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="17" fill="${EDGE}" opacity=".8">${p.name}</text></svg>`;
+}
+const f1 = (n) => Math.round(n * 10) / 10;
+
+let ch4Cache = null;
+export function chapter4Facts() {
+  if (ch4Cache) return ch4Cache;
+  return (ch4Cache = CONV_DOWN.map(([a, b, pr]) => tag(convFact(`Cd${a},${b}:${pr}`), "conv5"))
+    .concat(CONV_UP.map(([n, pr]) => tag(convFact(`Cu${n}:${pr}`), "conv5")), CONV_PART.map(([n, pr]) => tag(convFact(`Cx${n}:${pr}`), "conv5")),
+      Object.entries(STORY_NUMS).flatMap(([id, sets]) => sets.map(([a, b]) => tag(convStoryFact(`Cs${id}:${a},${b}`), "convstory5"))),
+      HIER.map(([s, c]) => tag(hierFact(`Hs:${s},${c}`), "hier5")), SOLID_ASKS.map(([s, w]) => tag(solidFact(`Hf:${s}:${w}`), "solids5"))));
+}
+export const convFactOf = (key) => (key[1] === "s" ? convStoryFact(key) : convFact(key));
+
 /* ---------- spoken ---------- */
 // The decimals in place-value names (the guide's number names), numbers in words.
 const CMPW = { "<": "is less than", ">": "is greater than", "=": "is equal to" };
 const ORD = { 1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth" };
+// A story read aloud: its numbers in words, its units' short names said whole.
+const storySay = (t) => t.replace(/\d+/g, (n) => spoken(Number(n))).replace(/ mL\b/g, " milliliters").replace(/ cm\b/g, " centimeters");
 const powName = (e) => `ten to the ${ORD[e]} power`;
 const fSay = (F) => (F.w ? `${spoken(F.w)} and ${fracName(F.n, F.d)}` : fracName(F.n, F.d));
 const plusSay = (sub) => (sub ? "minus" : "plus");
@@ -440,6 +561,12 @@ export function spokenFifth(p) {
     return `What is ${p.kind === "w" ? spoken(p.A.n) : fracName(p.A.n, p.A.d)} times ${fracName(p.B.n, p.B.d)}?`;
   }
   if (p.op === "U") return p.kind === "w" ? `How many ${UNITS[p.d][1]} are in ${spoken(p.w)}?` : `${cap(fracName(1, p.F.d))} is shared equally by ${spoken(p.k)}. What fraction does each get?`;
+  if (p.op === "C") {
+    if (p.kind === "s") return storySay(p.text);
+    if (p.kind === "d") return `${cap(spoken(p.a))} ${convWord(p.pair, p.a)} ${spoken(p.b)} ${convWord(p.pair, p.b, true)} equals how many ${convWord(p.pair, 2, true)}?`;
+    return `${cap(spoken(p.n))} ${convWord(p.pair, p.n, true)} equals how many ${convWord(p.pair, 2)}?${p.kind === "x" ? " Write it as a decimal." : ""}`;
+  }
+  if (p.op === "H") return p.kind === "s" ? `${p.expr} Always, sometimes, or never?` : `How many ${COUNT_WORD[p.what]} does this ${p.name} have?`;
   return null;
 }
 export function spokenFifthAnswer(p) {
@@ -475,5 +602,14 @@ export function spokenFifthAnswer(p) {
     return `${cap(p.kind === "w" ? spoken(p.A.n) : fracName(p.A.n, p.A.d))} times ${fracName(p.B.n, p.B.d)} is ${fracNameOf(p.ans)}.`;
   }
   if (p.op === "U") return p.kind === "w" ? `There are ${spoken(p.ans)} ${UNITS[p.d][1]} in ${spoken(p.w)}.` : `Each gets ${fracNameOf(p.ans)}.`;
+  if (p.op === "C") {
+    if (p.kind === "s") return `${cap(spoken(p.ans))} ${CONV_STORIES[p.id].unit}.`;
+    if (p.kind === "d") return `${cap(spoken(p.a))} ${convWord(p.pair, p.a)} ${spoken(p.b)} ${convWord(p.pair, p.b, true)} is ${spoken(p.ans)} ${convWord(p.pair, p.ans, true)}.`;
+    return `${cap(spoken(p.n))} ${convWord(p.pair, p.n, true)} is ${p.dec ? decName(String(p.ans)) + " " + convWord(p.pair, 2) : spoken(p.ans) + " " + convWord(p.pair, p.ans)}.`;
+  }
+  if (p.op === "H") {
+    if (p.kind === "s") return `${cap(article(p.subj))}${p.subj} is ${{ A: "always", S: "sometimes", N: "never" }[p.sym]} ${article(p.cat)}${p.cat}.`;
+    return `${cap(article(p.name))}${p.name} has ${spoken(p.ans)} ${COUNT_WORD[p.what]}.`;
+  }
   return null;
 }

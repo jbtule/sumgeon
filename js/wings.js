@@ -50,8 +50,8 @@ export const WINGS = [
   // and compare them (Chompers too), Timesaur and Divvy review 4th grade. Its boss is Shoutandcomma,
   // a mummy that unwraps from half HP. The later chapters' monsters join their steps as they're built.
   // building: its path isn't whole yet, so its Legend waits (legendReady); take it out with chapter 5.
-  { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", building: true, strands: {},
-    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy", "Margot-Rythm", "Boomainder", "Halfling"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
+  { id: "pyramid", name: "The Parenthesis Pyramid", band: "fifth", after: "forge", building: true, strands: { Graphzilla: "chartsP" },
+    pool: ["Squaresquatch", "Haberhasher", "Dotty", "Quarterjack", "Chompers", "Timesaur", "Divvy", "Margot-Rythm", "Boomainder", "Halfling", "Rulerpillar", "Tick-Tockus", "Polly-Gon", "Graphzilla"], floors: ["Squaresquatch", "Haberhasher", "rescue", "Dotty", "Quarterjack"], boss: "Shoutandcomma" }
 ];
 /* ---------- paths (DESIGN.md §4.3) ----------
    Each stratum's single path of steps, in its grade's teaching order (the school's i-Ready guides).
@@ -251,7 +251,14 @@ export const PATHS = {
     step("Multiply whole numbers and decimals", [["fifth", "Multiply whole numbers and decimals"]], ["Timesaur"], 3),
     step("Divide: two-digit divisors and decimals", [["fifth", "Divide by two digits and decimals"]], ["Boomainder", "Divvy"], 3),
     step("Multiply fractions", [["fifth", "Multiply fractions"]], ["Halfling", "Quarterjack"], 3, P),
-    step("Divide unit fractions", [["fifth", "Divide unit fractions"]], ["Divvy", "Halfling"], 3)
+    step("Divide unit fractions", [["fifth", "Divide unit fractions"]], ["Divvy", "Halfling"], 3),
+    // Chapter 4 (Unit 5, measurement and data, and Unit 6's shapes): ★ converting units and its
+    // multi-step stories (5.GM.D.8–9; time is Tick-Tockus's, as in the Forge), shapes in a
+    // hierarchy with prisms and pyramids (5.GM.A.3), and ★ line plots (5.DS.A.2, Graphzilla's
+    // strand: fractions of an inch, the median, the outlier).
+    step("Measurement conversions", [["fifth", "Convert units"], ["fifth", "Conversion stories"]], ["Rulerpillar", "Tick-Tockus"], 4, P),
+    step("Shapes in a hierarchy", [["fifth", "Shapes in a hierarchy"], ["fifth", "Prisms and pyramids"]], ["Polly-Gon"], 4),
+    step("Line plots", [["chartsP", "Line plots in fractions"], ["chartsP", "Line plots: median and outlier"]], ["Graphzilla"], 4, P)
   ]
 };
 // Level names to indexes ([band, index]), checked: a name that isn't a level is a mistake.

@@ -5,9 +5,11 @@
 // hints.js hands it 5th grade's facts (isFifthHint) before 4th grade's, whose fraction comparisons
 // would take a fraction against a decimal.
 import { C, svg, txt, fitted, grid, areaModelHint, partialHint } from "./hints4.js";
-import { volumeSvg, placeOf, shown, SUP } from "./fifth.js";
+import { volumeSvg, placeOf, shown, SUP, CONV_STORIES, solidSvg } from "./fifth.js";
+import { UNITS as CONV } from "./fourth.js";
+import { categorySvg, ATTR_WORDS, SIDES, article } from "./shapes.js";
 
-export const isFifthHint = (f) => "VNQASXYTU".includes(f.op) || (f.op === "○" && (!!f.fd || !!f.d5));
+export const isFifthHint = (f) => "VNQASXYTUCH".includes(f.op) || (f.op === "○" && (!!f.fd || !!f.d5));
 const pl = (n, one) => `${n} ${n === 1 ? one : one + "s"}`;
 
 export function fifthHint(f, worked) {
@@ -21,6 +23,8 @@ export function fifthHint(f, worked) {
   if (f.op === "Y") return div5Hint(f, worked);
   if (f.op === "T") return f.kind === "s" ? scaleHint(f, worked) : f.kind === "o" ? ofHint(f, worked) : f.kind === "w" ? groupsHint(f, worked) : areaFracHint(f, worked);
   if (f.op === "U") return f.kind === "w" ? howManyHint(f, worked) : shareHint(f, worked);
+  if (f.op === "C") return convHint(f, worked);
+  if (f.op === "H") return f.kind === "s" ? hierHint(f, worked) : solidHint(f, worked);
   if (f.op === "○" && f.d5) return cmp5Hint(f, worked);
   if (f.op === "N") return f.kind === "w" ? wordHint(f, worked) : f.kind === "e" ? expandedHint(f, worked) : timesHint(f, worked);
   if (f.op === "Q") return f.kind === "d" ? toDecimalHint(f, worked) : toFractionHint(f, worked);
@@ -435,4 +439,79 @@ function shareHint(f, worked) {
     : `Cut the 1/${F.d} into ${k} equal parts. Cut every 1/${F.d} the same way: how many parts make the whole? Fraction = ?`;
   return { model: svg(W + 12, 30, s, `1/${F.d} of a bar, cut into ${k} parts`), say,
     grownups: "A unit fraction shared by a whole number: 1/2 ÷ 4 is half a bar shared by 4. Cut the half into 4 parts and each half the same way: the whole has 8 parts, so each share is 1/8." };
+}
+
+/* ---------- chapter 4: converting units (5.GM.D.8–9) ---------- */
+// The Forge's table of the two units (1 ft = 12 in, 2 ft = 24 in, …), counted partway; a part
+// left over as a fraction of the bigger unit, then its decimal; a story changed to one unit first.
+function convTable(big, small, rows, label) {
+  let s = txt(44, 14, big, 12, C.a) + txt(120, 14, small, 12, C.b) + `<line x1="6" y1="20" x2="160" y2="20" stroke="${C.line}" stroke-width="1.5"/><line x1="82" y1="4" x2="82" y2="${24 + rows.length * 16}" stroke="${C.line}" stroke-width="1.5"/>`;
+  rows.forEach(([a, b], i) => { const y = 36 + i * 16; s += txt(44, y, a, 13, a === "?" ? C.b : C.ink) + txt(120, y, b, 13, b === "?" ? C.b : C.ink); });
+  return svg(166, 30 + rows.length * 16, s, label);
+}
+const CONV_WHY = "Converting units (5.GM.D.8): a bigger unit is several smaller ones (1 ft = 12 in), so a table of the two shows it: to the smaller unit multiply, to the bigger one divide (how many 12s in 48?). A part left over is a fraction of the bigger unit, then a decimal (6 in is 1/2 ft, 0.5).";
+const fracOf = (r, per) => { const g = ((a, b) => { while (b) [a, b] = [b, a % b]; return a; })(r, per); return `${r / g}/${per / g}`; };
+function convHint(f, worked) {
+  const U = CONV[f.pair], B = U[5], S = U[6], one = `1 ${B === "days" ? "day" : B} = ${f.per} ${S}`;
+  const Bw = cap1(U[2]), Sw = cap1(U[4]), an = (w) => (/^[aeiou]|^hour/.test(w) ? "an " : "a ") + w;
+  if (f.kind === "s") return storyConvHint(f, worked);
+  if (f.kind === "d") {
+    const A = f.a * f.per;
+    return { model: convTable(B, S, [[1, f.per], [f.a, worked ? A : "?"]], `a table: ${U[2]} and ${U[4]}`), grownups: CONV_WHY,
+      say: worked ? `${one}. ${f.a} × ${f.per} = ${A}. ${A} + ${f.b} = ${f.ans}` : `${one}. Change the ${U[2]} first: ${f.a} × ${f.per}. Then add the ${f.b} ${f.b === 1 ? U[3] : U[4]}. ${Sw} = ?` };
+  }
+  const k = Math.floor(f.ans), part = f.n - k * f.per;
+  if (f.kind === "u") {
+    const show = worked ? k : Math.min(Math.max(1, Math.floor(k / 2)), k - 1), rows = [];
+    for (let j = 1; j <= show; j++) rows.push([j, j * f.per]);
+    if (!worked) rows.push(["?", f.n]);
+    const list = rows.slice(0, show).map((r) => r[1]).join(", ");
+    return { model: convTable(B, S, rows, `a table: ${U[2]} and ${U[4]}`), grownups: CONV_WHY,
+      say: worked ? `${one}. ${f.n} ÷ ${f.per} = ${f.ans}. ${Bw} = ${f.ans}` : `${one}. How many ${f.per}s make ${f.n}? ${list}, … ${Bw} = ?` };
+  }
+  // A part of the bigger unit left: as a fraction, then a decimal.
+  const rows = k ? [[1, f.per], [k, k * f.per], ["?", f.n]] : [[1, f.per], ["?", f.n]];
+  if (worked) rows[rows.length - 1][0] = f.ans;
+  const fr = fracOf(part, f.per);
+  return { model: convTable(B, S, rows, `a table: ${U[2]} and ${U[4]}`), grownups: CONV_WHY,
+    say: worked ? `${one}. ${k ? `${k * f.per} ${S} = ${k} ${k === 1 ? U[1] : U[2]}, and ` : ""}${part} ${S} is ${fr} of ${an(U[1])}. ${fr} = ${f.ans - k}. ${Bw} = ${f.ans}`
+      : `${one}. How many whole ${U[2]} in ${f.n} ${S}? What part of ${an(U[1])} is left? Write it as a decimal. ${Bw} = ?` };
+}
+function storyConvHint(f, worked) {
+  const U = CONV[f.pair], B = U[2], S = U[4], unit = CONV_STORIES[f.id].unit, W = cap1(unit);
+  const first = `1 ${U[1]} = ${f.per} ${S}, so ${f.a} ${f.a === 1 ? U[1] : B} = ${f.A} ${S}`;
+  const model = convTable(U[5], U[6], [[1, f.per], [f.a, f.A]], `a table: ${B} and ${S}`);
+  const grownups = "A multi-step conversion problem (5.GM.D.9): change the bigger unit to the smaller one first, so both amounts are in one unit, then solve: divide to share it out, take away to compare.";
+  if (f.then === "+×2") return { model, grownups, say: worked ? `1 ${U[1]} = ${f.per} ${S}. One sack: ${f.a} × ${f.per} + ${f.b} = ${f.A + f.b}. Two sacks: ${f.A + f.b} × 2 = ${f.ans}. ${W} = ${f.ans}` : `1 ${U[1]} = ${f.per} ${S}. One sack: ${f.a} × ${f.per} + ${f.b} ${S}. Then 2 sacks. ${W} = ?` };
+  const step = f.then === "÷" ? `${f.A} ÷ ${f.b}` : `${f.A} − ${f.b}`;
+  return { model, grownups, say: worked ? `${first}. ${step} = ${f.ans}. ${W} = ${f.ans}` : `Change to one unit first: ${first}. Then ${f.then === "÷" ? `how many ${f.b}s in ${f.A}?` : `take away ${f.b}.`} ${W} = ?` };
+}
+
+/* ---------- chapter 4: shapes in a hierarchy, prisms and pyramids (5.GM.A.3) ---------- */
+// Always, sometimes or never: the attribute the category needs, marked on it (shapes.js
+// categorySvg), "Does every rhombus? Could some?"; worked, the word and why.
+const NEEDS = { rectangle: ["corners"], rhombus: ["sides"], square: ["corners", "sides"], quadrilateral: [] };
+const HAS = { square: ["corners", "sides"], rectangle: ["corners"], rhombus: ["sides"], quadrilateral: [] };
+const NEED_WORDS = { corners: "its corners are all square", sides: "its 4 sides are all the same length" };
+function hierHint(f, worked) {
+  const { subj, cat, sym } = f, S = cap1(article(subj)) + subj, model = fitted(categorySvg({ kind: "is", subj, cat }, { hint: true, worked }), 110, `${article(subj)}${subj} and ${article(cat)}${cat}`);
+  const grownups = "Shapes in a hierarchy (5.GM.A.3): a category's attributes belong to every shape under it. Every square has 4 square corners, so it's always a rectangle; a rectangle is a square only when its sides are equal too, so sometimes; a triangle has 3 sides, so never a quadrilateral.";
+  if (!worked) return { model, grownups, say: `${ATTR_WORDS[cat]} Does every ${subj}? Could some?` };
+  if (sym === "A") return { model, grownups, say: cat === "quadrilateral" ? `Always. ${S} has 4 sides.` : cat === "rectangle" ? `Always. ${S} has 4 square corners.` : `Always. ${S}'s 4 sides are all the same length.` };
+  if (sym === "N") return { model, grownups, say: `Never. ${S} has ${SIDES[subj]} sides, and ${article(cat)}${cat} has 4.` };
+  const missing = NEEDS[cat].filter((a) => !HAS[subj].includes(a)).map((a) => NEED_WORDS[a]).join(" and ");
+  return { model, grownups, say: `Sometimes. ${S} is ${article(cat)}${cat} only when ${missing}.` };
+}
+function solidHint(f, worked) {
+  const { n, prism, what, ans } = f, W = { f: "Faces", e: "Edges", v: "Vertices" }[what];
+  const model = fitted(solidSvg(f, { hint: true }), 120, `${article(f.name)}${f.name}`);
+  const grownups = "Prisms and pyramids (the 3D solids): a prism has two matching bases and a side face for each side of a base; a pyramid one base and a triangle up to its point from each side. Counting from the base keeps track of the faces, edges and vertices at the back.";
+  let say;
+  if (what === "f") say = prism ? (worked ? `2 bases, and ${n} side faces: 2 + ${n} = ${ans}. ${W} = ${ans}` : `2 bases, top and bottom, each with ${n} sides. Then one face for each side of a base. ${W} = ?`)
+    : (worked ? `1 base, and ${n} faces up to the point: 1 + ${n} = ${ans}. ${W} = ${ans}` : `1 base with ${n} sides. Then one face up from each side to the point. ${W} = ?`);
+  else if (what === "e") say = prism ? (worked ? `${n} on the bottom, ${n} on the top, ${n} going up: ${n} + ${n} + ${n} = ${ans}. ${W} = ${ans}` : `The bottom base has ${n} edges, and the top the same. Then one edge up from each corner. ${W} = ?`)
+    : (worked ? `${n} around the base, ${n} up to the point: ${n} + ${n} = ${ans}. ${W} = ${ans}` : `The base has ${n} edges. Then one edge from each corner up to the point. ${W} = ?`);
+  else say = prism ? (worked ? `${n} on the bottom, ${n} on the top: ${n} + ${n} = ${ans}. ${W} = ${ans}` : `Count the corners of the bottom base. The top has the same. ${W} = ?`)
+    : (worked ? `${n} around the base, and the point: ${n} + 1 = ${ans}. ${W} = ${ans}` : `Count the corners of the base. Then the point on top. ${W} = ?`);
+  return { model, grownups, say };
 }

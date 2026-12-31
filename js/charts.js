@@ -27,7 +27,7 @@
 //   tallest bar (the longest row; the counts are all different, so there's never a tie).
 // - "▥L2:bone:2-8:2,3,3,5:at.5": a line plot in halves (L2; L4 fourths, L1 whole numbers), its
 //   object, the line's ends and the data in those units, and "at.5" how many at 5 (2½), "gt.4"
-//   how many longer than 4 (2), "mo" the mode, "ra" the range, "me" the median.
+//   how many longer than 4 (2), "mo" the mode, "ra" the range, "me" the median, "ou" the outlier (5th grade).
 // - "▥F:gem:1x2,3x4,4x1:mo": a frequency table (value x how many), "mo", "ra" or "to" (in all).
 // - "▥G5:gem:10,15,25,20,30,35:v.3": a line graph by 5s, a value a day: "v.3" day 3's value,
 //   "c.2.5" the change from day 2 to day 5.
@@ -98,7 +98,7 @@ const halfIcon = (id, x, y, size) => `<svg x="${f1(x - size / 2)}" y="${f1(y - s
 
 /* ---------- the levels ---------- */
 // In teaching order, each with the stratum Graphzilla visits for it (5th grade's, the Parenthesis
-// Pyramid, isn't built yet, so its two levels are on the review page only).
+// Pyramid: its line plots in chapter 4, its line graphs in chapter 5).
 export const CHART_LEVELS = [
   { id: "tally", name: "Tally charts", grade: "1st", stratum: "hall" },
   { id: "pic1", name: "Picture charts", grade: "1st", stratum: "hall" },
@@ -112,7 +112,8 @@ export const CHART_LEVELS = [
   { id: "freq4", name: "Frequency tables", grade: "4th", stratum: "forge" },
   { id: "plot4", name: "Line plots: mode, range", grade: "4th", stratum: "forge" },
   { id: "graph4", name: "Graphs by 10s", grade: "4th", stratum: "forge" },
-  { id: "med5", name: "Line plots: the median", grade: "5th", stratum: "pyramid" },
+  { id: "plot5", name: "Line plots in fractions", grade: "5th", stratum: "pyramid" },
+  { id: "med5", name: "Line plots: median and outlier", grade: "5th", stratum: "pyramid" },
   { id: "line5", name: "Line graphs", grade: "5th", stratum: "pyramid" }
 ];
 
@@ -124,6 +125,8 @@ const countOf = (f, o) => (f.cats.find((c) => c[0] === o) || [0, 0])[1];
 const sum = (a) => a.reduce((s, x) => s + x, 0);
 // The thing with the most (a set's counts are all different, so it's one).
 const mostOf = (f) => f.cats.reduce((m, c) => (c[1] > m[1] ? c : m))[0];
+// The outlier: the end farther from the middle value.
+const outlierOf = (vals) => { const m = vals[(vals.length - 1) >> 1], a = vals[0], b = vals[vals.length - 1]; return m - a > b - m ? a : b; };
 // The mode of a list (the game only asks lists with one).
 const modeOf = (vals) => { const n = {}; vals.forEach((v) => (n[v] = (n[v] || 0) + 1)); const top = Math.max(...Object.values(n)); return Object.keys(n).filter((v) => n[v] === top).map(Number); };
 function answerOf(f) {
@@ -148,6 +151,7 @@ function answerOf(f) {
     if (q.k === "gt") return f.vals.filter((v) => v > q.v).length;
     if (q.k === "mo") return modeOf(f.vals)[0];
     if (q.k === "ra") return f.vals[f.vals.length - 1] - f.vals[0];
+    if (q.k === "ou") return outlierOf(f.vals);
     return f.vals[(f.vals.length - 1) / 2];
   }
   if (f.form === "F") {
@@ -166,7 +170,7 @@ function setOf(f) {
     if (f.scale > 1) return f.form === "P" ? "spic3" : "sbar3";
     return f.form === "B" ? "bar2" : f.cats.length > 3 ? "pic2" : "pic1";
   }
-  if (f.form === "L") return f.ask.k === "me" ? "med5" : isLen(f) && f.den === 1 ? (f.obj === "pencil" ? "plot2m" : "plot2") : "plot4";
+  if (f.form === "L") return f.ask.k === "me" || f.ask.k === "ou" ? "med5" : f.den > 1 ? "plot5" : isLen(f) && f.den === 1 ? (f.obj === "pencil" ? "plot2m" : "plot2") : "plot4";
   return f.form === "F" ? "freq4" : "line5";
 }
 const qText = (q) => [q.k, q.a, q.b, q.v, q.w, q.d, q.d2].filter((x) => x !== undefined).join(".");
@@ -365,6 +369,29 @@ export function chartFacts() {
     const [v, w] = twoOf(have, count);
     for (const q of [{ k: "ct", v: pickN(have, 1, rnd5)[0] }, { k: "dm", v, w }, { k: "al" }]) add({ form: "F", obj, rows, ask: q });
   }
+  // 5th grade (5.DS.A.2, the guide's line plots, a priority standard): things measured to the
+  // half and the quarter inch, asked how many at one length and how many are longer than one; and
+  // more medians, then outliers (one count far from the rest, the biggest: "What is the outlier?").
+  // Their own seed, so no other grade's keys move.
+  const rnd6 = seeded(2033);
+  for (let i = 0; i < 10; i++) {
+    const obj = LENGTHS[i % 3], den = i % 2 ? 4 : 2, from = den * int(1, 2, rnd6), to = from + (den === 4 ? 8 : 6);
+    const vals = plotVals(from, to, int(8, 12, rnd6), 4, false, rnd6), have = [...new Set(vals)];
+    add({ form: "L", den, obj, from, to, vals, ask: { k: "at", v: pickN(have, 1, rnd6)[0] } });
+    add({ form: "L", den, obj, from, to, vals, ask: { k: "gt", v: int(from + 1, to - 2, rnd6) } });
+  }
+  for (let i = 0; i < 2; i++) {
+    const obj = Object.keys(PLACES)[(i + 2) % 4], from = int(1, 4, rnd6), to = from + int(6, 8, rnd6);
+    add({ form: "L", den: 1, obj, from, to, vals: plotVals(from, to, [9, 11][i], 6, false, rnd6), ask: { k: "me" } });
+  }
+  // The outlier is never at the line's end (that would be reading the last number): one before
+  // the end past the big ones, or one after the start before the small ones.
+  for (let i = 0; i < 8; i++) {
+    const obj = Object.keys(PLACES)[i % 4], from = int(1, 3, rnd6), to = from + int(10, 12, rnd6), low = i % 2 === 1;
+    const lo = low ? to - 5 : from, cluster = plotVals(lo, lo + 4, int(7, 10, rnd6), 4, false, rnd6);
+    const vals = low ? [from + 1].concat(cluster) : cluster.concat([to - 1]);
+    add({ form: "L", den: 1, obj, from, to, vals, ask: { k: "ou" } });
+  }
   return (factCache = out);
 }
 export const chartLevel = (id) => CHART_LEVELS.find((l) => l.id === id) || CHART_LEVELS[0];
@@ -416,6 +443,7 @@ export function chartQuestion(f) {
   if (q.k === "mo") return "What is the mode?";
   if (q.k === "ra") return "What is the range?";
   if (q.k === "me") return "What is the median?";
+  if (q.k === "ou") return "What is the outlier?";
   if (f.form === "F") return `How many ${PLACES[f.obj][1]} in all?`;
   if (f.form === "L") {
     if (isLen(f)) return q.k === "at" ? `How many ${many(f.obj)} are ${lenWords(q.v, f.den)} long?` : `How many ${many(f.obj)} are longer than ${lenWords(q.v, f.den)}?`;
@@ -441,7 +469,7 @@ export function spokenChartAnswer(f) {
     const what = f.form === "L" ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1];
     return q.k === "dm" ? `${N} more ${what}.` : q.k === "al" ? `${N} ${what} in all.` : `${N} ${what}.`;
   }
-  if (q.k === "mo" || q.k === "ra" || q.k === "me") return `The ${{ mo: "mode", ra: "range", me: "median" }[q.k]} is ${n}.`;
+  if (q.k === "mo" || q.k === "ra" || q.k === "me" || q.k === "ou") return `The ${{ mo: "mode", ra: "range", me: "median", ou: "outlier" }[q.k]} is ${n}.`;
   if (f.form === "F") return `${N} ${f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]} in all.`;
   if (f.form === "L") return `${N} ${isLen(f) ? thing(f.obj) : f.ans === 1 ? PLACES[f.obj][0] : PLACES[f.obj][1]}.`;
   if (q.k === "v") return `${N} ${thing(f.obj)} on day ${spoken(q.d)}.`;
@@ -457,7 +485,7 @@ export function chartLine(f) {
     const len = f.form === "L";
     t = q.k === "al" ? `${len ? M(f.obj) : cap(PLACES[f.obj][1])} in all:` : q.k === "ct" ? (len ? `${q.v} inches:` : `${cap(PLACES[f.obj][1])} with ${q.v}:`) : (len ? `More at ${q.v} in than ${q.w} in:` : `More with ${q.v} than ${q.w}:`);
   }
-  else if (q.k === "mo" || q.k === "ra" || q.k === "me") t = `${{ mo: "Mode", ra: "Range", me: "Median" }[q.k]}:`;
+  else if (q.k === "mo" || q.k === "ra" || q.k === "me" || q.k === "ou") t = `${{ mo: "Mode", ra: "Range", me: "Median", ou: "Outlier" }[q.k]}:`;
   else if (f.form === "F") t = `${cap(PLACES[f.obj][1])} in all:`;
   else if (f.form === "L") t = isLen(f) ? (q.k === "at" ? `${lenLabel(q.v, f.den)} inches:` : `Longer than ${lenLabel(q.v, f.den)} in:`) : `${cap(PLACES[f.obj][1])} with ${q.v}:`;
   else t = q.k === "v" ? `Day ${q.d}:` : `${f.vals[q.d2 - 1] > f.vals[q.d - 1] ? "More" : "Fewer"} on day ${q.d2} than day ${q.d}:`;
@@ -739,6 +767,9 @@ function plotSvg(f, o) {
       back += column(lo) + column(hi);
       over += chalk(`M${f1(g.x(lo) + 4)} ${ya} H${f1(g.x(hi) - 4)} M${f1(g.x(lo) + 10)} ${ya - 5} L${f1(g.x(lo) + 4)} ${ya} L${f1(g.x(lo) + 10)} ${ya + 5} M${f1(g.x(hi) - 10)} ${ya - 5} L${f1(g.x(hi) - 4)} ${ya} L${f1(g.x(hi) - 10)} ${ya + 5}`, 2.5, GOLD);
       over += text((g.x(lo) + g.x(hi)) / 2, ya - 4, o.worked ? f.ans : "?", { size: 13, color: GOLD, halo: true });
+    } else if (q.k === "ou" && o.worked) {
+      const p = xs.find((x) => x.v === f.ans);
+      over += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="11" fill="none" stroke="${GOLD}" stroke-width="3"/>`;
     } else if (q.k === "me" && o.worked) {
       const p = xs[pairs];
       over += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="11" fill="none" stroke="${GOLD}" stroke-width="3"/>`;
@@ -847,6 +878,7 @@ export function chartHint(f, worked) {
     }
     if (q.k === "mo") return { say: worked ? `${A} has the most Xs. The mode is ${A}.` : "The mode has the most Xs. Find the tallest stack." };
     if (q.k === "ra") return { say: worked ? `${f.vals[f.vals.length - 1]} − ${f.vals[0]} = ${A}. The range is ${A}.` : "The range is the biggest minus the smallest. Find both ends." };
+    if (q.k === "ou") return { say: worked ? `The X at ${A} is far from the rest. The outlier is ${A}.` : "An outlier is far from the other Xs. Find the X that's all alone. What number is under it?" };
     return { say: worked ? `The middle X is at ${A}. The median is ${A}.` : "Cross off one X from each end, again and again. The last X is the median." };
   }
   if (f.form === "F") {

@@ -70,7 +70,13 @@ for (const f of [...of("spic3"), ...of("sbar3")]) {
   // Bars end on a line of the axis; pictures are whole or half.
   if (f.form === "B" || f.scale === 5) assert.ok(f.cats.every((c) => c[1] % f.scale === 0));
 }
-assert.ok(!chartFacts().some((f) => f.form === "L" && f.den > 1), "no line plots in halves or fourths (left out for now)");
+// Halves and fourths of an inch only in 5th grade's line plots (3rd grade's were left out).
+assert.ok(chartFacts().filter((f) => f.form === "L" && f.den > 1).every((f) => f.set === "plot5" && [2, 4].includes(f.den)), "line plots in halves or fourths are 5th grade's");
+// 5th grade's outliers: far from the rest, never at the line's end (that would be reading its last number).
+for (const f of of("med5").filter((g) => g.ask.k === "ou")) {
+  const rest = f.vals.filter((v) => v !== f.ans), far = Math.min(...rest.map((v) => Math.abs(v - f.ans)));
+  assert.ok(far >= 4 && f.ans !== f.from && f.ans !== f.to && f.vals.filter((v) => v === f.ans).length === 1, f.key);
+}
 for (const f of of("graph4")) assert.equal(f.scale, 10);
 // 2nd grade's line plots: whole inches, small (at most 12 Xs), each read for how many at one
 // length, how many longer than one, and (the pencils) which length has the most, in a 2nd
@@ -95,7 +101,7 @@ for (const f of facts.filter((f) => f.ask.k === "mo")) {
   const counts = f.form === "F" ? f.rows.map((r) => r[1]) : [...new Set(f.vals)].map((v) => f.vals.filter((x) => x === v).length);
   assert.equal(counts.filter((c) => c === Math.max(...counts)).length, 1, `${f.key}: one mode`);
 }
-for (const f of of("med5")) { assert.equal(f.vals.length % 2, 1, "an odd count, so the median is one of them"); assert.equal(f.ans, [...f.vals].sort((a, b) => a - b)[(f.vals.length - 1) / 2]); }
+for (const f of of("med5").filter((g) => g.ask.k === "me")) { assert.equal(f.vals.length % 2, 1, "an odd count, so the median is one of them"); assert.equal(f.ans, [...f.vals].sort((a, b) => a - b)[(f.vals.length - 1) / 2]); }
 for (const f of of("line5")) assert.ok(f.vals.length === 6 && f.vals.every((v) => v % f.scale === 0), "5th grade line graphs");
 // Every question kind comes up ("in all", "a", no longer: 1st grade dropped it, 2nd never had it).
 for (const k of ["n", "m", "f", "t", "x", "at", "mo", "ra", "me", "to", "v", "c"]) assert.ok(facts.some((f) => f.ask.k === k), k);
