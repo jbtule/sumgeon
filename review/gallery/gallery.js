@@ -17,14 +17,16 @@ import { CLOTHES, SPOTS, pieceSvg } from "../../js/clothes.js";
 import { TRAITS } from "../../js/traits.js";
 import { plushSvg, PLUSHIES, CANDIDATES, heroOfPlush } from "../../js/plushie.js";
 import { monsterName, monsterCleared, monsterWon } from "../../js/lines.js";
+import { pieceSvg as mapPiece, farSvg, SPRITE_DEFS, PORTAL_H, LEVEL_H, LEGEND_H, PASS_H, ROCK_H, FLOORS, RESCUE_FLOOR, bossId, lookId, W as MAP_W } from "../../js/map.js";
+import { farArt } from "../../js/backdrop.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STORE = "sumgeon:gallery";
 const TAGS = ["Symbol", "Creature", "Color", "Small size", "Style", "Too scary", "Quip"];
-const WALLS = { cellar: "The Counting Cellar", hall: "The Balance Hall", mines: "The Crystal Mines", tower: "The Tables Tower", forge: "The Fraction Forge", plain: "Plain" };
-const ALL_WALLS = ["cellar", "hall", "mines", "tower", "forge"];
-const SHORT = { cellar: "Cellar", hall: "Hall", mines: "Mines", tower: "Tower", forge: "Forge" };
+const WALLS = { cellar: "The Counting Cellar", hall: "The Balance Hall", mines: "The Crystal Mines", tower: "The Tables Tower", forge: "The Fraction Forge", pyramid: "The Parenthesis Pyramid", plain: "Plain" };
+const ALL_WALLS = ["cellar", "hall", "mines", "tower", "forge", "pyramid"];
+const SHORT = { cellar: "Cellar", hall: "Hall", mines: "Mines", tower: "Tower", forge: "Forge", pyramid: "Pyramid" };
 
 // The game's own monsters: their symbol and their strata in the grade plan (DESIGN.md §4.1).
 // Kept here rather than read from wings.js, which is being restructured.
@@ -220,3 +222,38 @@ $("plushHeroes").innerHTML = HEROES.map((h) => { const p = PLUSHIES.find((x) => 
   return `<div><span class="p-pair">${heroSvg(h)}<i>${plushSvg(p.id)}</i></span><small>${esc(h.n)} · ${esc(p.name)}</small></div>`; }).join("");
 
 render(); reportUI();
+
+/* ---------- the Parenthesis Pyramid, ahead of the game ----------
+   5th grade's stratum (DESIGN.md §4.7) isn't in WINGS yet, so the game can't draw it: here are its
+   wall and palette behind a fight, and its pieces of the 🗺 Map (map.js), drawn from made-up
+   progress: the pass down from the Forge, its portal (open and sealed), a few depths (cleared, the
+   one you're on with a monster about, a mega boss's, unexplored) and the Legend's door. */
+{
+  const PAL = { bg: "#19140d", panel: "#162b2a", line: "#2a4745", btn: "#1e3a38", btn2: "#264745", edge: "#3b625e", muted: "#c8c0aa", dark: "#0c0a06" };
+  const boss = NEW_MON.find((m) => m.boss), mon = NEW_MON.find((m) => m.n === "Parenthesaurus");
+  const sym = (id, svgStr) => { const m = /^<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svgStr); return m ? `<symbol id="${id}" viewBox="${m[1]}">${m[2]}</symbol>` : ""; };
+  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${SPRITE_DEFS}</defs>`
+    + sym(bossId("pyramid", 3), svg(bossForm(boss, "mega"))) + sym("map-legend-pyramid", svg(bossForm(boss, "legend")))
+    + sym(lookId(mon.n, 0), svg(mon)) + sym("map-cap", heroSvg(HEROES[5])) + `</svg>`;
+  const floors = (state, now) => Array.from({ length: FLOORS }, (_, k) => ({ i: k + 1, kind: k + 1 === FLOORS ? "boss" : k + 1 === RESCUE_FLOOR ? "rescue" : "floor",
+    state: now == null ? state : k < now ? "done" : k === now ? "now" : "plain" }));
+  const level = (n, state, o = {}) => Object.assign({ kind: "level", n, h: LEVEL_H, state, right: n % 2 === 1, stars: state === "done" ? 14 : 0, max: 18, stage: n % 5 === 0 ? 3 : 0,
+    floors: floors(state, o.now), dark: o.dark || 0, hits: [{ label: `Depth ${n}` }] }, o);
+  const S = { id: "pyramid", name: "The Parenthesis Pyramid", grade: "Grade 5", open: true, current: true, legend: { state: "locked" }, lock: { after: "The Fraction Forge" } };
+  const pieces = [{ kind: "pass", h: PASS_H, from: "forge", to: "pyramid", hits: [] }, { kind: "portal", h: PORTAL_H, open: true, hits: [{ label: S.name }] },
+    level(4, "done"), level(5, "done"), level(6, "here", { now: 2, figure: { n: mon.n, met: true, look: 0, spot: "under", size: 40, flip: false } }), level(7, "dark", { dark: 0.3 }), level(8, "dark", { dark: 0.7 }),
+    { kind: "legend", h: LEGEND_H, hits: [{ label: "The Legend's door" }] }];
+  S.pieces = pieces; S.h = pieces.reduce((t, p) => t + p.h, 0);
+  const sealed = Object.assign({}, S, { open: false }), sealedPieces = [{ kind: "portal", h: PORTAL_H, open: false, hits: [{ label: "Sealed" }] }, { kind: "rock", h: ROCK_H, hits: [] }];
+  const fight = `<div class="py-fight" style="background-color:${PAL.bg};background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(farArt("pyramid"))}&quot;)">
+      <div class="py-box"><div class="py-name"><b>${esc(mon.n)}</b><span>🦴</span><i></i></div>${svg(mon)}</div>
+      <div class="py-side" style="background:${PAL.panel}cc;border-color:${PAL.edge}"><div class="py-prob">(6 + 4) × 3 = <span style="border-color:${PAL.edge}">□</span></div>
+        <div class="py-pad">${["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"].map((k) => `<span style="background:${PAL.btn2};border-color:${PAL.edge}">${k}</span>`).join("")}</div></div></div>`;
+  const swatches = Object.entries(PAL).map(([k, v]) => `<span class="g-swatch"><i style="background:${v}"></i>--${k} ${v}</span>`).join(" ");
+  const map = (Sx) => `<div class="py-map">${Sx.pieces.map((p) => mapPiece(Sx, p)).join("")}</div>`;
+  document.getElementById("pyramidGrid").innerHTML = sprite
+    + `<div class="py-row"><div><h3>The fight</h3>${fight}<p class="g-meta">The wall behind the monster, its far layer drifting round the panels (as the game's frosted glass), and the palette: ${swatches}</p>`
+    + `<div class="g-stage py-tile" style="--wall:var(--wall-pyramid)"></div><p class="g-meta">The wall alone (design/walls/pyramid.mjs).</p></div>`
+    + `<div><h3>On the map</h3>${map(Object.assign(sealed, { pieces: sealedPieces, h: PORTAL_H + ROCK_H }))}<p class="g-meta">Sealed, before it opens.</p>${map(S)}<p class="g-meta">Open: the pass from the Forge, its pylon, depths 4–8 (depth 5 a mega boss's) and the Legend's door, locked.</p></div>`
+    + `<div><h3>Far layer</h3><div class="py-far">${farSvg(S)}</div></div></div>`;
+}
